@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+## 0.0.13 (2026-11-30)
+
 - Offer podcast RSS and Atom formats only when they cover the entire public
   podcast feed catalogue. Recommend M4A when complete and keep written feeds
   available for mixed-format catalogues.

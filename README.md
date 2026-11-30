@@ -57,7 +57,7 @@ What you get:
 `cast-react` is not on PyPI yet. Install a tagged version from GitHub:
 
 ```shell
-pip install "cast-react @ git+https://github.com/ephes/cast-react.git@v0.0.12"
+pip install "cast-react @ git+https://github.com/ephes/cast-react.git@v0.0.13"
 ```
 
 `cast-react` needs `django-cast` 0.2.62 or newer (it uses django-cast's player
