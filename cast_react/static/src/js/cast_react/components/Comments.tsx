@@ -154,7 +154,14 @@ function CommentForm({
       </div>
       <label className="cr-field" htmlFor={`${id}-text`}>
         <span>{parent === null ? "Comment" : "Reply"}</span>
-        <textarea id={`${id}-text`} rows={4} required value={text} onChange={(event) => setText(event.target.value)} />
+        <textarea
+          id={`${id}-text`}
+          rows={4}
+          required
+          readOnly={outcome.kind === "sending"}
+          value={text}
+          onChange={(event) => setText(event.target.value)}
+        />
       </label>
       <div className="cr-comment-form__actions">
         <button type="submit" className="cr-button cr-button--primary" disabled={outcome.kind === "sending"}>

@@ -78,22 +78,22 @@ def feed_url(name, slug, **kwargs):
         return ""
 
 
-def recommended_podcast_format(blog):
-    """The format of the most complete podcast feed; ties go by PODCAST_FORMATS order.
-
-    Counts audio files in live, public episodes. An incomplete feed would miss
-    part of the back catalogue (and older django-cast releases fail to render it).
-    """
-    episodes = public_posts(Episode.objects.using(blog._state.db).live()).descendant_of(blog)
-    # Count skips NULL and the filter skips empty filenames.
-    counts = episodes.filter(podcast_audio__isnull=False).aggregate(
+def available_podcast_formats(blog):
+    """Preferred formats with files for every episode included in the podcast feed."""
+    episodes = (
+        public_posts(Episode.objects.using(blog._state.db).live())
+        .descendant_of(blog)
+        .filter(podcast_audio__isnull=False)
+    )
+    counts = episodes.aggregate(
+        total=Count("pk"),
         **{
             audio_format: Count(f"podcast_audio__{audio_format}", filter=~Q(**{f"podcast_audio__{audio_format}": ""}))
             for audio_format in PODCAST_FORMATS
-        }
+        },
     )
-    most = max(counts.values())
-    return next(audio_format for audio_format in PODCAST_FORMATS if counts[audio_format] == most)
+    total = counts["total"]
+    return [audio_format for audio_format in PODCAST_FORMATS if total and counts[audio_format] == total]
 
 
 def cover_url(blog):
@@ -127,7 +127,7 @@ def cast_react_subscribe(context):
             follow_links = getattr(appsettings, "CAST_FOLLOW_LINKS", {})
 
     feed_page = blog_rss = podcast_rss = ""
-    recommended_format = ""
+    available_formats = []
     if feeds_available:
         feed_page = safe_link(follow_links.get("feed_detail"), None) or (feed_url("feed_detail", slug) if slug else "")
         blog_rss = (
@@ -136,8 +136,9 @@ def cast_react_subscribe(context):
             or (safe_link(feed_url("latest_entries_feed", slug), request) if slug else "")
         )
         if slug and is_podcast:
-            recommended_format = recommended_podcast_format(blog)
-            podcast_rss = feed_url("podcast_feed_rss", slug, audio_format=recommended_format)
+            available_formats = available_podcast_formats(blog)
+            if available_formats:
+                podcast_rss = feed_url("podcast_feed_rss", slug, audio_format=available_formats[0])
     if (
         feed_page.startswith("/")
         and request
@@ -167,7 +168,8 @@ def cast_react_subscribe(context):
         "legacyFeedUrl": feed_page or blog_rss,
         "isPodcast": is_podcast,
         "podcastRssUrl": safe_link(podcast_rss, request),
-        "recommendedFormat": recommended_format,
+        "recommendedFormat": available_formats[0] if available_formats else "",
+        "availableFormats": available_formats,
         "coverUrl": safe_link(cover_url(blog), request) if is_podcast else "",
         "blogRssUrl": blog_rss,
         "platformLinks": [
@@ -186,6 +188,11 @@ def cast_react_subscribe(context):
 @register.simple_tag(takes_context=True)
 def cast_react_absolute_link(context, value):
     return safe_link(value, context.get("request"))
+
+
+@register.simple_tag
+def cast_react_append_slash() -> str:
+    return "true" if getattr(settings, "WAGTAIL_APPEND_SLASH", True) else "false"
 
 
 @register.simple_tag

@@ -35,7 +35,7 @@
     {% endif %}
     {% block podlove_subscribe_button %}{% endblock podlove_subscribe_button %}
 
-    {% if podcast_feeds %}
+    {% if podcast_feeds and cr_subscribe.availableFormats %}
       <section class="cr-feed-card">
         <h2>{% translate "Use the feed in any other app" %}</h2>
         <p>{% translate "Copy the RSS URL into your podcast app to subscribe." %}</p>
@@ -53,11 +53,11 @@
             </div>
           {% endif %}
         {% endfor %}
-        {% if podcast_feeds|length > 1 %}
+        {% if cr_subscribe.availableFormats|length > 1 %}
           <h3 class="cr-feed-other-heading">{% translate "Other formats" %}</h3>
         {% endif %}
         {% for feed in podcast_feeds %}
-          {% if feed.format != cr_subscribe.recommendedFormat %}
+          {% if feed.format in cr_subscribe.availableFormats and feed.format != cr_subscribe.recommendedFormat %}
             <div class="cr-feed-format">
               <h4>{{ feed.format_label }}</h4>
               <p>

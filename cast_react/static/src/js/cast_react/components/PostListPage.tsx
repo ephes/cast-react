@@ -1,13 +1,13 @@
 // The blog index: description, search and filters, and the paginated posts.
 
-import { useEffect, useMemo } from "react";
-import { effectivePageSize, facetCountsUrl, postDetailUrl, postListUrl, useJson } from "../api";
+import { useEffect, useMemo, useRef } from "react";
+import { facetCountsUrl, postDetailUrl, postListRequest, requestKey, useJson } from "../api";
 import type { Config } from "../config";
 import { Link, go } from "../navigation";
 import { PlayIcon, PauseIcon } from "./icons";
 import { toggle, usePlayerSelector } from "../player/store";
 import { parsePostHtml } from "../postHtml";
-import { detailHref, listHref, settleScroll } from "../router";
+import { detailHref, isPlainClick, listHref, settleScroll } from "../router";
 import { formatDuration } from "../time";
 import type { FacetCountsFromApi, Filters, PlayerPayload, Post, PostsFromApi } from "../types";
 import { FILTER_KEYS } from "../types";
@@ -40,7 +40,7 @@ function PlayEpisodeButton({ track }: { track: PlayerPayload }) {
 }
 
 function PostRow({ post, config }: { post: Post; config: Config }) {
-  const href = detailHref(config.blogUrl, post.meta.slug);
+  const href = detailHref(config.blogUrl, post.meta.slug, config.appendSlash);
   const parsed = useMemo(
     () => parsePostHtml(post.html_overview ?? "", { playerSlots: "none", permalink: href, excludeDetail: true }),
     [post.html_overview, href],
@@ -85,12 +85,14 @@ function describeFilters(filters: Filters): string {
 }
 
 export function PostListPage({ config, filters, page }: { config: Config; filters: Filters; page: number }) {
-  const listUrl = postListUrl(config, filters, page);
-  const posts = useJson<PostsFromApi>(listUrl);
+  const clearFilters = useRef<() => void>(null);
+  const listRequest = postListRequest(config, filters, page);
+  const listKey = requestKey(listRequest);
+  const posts = useJson<PostsFromApi>(listRequest);
   const facets = useJson<FacetCountsFromApi>(facetCountsUrl(config, filters));
-  const current = posts.dataUrl === listUrl;
+  const current = posts.dataUrl === listKey;
   const items = posts.data?.items ?? null;
-  const totalPages = posts.data ? Math.max(1, Math.ceil(posts.data.meta.total_count / effectivePageSize(config))) : 1;
+  const totalPages = posts.data ? Math.max(1, Math.ceil(posts.data.meta.total_count / config.pageSize)) : 1;
   const hasFilters = FILTER_KEYS.some((key) => filters[key]);
 
   useEffect(() => {
@@ -107,10 +109,10 @@ export function PostListPage({ config, filters, page }: { config: Config; filter
     if (current) {
       settleScroll();
     }
-  }, [current, listUrl]);
+  }, [current, listKey]);
 
   const prefetchFor = (target: Filters, targetPage: number) => [
-    postListUrl(config, target, targetPage),
+    postListRequest(config, target, targetPage),
     facetCountsUrl(config, target),
   ];
   const changeFilters = (next: Filters, typing: boolean) => {
@@ -134,12 +136,19 @@ export function PostListPage({ config, filters, page }: { config: Config; filter
         <SubscribeLinks config={config} />
         <FollowLinks config={config} />
       </div>
-      <FilterPanel filters={filters} facetCounts={facets.data?.facet_counts ?? null} onChange={changeFilters} />
+      <FilterPanel ref={clearFilters} filters={filters} facetCounts={facets.data?.facet_counts ?? null} onChange={changeFilters} />
       <section className="cr-list__posts" aria-label="Posts" aria-busy={posts.loading}>
         {hasFilters && posts.data && (
           <p className="cr-list__summary" role="status">
             {posts.data.meta.total_count === 1 ? "1 post found." : `${posts.data.meta.total_count} posts found.`}{" "}
-            <Link href={config.blogUrl} prefetch={prefetchFor({}, 1)} keepScroll>
+            <Link
+              href={config.blogUrl}
+              prefetch={prefetchFor({}, 1)}
+              keepScroll
+              onClick={(event) => {
+                if (isPlainClick(event)) clearFilters.current?.();
+              }}
+            >
               Clear search and filters
             </Link>
           </p>

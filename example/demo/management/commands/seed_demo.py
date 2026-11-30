@@ -36,6 +36,8 @@ from PIL import ImageDraw
 from wagtail.images.models import Image
 from wagtail.models import Site
 
+from example.demo.models import SeededPodcast
+
 PODCAST_SLUG = "ground-loop"
 AUDIO_SECONDS = 540
 
@@ -334,20 +336,47 @@ class Command(BaseCommand):
     help = "Create a synthetic podcast for trying out the React theme. Safe to run again: it replaces its own content."
 
     def handle(self, *args, **options):
-        rng = random.Random(1127)
         site = Site.objects.filter(is_default_site=True).first() or Site.objects.first()
         if site is None:
             raise CommandError("No Wagtail site found. Run `python manage.py migrate` first.")
 
+        self._existing_demo(site)
+        with tempfile.TemporaryDirectory() as directory:
+            audio_bytes = render_audio(Path(directory))
+        image_files = [make_picture(index) for index in range(8)]
+        podcast = self._replace_demo(site.pk, audio_bytes, image_files)
+        self.stdout.write(
+            self.style.SUCCESS(
+                f"Seeded {len(EPISODES)} episodes and {len(POSTS) + len(ARCHIVE_TAGS)} posts at {podcast.url}"
+            )
+        )
+
+    def _existing_demo(self, site):
+        seeded = SeededPodcast.objects.filter(site=site).select_related("podcast").first()
+        page = site.root_page.get_children().filter(slug=PODCAST_SLUG).first()
+        if page is not None:
+            if seeded is None or seeded.podcast_id != page.pk:
+                raise CommandError(f"The slug '{PODCAST_SLUG}' is already in use on {site}.")
+            return seeded.podcast
+        if seeded is not None:
+            raise CommandError(f"The marked demo on {site} was moved or renamed.")
+
+    @transaction.atomic
+    def _replace_demo(self, site_id, audio_bytes, image_files):
+        site = Site.objects.select_for_update().get(pk=site_id)
+        existing = self._existing_demo(site)
+        rng = random.Random(1127)
         user_model = get_user_model()
         owner = user_model.objects.filter(username="mara").first()
         if owner is None:
             owner = user_model.objects.create_superuser("mara", "mara@example.org", "password")
 
-        for existing in Podcast.objects.filter(slug=PODCAST_SLUG):
+        root = site.root_page
+        if existing is not None:
             existing.delete()
+            root.refresh_from_db()
 
-        pictures = [self._image(index, owner) for index in range(8)]
+        pictures = [self._image(index, owner, content) for index, content in enumerate(image_files)]
         podcast = Podcast(
             title="Ground Loop",
             slug=PODCAST_SLUG,
@@ -362,8 +391,8 @@ class Command(BaseCommand):
             cover_image=pictures[0],
             cover_alt_text="Ground Loop cover",
         )
-        root = site.root_page
         root.add_child(instance=podcast)
+        SeededPodcast.objects.create(site=site, podcast=podcast)
         if root.title.startswith("Welcome to your new Wagtail site"):
             root.title = "Home"
             root.save()
@@ -382,9 +411,6 @@ class Command(BaseCommand):
             contributors[name], _ = Contributor.objects.get_or_create(
                 slug=slug, defaults={"display_name": name, "default_role": role}
             )
-
-        with tempfile.TemporaryDirectory() as directory:
-            audio_bytes = render_audio(Path(directory))
 
         now = timezone.now().replace(hour=7, minute=30, second=0, microsecond=0)
         total = len(EPISODES)
@@ -475,11 +501,8 @@ class Command(BaseCommand):
             prepare_post_media(post)
 
         self._archive(podcast, owner, categories, now, rng)
-        self.stdout.write(
-            self.style.SUCCESS(f"Seeded {total} episodes and {len(POSTS) + len(ARCHIVE_TAGS)} posts at {podcast.url}")
-        )
+        return podcast
 
-    @transaction.atomic
     def _archive(self, podcast: Podcast, owner, categories: dict, now: dt.datetime, rng: random.Random) -> None:
         """Add one inexpensive text post per month, with a few much more common tags."""
         for index, tag in enumerate(ARCHIVE_TAGS):
@@ -504,9 +527,9 @@ class Command(BaseCommand):
             post.tags.add(*tags)
             post.save()
 
-    def _image(self, index: int, owner) -> Image:
+    def _image(self, index: int, owner, content: ContentFile) -> Image:
         image = Image(title=f"Demo picture {index + 1}", uploaded_by_user=owner)
-        image.file.save(f"demo-{index}.jpg", make_picture(index), save=False)
+        image.file.save(f"demo-{index}.jpg", content, save=False)
         image.save()
         return image
 

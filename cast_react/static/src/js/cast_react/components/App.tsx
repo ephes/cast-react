@@ -1,5 +1,5 @@
 import { useEffect, useRef } from "react";
-import { facetCountsUrl, postListUrl } from "../api";
+import { facetCountsUrl, postListRequest } from "../api";
 import type { Config } from "../config";
 import { MiniPlayer } from "../player/MiniPlayer";
 import { type Route, listHref as buildListHref, parseRoute, useHref } from "../router";
@@ -24,7 +24,7 @@ export function App({ config }: { config: Config }) {
   }
   const { filters, page } = lastList.current;
   const listHref = buildListHref(config.blogUrl, filters, page);
-  const listPrefetch = [postListUrl(config, filters, page), facetCountsUrl(config, filters)];
+  const listPrefetch = [postListRequest(config, filters, page), facetCountsUrl(config, filters)];
 
   // After a change of page, keyboard and screen reader users continue at the
   // start of the new content instead of at the link they activated.

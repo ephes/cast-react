@@ -36,11 +36,11 @@ export function useHref(): string {
 
 export function parseRoute(href: string, blogUrl: string): Route {
   const url = new URL(href, window.location.origin);
-  if (url.origin !== window.location.origin || !url.pathname.startsWith(blogUrl)) {
+  if (url.origin !== window.location.origin) {
     return { name: "Elsewhere" };
   }
-  const rest = url.pathname.slice(blogUrl.length);
-  if (rest === "") {
+  const base = blogUrl.replace(/\/$/, "");
+  if (url.pathname === base || url.pathname === `${base}/`) {
     const filters: Filters = {};
     for (const key of FILTER_KEYS) {
       const value = url.searchParams.get(key);
@@ -51,7 +51,10 @@ export function parseRoute(href: string, blogUrl: string): Route {
     const page = Number.parseInt(url.searchParams.get("page") ?? "1", 10);
     return { name: "PostList", filters, page: Number.isNaN(page) || page < 1 ? 1 : page };
   }
-  const match = /^([^/]+)\/?$/.exec(rest);
+  if (!url.pathname.startsWith(`${base}/`)) {
+    return { name: "Elsewhere" };
+  }
+  const match = /^([^/]+)\/?$/.exec(url.pathname.slice(base.length + 1));
   if (match) {
     try {
       return { name: "PostDetail", slug: decodeURIComponent(match[1]) };
@@ -77,8 +80,8 @@ export function listHref(blogUrl: string, filters: Filters, page = 1): string {
   return query ? `${blogUrl}?${query}` : blogUrl;
 }
 
-export function detailHref(blogUrl: string, slug: string): string {
-  return `${blogUrl}${encodeURIComponent(slug)}/`;
+export function detailHref(blogUrl: string, slug: string, appendSlash = blogUrl.endsWith("/")): string {
+  return `${blogUrl.replace(/\/$/, "")}/${encodeURIComponent(slug)}${appendSlash ? "/" : ""}`;
 }
 
 export function navigate(href: string, options: { replace?: boolean; keepScroll?: boolean } = {}): void {

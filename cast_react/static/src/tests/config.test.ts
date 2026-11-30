@@ -80,7 +80,7 @@ describe("readConfig", () => {
        <template id="cast-react-navigation"><a href="/">Home</a><a href="">Empty</a></template>`,
     );
     const config = readConfig(doc);
-    expect(config.blogUrl).toBe("/show/");
+    expect(config.blogUrl).toBe("/show");
     expect(config.blogId).toBe(3);
     expect(config.pageSize).toBe(7);
     expect(config.apiLimitMax).toBe(30);

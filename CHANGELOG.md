@@ -1,5 +1,20 @@
 # Changelog
 
+## Unreleased
+
+- Offer podcast RSS and Atom formats only when they cover the entire public
+  podcast feed catalogue. Recommend M4A when complete and keep written feeds
+  available for mixed-format catalogues.
+- Use django-cast's page size even when assembling a page from several capped
+  API requests, so pagination links work on reload.
+- Respect Wagtail's trailing-slash setting in React links and recognise both
+  slash variants in the router.
+- Discard pending search and filter changes immediately when clearing filters.
+- Make comment and reply text read-only while sending.
+- Keep demo reseeding scoped to the target site's marked podcast, prepare media
+  before replacement, and roll back the database on failure.
+- Keep the example media server inside the resolved media root.
+
 ## 0.0.12
 
 - The post list has its own podcast-app layout, so it no longer looks like

@@ -1,3 +1,4 @@
+import type { JsonRequest } from "../api";
 import { Link } from "../navigation";
 import { ChevronLeftIcon, ChevronRightIcon } from "./icons";
 
@@ -25,7 +26,7 @@ export function Pagination({
   current: number;
   total: number;
   hrefFor: (page: number) => string;
-  prefetchFor: (page: number) => string[];
+  prefetchFor: (page: number) => JsonRequest[];
 }) {
   if (total <= 1) {
     return null;

@@ -3,14 +3,14 @@
 // crossfade goes to the finished page instead of to a loading state.
 
 import type { AnchorHTMLAttributes, MouseEvent } from "react";
-import { fetchJson } from "./api";
+import { fetchJson, type JsonRequest } from "./api";
 import { isPlainClick, navigate } from "./router";
 import { withViewTransition } from "./viewTransitions";
 
 const PREFETCH_WAIT_MS = 500;
 let navigationCounter = 0;
 
-export function go(href: string, prefetch: string[] = [], options: { replace?: boolean; keepScroll?: boolean } = {}) {
+export function go(href: string, prefetch: JsonRequest[] = [], options: { replace?: boolean; keepScroll?: boolean } = {}) {
   navigationCounter += 1;
   const ticket = navigationCounter;
   const change = () => {
@@ -44,7 +44,7 @@ window.addEventListener("popstate", () => {
 
 interface LinkProps extends AnchorHTMLAttributes<HTMLAnchorElement> {
   href: string;
-  prefetch?: string[];
+  prefetch?: JsonRequest[];
   keepScroll?: boolean;
 }
 

@@ -24,6 +24,7 @@ export interface Subscribe {
 
 export interface Config {
   blogUrl: string;
+  appendSlash?: boolean;
   blogId: number;
   blogTitle: string;
   blogSubtitle: string;
@@ -118,15 +119,13 @@ export function readConfig(doc: Document = document): Config {
   } catch {
     blogUrl = "/";
   }
-  if (!blogUrl.endsWith("/")) {
-    blogUrl += "/";
-  }
   const preview = doc.getElementById("cast-react-preview");
   const description = doc.getElementById("cast-react-blog-description");
   const navigation = doc.getElementById("cast-react-navigation");
   const links = navigation instanceof HTMLTemplateElement ? navigation.content.querySelectorAll("a") : [];
   return {
     blogUrl,
+    appendSlash: data.appendSlash === undefined ? undefined : data.appendSlash === "true",
     blogId,
     blogTitle: data.blogTitle ?? "",
     blogSubtitle: data.blogSubtitle ?? "",

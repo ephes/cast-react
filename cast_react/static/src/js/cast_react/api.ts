@@ -3,7 +3,13 @@
 
 import { useEffect, useRef, useState } from "react";
 import type { Config } from "./config";
-import { FILTER_KEYS, type Filters } from "./types";
+import { FILTER_KEYS, type Filters, type PostsFromApi } from "./types";
+
+export type JsonRequest = string | { key: string; load: () => Promise<unknown> };
+
+export function requestKey(request: JsonRequest): string {
+  return typeof request === "string" ? request : request.key;
+}
 
 interface CacheEntry {
   promise: Promise<unknown>;
@@ -27,21 +33,24 @@ export function peekJson<T>(url: string): T | undefined {
   return entry?.settled ? (entry.value as T) : undefined;
 }
 
-export function fetchJson<T>(url: string, options: { fresh?: boolean } = {}): Promise<T> {
-  const cached = cache.get(url);
+function requestJson<T>(url: string): Promise<T> {
+  return fetch(url, { headers: { Accept: "application/json" }, credentials: "same-origin" }).then((response) => {
+    if (!response.ok) {
+      throw new Error(`The server answered with status ${response.status}.`);
+    }
+    return response.json() as Promise<T>;
+  });
+}
+
+export function fetchJson<T>(request: JsonRequest, options: { fresh?: boolean } = {}): Promise<T> {
+  const key = requestKey(request);
+  const cached = cache.get(key);
   if (cached && !options.fresh) {
     return cached.promise as Promise<T>;
   }
-  const promise = fetch(url, { headers: { Accept: "application/json" }, credentials: "same-origin" }).then(
-    (response) => {
-      if (!response.ok) {
-        throw new Error(`The server answered with status ${response.status}.`);
-      }
-      return response.json() as Promise<T>;
-    },
-  );
+  const promise = typeof request === "string" ? requestJson<T>(request) : (request.load() as Promise<T>);
   const entry: CacheEntry = { promise, settled: false };
-  cache.set(url, entry);
+  cache.set(key, entry);
   promise.then(
     (value) => {
       entry.value = value;
@@ -49,8 +58,8 @@ export function fetchJson<T>(url: string, options: { fresh?: boolean } = {}): Pr
     },
     () => {
       // A failed request must not stay cached: the next attempt should try again.
-      if (cache.get(url) === entry) {
-        cache.delete(url);
+      if (cache.get(key) === entry) {
+        cache.delete(key);
       }
     },
   );
@@ -69,7 +78,8 @@ export interface Resource<T> {
   reload: () => void;
 }
 
-export function useJson<T>(url: string | null): Resource<T> {
+export function useJson<T>(request: JsonRequest | null): Resource<T> {
+  const url = request === null ? null : requestKey(request);
   const [, rerender] = useState(0);
   const [failure, setFailure] = useState<{ url: string; error: Error } | null>(null);
   const [reloading, setReloading] = useState(0);
@@ -83,11 +93,11 @@ export function useJson<T>(url: string | null): Resource<T> {
   }
 
   useEffect(() => {
-    if (url === null || peekJson(url) !== undefined) {
-      return;
-    }
+    if (request === null) return;
+    const url = requestKey(request);
+    if (peekJson(url) !== undefined) return;
     let cancelled = false;
-    fetchJson<T>(url).then(
+    fetchJson<T>(request).then(
       () => {
         if (!cancelled) {
           setFailure(null);
@@ -124,11 +134,6 @@ export function useJson<T>(url: string | null): Resource<T> {
 // The slug of this theme. Asking for it explicitly keeps the API's HTML in step
 // with this app, also when the page was opened as a `?theme=react` preview.
 const THEME = "react";
-// Posts per page: django-cast's page size, as far as one API request can deliver it.
-// Wagtail's API refuses a `limit` above WAGTAILAPI_LIMIT_MAX, which the template passes in.
-export function effectivePageSize(config: Config): number {
-  return config.apiLimitMax === null ? config.pageSize : Math.min(config.pageSize, config.apiLimitMax);
-}
 
 function apiUrl(path: string): URL {
   return new URL(path, window.location.origin);
@@ -143,21 +148,45 @@ function applyFilters(url: URL, filters: Filters): void {
   }
 }
 
-export function postListUrl(config: Config, filters: Filters, page: number): string {
+export function postListRequest(config: Config, filters: Filters, page: number): JsonRequest {
+  const { pageSize } = config;
+  const limit = Math.min(pageSize, config.apiLimitMax ?? pageSize);
+  const offset = (Math.max(1, page) - 1) * pageSize;
   const url = apiUrl(config.pagesApiUrl);
   url.searchParams.set("child_of", String(config.blogId));
   url.searchParams.set("type", "cast.Post");
   url.searchParams.set("fields", "html_overview,visible_date,cover_image_poster_url");
-  const pageSize = effectivePageSize(config);
-  url.searchParams.set("limit", String(pageSize));
-  url.searchParams.set("offset", String((Math.max(1, page) - 1) * pageSize));
-  url.searchParams.set("order", filters.o === "visible_date" ? "visible_date" : "-visible_date");
+  // A stable tie-breaker keeps consecutive offsets from overlapping.
+  url.searchParams.set("order", filters.o === "visible_date" ? "visible_date,id" : "-visible_date,-id");
   url.searchParams.set("use_post_filter", "true");
   // Without this the API renders posts as it does for feeds, which leaves out the player data.
   url.searchParams.set("render_for_feed", "false");
   url.searchParams.set("theme", THEME);
   applyFilters(url, filters);
-  return url.toString();
+  const batchUrl = (start: number, size: number) => {
+    const batch = new URL(url);
+    batch.searchParams.set("offset", String(start));
+    batch.searchParams.set("limit", String(size));
+    return batch.toString();
+  };
+
+  const firstUrl = batchUrl(offset, limit);
+  if (pageSize === limit) return firstUrl;
+
+  return {
+    key: `post-list:${pageSize}:${firstUrl}`,
+    async load(): Promise<PostsFromApi> {
+      // The first batch gives the total, so short final pages need no empty requests.
+      const first = await requestJson<PostsFromApi>(firstUrl);
+      const end = Math.min(offset + pageSize, first.meta.total_count);
+      const rest: Promise<PostsFromApi>[] = [];
+      for (let start = offset + limit; start < end; start += limit) {
+        rest.push(requestJson<PostsFromApi>(batchUrl(start, Math.min(limit, end - start))));
+      }
+      const batches = await Promise.all(rest);
+      return { meta: first.meta, items: first.items.concat(...batches.map((batch) => batch.items)) };
+    },
+  };
 }
 
 export function facetCountsUrl(config: Config, filters: Filters): string {

@@ -143,6 +143,12 @@ function respond(url: URL): Response {
   });
 }
 
+function typeValue(field: HTMLInputElement | HTMLTextAreaElement, value: string): void {
+  const prototype = field instanceof HTMLTextAreaElement ? HTMLTextAreaElement.prototype : HTMLInputElement.prototype;
+  Object.getOwnPropertyDescriptor(prototype, "value")?.set?.call(field, value);
+  field.dispatchEvent(new Event("input", { bubbles: true }));
+}
+
 async function open(path: string, overrides: Partial<Config> = {}): Promise<HTMLElement> {
   window.history.replaceState(null, "", path);
   const view = await render(<App config={{ ...config, ...overrides }} />);
@@ -393,6 +399,17 @@ describe("post list", () => {
     expect(list?.searchParams.get("theme")).toBe("react");
   });
 
+  it("uses Django's slashless addresses for list, pagination and post links", async () => {
+    const view = await open("/show", { blogUrl: "/show" });
+    expect(view.querySelector("h1")?.textContent).toBe("Ground Loop");
+    expect(view.querySelector('.cr-pagination a[rel="next"]')?.getAttribute("href")).toBe("/show?page=2");
+    const episode = view.querySelector(".cr-post-row__title a");
+    expect(episode?.getAttribute("href")).toBe("/show/episode-one");
+    await follow(episode);
+    expect(window.location.pathname).toBe("/show/episode-one");
+    expect(view.querySelector(".cr-back")?.getAttribute("href")).toBe("/show");
+  });
+
   it("shows only the overview on the list and opens the full post from Read more", async () => {
     const view = await open("/show/");
     const row = view.querySelector(".cr-post-row")!;
@@ -421,7 +438,7 @@ describe("post list", () => {
     await settle();
     const list = requests.find((url) => url.pathname === "/cast/api/wagtail/pages/");
     expect(list?.searchParams.get("limit")).toBe("20");
-    expect(list?.searchParams.get("offset")).toBe("20");
+    expect(list?.searchParams.get("offset")).toBe("50");
   });
 
   it("follows the API cap the site configured", async () => {
@@ -430,7 +447,47 @@ describe("post list", () => {
     await settle();
     const capped = requests.find((url) => url.pathname === "/cast/api/wagtail/pages/");
     expect(capped?.searchParams.get("limit")).toBe("4");
-    expect(capped?.searchParams.get("offset")).toBe("4");
+    expect(capped?.searchParams.get("offset")).toBe("10");
+  });
+
+  it("loads the same Django-sized pages after navigation and a fresh mount", async () => {
+    const titles = ["One", "Two", "Three", "Four", "Five", "Six", "Seven"];
+    vi.stubGlobal("fetch", vi.fn(async (input: string) => {
+      const url = new URL(input, window.location.origin);
+      if (!url.searchParams.has("offset")) return respond(url);
+      requests.push(url);
+      const offset = Number(url.searchParams.get("offset"));
+      const limit = Number(url.searchParams.get("limit"));
+      if (limit > 2) return jsonResponse({}, 400);
+      return jsonResponse({
+        meta: { total_count: titles.length },
+        items: titles.slice(offset, offset + limit).map((title, index) => post(offset + index, title, title)),
+      });
+    }));
+    const overrides = { pageSize: 3, apiLimitMax: 2 };
+    const visibleTitles = (view: HTMLElement) =>
+      Array.from(view.querySelectorAll(".cr-post-row__title"), (title) => title.textContent);
+    const batches = () => requests.map((url) => [url.searchParams.get("offset"), url.searchParams.get("limit")]);
+
+    const view = await open("/show/", overrides);
+    expect(visibleTitles(view)).toEqual(titles.slice(0, 3));
+    expect(batches()).toEqual([["0", "2"], ["2", "1"]]);
+    await follow(view.querySelector('.cr-pagination a[rel="next"]'));
+    expect(window.location.search).toBe("?page=2");
+    expect(visibleTitles(view)).toEqual(titles.slice(3, 6));
+    expect(batches()).toEqual([["0", "2"], ["2", "1"], ["3", "2"], ["5", "1"]]);
+
+    const path = window.location.pathname + window.location.search;
+    await cleanup();
+    clearJsonCache();
+    requests = [];
+    const reopened = await open(path, overrides);
+    expect(visibleTitles(reopened)).toEqual(titles.slice(3, 6));
+    expect(batches()).toEqual([["3", "2"], ["5", "1"]]);
+    await follow(reopened.querySelector('.cr-pagination a[rel="next"]'));
+    expect(visibleTitles(reopened)).toEqual(["Seven"]);
+    expect(reopened.querySelector('.cr-pagination a[rel="next"]')).toBeNull();
+    expect(batches()).toEqual([["3", "2"], ["5", "1"], ["6", "2"]]);
   });
 
   it("asks for the whole page size when the API has no cap", async () => {
@@ -480,6 +537,36 @@ describe("post list", () => {
     expect(view.querySelectorAll(".cr-post-row")).toHaveLength(2);
   });
 
+  it("discards typed search and pending facet changes as soon as Clear is clicked", async () => {
+    const view = await open("/show/?category_facets=audio");
+    const search = view.querySelector<HTMLInputElement>('input[type="search"]')!;
+    vi.stubGlobal("fetch", vi.fn(async (input: string) => {
+      const url = new URL(input, window.location.origin);
+      requests.push(url);
+      if (url.searchParams.has("offset") && !url.searchParams.has("search")) {
+        // Both the pending facet change and the clear action are waiting for posts.
+        return new Promise<Response>(() => {});
+      }
+      return respond(url);
+    }));
+    vi.useFakeTimers();
+    try {
+      const month = view.querySelector<HTMLSelectElement>("select:has(optgroup)")!;
+      await act(async () => {
+        month.value = "2026-11";
+        month.dispatchEvent(new Event("change", { bubbles: true }));
+        typeValue(search, "unfinished");
+      });
+      await click(view.querySelector(".cr-list__summary a"));
+      expect(search.value).toBe("");
+      await act(async () => vi.advanceTimersByTimeAsync(600));
+      expect(window.location.search).toBe("");
+      expect(requests.some((url) => url.searchParams.has("search"))).toBe(false);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
   it("removes a filter that is chosen twice in quick succession", async () => {
     const view = await open("/show/");
     const audio = Array.from(view.querySelectorAll(".cr-facet")).find((button) =>
@@ -497,7 +584,7 @@ describe("post list", () => {
     const list = requests.find((url) => url.pathname === "/cast/api/wagtail/pages/");
     expect(list?.searchParams.get("search")).toBe("room");
     expect(list?.searchParams.get("date_after")).toBe("2026-01-01");
-    expect(list?.searchParams.get("order")).toBe("visible_date");
+    expect(list?.searchParams.get("order")).toBe("visible_date,id");
     expect(list?.searchParams.get("offset")).toBe("2");
     const facets = requests.find((url) => url.pathname.startsWith("/cast/api/facet_counts/"));
     expect(facets?.searchParams.get("search")).toBe("room");
@@ -572,6 +659,25 @@ describe("post page", () => {
     expect((call?.[1]?.headers as Record<string, string>)["X-CSRFToken"]).toBe("token");
     // The post is fetched again so the new comment shows up.
     expect(requests.filter((url) => url.searchParams.get("slug") === "episode-one").length).toBeGreaterThan(1);
+  });
+
+  it("makes the comment text read-only until submission finishes", async () => {
+    let finish!: (response: Response) => void;
+    const sending = new Promise<Response>((resolve) => { finish = resolve; });
+    vi.stubGlobal("fetch", vi.fn(async (input: string, init?: RequestInit) =>
+      init?.method === "POST" ? sending : respond(new URL(input, window.location.origin)),
+    ));
+    const view = await open("/show/episode-one/");
+    const textarea = view.querySelector<HTMLTextAreaElement>(".cr-comments textarea")!;
+    const form = textarea.form!;
+    expect(textarea.readOnly).toBe(false);
+    await act(async () => typeValue(textarea, "Thanks!"));
+    await act(async () => form.dispatchEvent(new Event("submit", { bubbles: true, cancelable: true })));
+    expect(textarea.readOnly).toBe(true);
+    expect(textarea.value).toBe("Thanks!");
+    await act(async () => finish(jsonResponse({ success: true })));
+    expect(textarea.readOnly).toBe(false);
+    expect(textarea.value).toBe("");
   });
 
   it("opens a shared link at the given time", async () => {

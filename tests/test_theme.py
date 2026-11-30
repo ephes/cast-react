@@ -246,6 +246,8 @@ def test_subscribe_recommends_m4a_when_episodes_have_m4a_audio(client, rf, podca
     assert data["podcastRssUrl"] == f"http://testserver{rss}"
 
     assert client.get(rss).status_code == 200
+    atom = reverse("cast:podcast_feed_atom", kwargs={"slug": blog.slug, "audio_format": "m4a"})
+    assert client.get(atom).status_code == 200
 
     html = rendered_page(client.get(reverse("cast:feed_detail", kwargs={"slug": blog.slug})))
     assert "M4A (recommended)" in html
@@ -254,7 +256,7 @@ def test_subscribe_recommends_m4a_when_episodes_have_m4a_audio(client, rf, podca
     assert "For older players and devices." in html
 
 
-def test_subscribe_recommends_the_most_complete_feed(client, rf, podcast):
+def test_subscribe_omits_an_incomplete_alternative(client, rf, podcast):
     blog, _episode, audio = podcast
     audio.m4a = SimpleUploadedFile("episode.m4a", b"m4a audio", content_type="audio/mp4")
     audio.save(duration=False, cache_file_sizes=False)
@@ -270,7 +272,31 @@ def test_subscribe_recommends_the_most_complete_feed(client, rf, podcast):
     assert client.get(rss).status_code == 200
     html = rendered_page(client.get(reverse("cast:feed_detail", kwargs={"slug": blog.slug})))
     assert "MP3 (recommended)" in html
-    assert "AAC audio in an M4A file." in html
+    assert "Other formats" not in html
+    for kind in ("rss", "atom"):
+        incomplete = reverse(f"cast:podcast_feed_{kind}", kwargs={"slug": blog.slug, "audio_format": "m4a"})
+        assert incomplete not in html
+
+
+def test_subscribe_page_has_no_podcast_feed_for_a_split_catalogue(client, podcast):
+    blog, _episode, audio = podcast
+    alternate = Audio(
+        user=audio.user,
+        title="Alternate audio",
+        m4a=SimpleUploadedFile("alternate.m4a", b"m4a audio", content_type="audio/mp4"),
+    )
+    alternate.save(duration=False, cache_file_sizes=False)
+    devdata.create_episode(blog=blog, podcast_audio=alternate, num=2)
+    response = client.get(blog.url)
+    assert response.status_code == 200
+    assert subscribe_json(response.content.decode())["podcastRssUrl"] == ""
+    html = rendered_page(client.get(reverse("cast:feed_detail", kwargs={"slug": blog.slug})))
+    assert "Use the feed in any other app" not in html
+    assert "Blog feeds" in html
+    for audio_format in ("mp3", "m4a"):
+        for kind in ("rss", "atom"):
+            url = reverse(f"cast:podcast_feed_{kind}", kwargs={"slug": blog.slug, "audio_format": audio_format})
+            assert url not in html
 
 
 def test_subscribe_tag_reports_the_podcast_cover(rf, podcast):
@@ -448,6 +474,30 @@ def test_api_limit_reaches_the_app(client, podcast, settings):
     assert configuration(client.get(blog.url).content.decode())["api-limit-max"] == ""
 
 
+def test_django_page_boundaries_use_the_blog_page_size(client, podcast, settings, monkeypatch):
+    from cast import appsettings
+
+    blog, _episode, _audio = podcast
+    monkeypatch.setattr(appsettings, "POST_LIST_PAGINATION", 3)
+    settings.WAGTAILAPI_LIMIT_MAX = 2
+    devdata.create_post(blog=blog, num=2)
+    devdata.create_post(blog=blog, num=3)
+    assert client.get(blog.url + "?page=2").status_code == 404
+
+    devdata.create_post(blog=blog, num=4)
+    response = client.get(blog.url + "?page=2")
+    assert response.status_code == 200
+    config = configuration(response.content.decode())
+    assert config["pagination-page-size"] == "3"
+    assert config["api-limit-max"] == "2"
+    params = {"child_of": blog.pk, "type": "cast.Post", "order": "-visible_date,-id", "use_post_filter": "true"}
+    first = client.get(blog.wagtail_api_pages_url, {**params, "limit": 2, "offset": 0})
+    second = client.get(blog.wagtail_api_pages_url, {**params, "limit": 1, "offset": 2})
+    last = client.get(blog.wagtail_api_pages_url, {**params, "limit": 2, "offset": 3})
+    assert all(batch.status_code == 200 for batch in (first, second, last))
+    assert len({item["id"] for batch in (first, second, last) for item in batch.json()["items"]}) == 4
+
+
 def test_facet_counts_api_shape(client, podcast):
     blog, _episode, _audio = podcast
     response = client.get(blog.facet_counts_api_url)
@@ -478,6 +528,31 @@ def test_example_media_view_answers_range_requests(rf, podcast):
     assert get(f"bytes={len(content)}-").status_code == 416
     with pytest.raises(Http404):
         get(path="../settings.py")
+
+
+def test_example_media_stays_inside_the_resolved_root(db, rf, settings, tmp_path):
+    from django.http import Http404
+
+    from example.media import serve_media
+
+    media = tmp_path / "media"
+    media.mkdir()
+    settings.MEDIA_ROOT = media
+    inside = media / "sound.mp3"
+    inside.write_bytes(b"demo audio")
+    (media / "alias.mp3").symlink_to(inside)
+    outside = tmp_path / "elsewhere.mp3"
+    outside.write_bytes(b"fixture")
+    (media / "outside.mp3").symlink_to(outside)
+
+    request = rf.get("/")
+    response = serve_media(request, "alias.mp3")
+    try:
+        assert b"".join(response.streaming_content) == b"demo audio"
+    finally:
+        response.close()
+    with pytest.raises(Http404):
+        serve_media(request, "outside.mp3")
 
 
 def rendered_page(response) -> str:
@@ -546,17 +621,17 @@ def test_feed_detail_uses_the_page_layout(client, podcast, settings):
     assert 'href="https://castro.fm/itunes/1234"' in html
     assert "Use the feed in any other app" in html
     assert "MP3 (recommended)" in html
-    assert '<h3 class="cr-feed-other-heading">Other formats</h3>' in html
+    assert "Other formats" not in html
     assert "Blog feeds" in html
-    assert html.count("data-copy-feed hidden") == 10
+    assert html.count("data-copy-feed hidden") == 4
     for name in ["latest_entries_feed", "latest_entries_atom_feed"]:
         feed = reverse(f"cast:{name}", kwargs={"slug": blog.slug})
         assert f'href="{feed}"' in html
     for audio_format in ["mp3", "m4a", "oga", "opus"]:
         for kind in ["rss", "atom"]:
             feed = reverse(f"cast:podcast_feed_{kind}", kwargs={"slug": blog.slug, "audio_format": audio_format})
-            assert f'href="{feed}"' in html
-            assert f'value="http://testserver{feed}"' in html
+            assert (f'href="{feed}"' in html) is (audio_format == "mp3")
+            assert (f'value="http://testserver{feed}"' in html) is (audio_format == "mp3")
     assert re.search(r'aria-label="MP3 RSS feed URL"\s+value="http://testserver[^"]+" data-feed-copy-url>', html)
 
     follow = re.search(r'<section class="cr-feed-follow">(.*?)</section>', html, re.DOTALL)

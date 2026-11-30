@@ -36,13 +36,14 @@ def read_range(file_path: Path, start: int, end: int) -> Iterator[bytes]:
 
 def serve_media(request: HttpRequest, path: str) -> HttpResponse | FileResponse | StreamingHttpResponse:
     try:
-        file_path = Path(safe_join(str(settings.MEDIA_ROOT), path))
-    except (ValueError, SuspiciousFileOperation) as error:
+        root = Path(settings.MEDIA_ROOT).resolve(strict=True)
+        file_path = Path(safe_join(root, path)).resolve(strict=True)
+    except (OSError, RuntimeError, ValueError, SuspiciousFileOperation) as error:
         raise Http404("Not found") from error
-    if not file_path.is_file():
+    if not file_path.is_relative_to(root) or not file_path.is_file():
         raise Http404("Not found")
     size = file_path.stat().st_size
-    content_type = mimetypes.guess_type(file_path.name)[0] or "application/octet-stream"
+    content_type = mimetypes.guess_type(Path(path).name)[0] or "application/octet-stream"
     match = RANGE.match(request.headers.get("Range", ""))
     if not match or not (match.group(1) or match.group(2)):
         response = FileResponse(file_path.open("rb"), content_type=content_type)

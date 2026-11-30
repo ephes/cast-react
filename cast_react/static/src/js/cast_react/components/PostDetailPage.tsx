@@ -2,7 +2,7 @@
 // body and its comments.
 
 import { useEffect, useMemo, useRef } from "react";
-import { fetchJson, postDetailUrl, useJson } from "../api";
+import { fetchJson, type JsonRequest, postDetailUrl, useJson } from "../api";
 import type { Config } from "../config";
 import { Link } from "../navigation";
 import { PlayerPanels } from "../player/Panels";
@@ -27,7 +27,7 @@ export function PostDetailPage({
   config: Config;
   slug: string;
   listHref: string;
-  listPrefetch: string[];
+  listPrefetch: JsonRequest[];
 }) {
   const pageType = knownPageTypes.get(slug) ?? (slug === config.postSlug ? config.pageType : "");
   const url = postDetailUrl(config, slug, pageType);
@@ -53,10 +53,10 @@ export function PostDetailPage({
       post
         ? parsePostHtml(post.html_detail ?? "", {
             playerSlots: "afterFirst",
-            permalink: detailHref(config.blogUrl, slug),
+            permalink: detailHref(config.blogUrl, slug, config.appendSlash),
           })
         : null,
-    [post, config.blogUrl, slug],
+    [post, config.blogUrl, config.appendSlash, slug],
   );
   const track = parsed?.players[0] ?? null;
   const players = parsed?.players;

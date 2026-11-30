@@ -22,10 +22,12 @@ What you get:
   index, focus moves to that choice in the top row. The month menu lists post
   counts by Gregorian year, newest first, with localized month names.
   **Custom date range** folds away the From and Until fields and opens when
-  a range is set.
+  a range is set. **Clear search and filters** also discards search text and
+  filter changes that are still waiting to be applied.
 - Each list row shows the post's overview with a **Read more** link. Post and
   episode pages show the overview and detail, with comments (including replies)
-  and a lightbox for galleries.
+  and a lightbox for galleries. Comment and reply text stays read-only while
+  the form is sending.
 - Podcasts have a **Subscribe** link in the header and listening links on the
   post list and on episodes. The subscribe page has podcast apps, a copyable
   RSS URL for the recommended format, alternative audio formats, and RSS and Atom feeds for written
@@ -129,8 +131,12 @@ Use django-cast's `CAST_FOLLOW_LINKS` to set `apple_podcasts`, `spotify`, and
 and `email` for footer links. Set `email` to a `mailto:` URL or use the blog's
 contact email. Mastodon links include `rel="me"`. An Apple Podcasts URL
 whose path contains `/id<digits>` also supplies links for Overcast, Pocket
-Casts, and Castro. Django-Cast supplies the feed URLs. To add a Podlove
-subscribe button, override the `podlove_subscribe_button` block in
+Casts, and Castro. Django-Cast supplies the feed URLs. The React theme
+links to a podcast RSS or Atom format only when every live, public episode
+included in the podcast feed has a file in that format. It recommends the
+first complete format in the order M4A, MP3, OGA, Opus. When none is complete,
+the subscribe page still shows the written blog feeds and any configured
+podcast app links. To add a Podlove subscribe button, override the `podlove_subscribe_button` block in
 `cast/react/feed_detail.html`.
 
 ## How it plugs into django-cast
@@ -140,8 +146,10 @@ is how django-cast discovers themes.
 
 - `base.html` loads the bundle through django-vite and passes the blog's
   settings to the app as `data-` attributes of one element
-  (`#cast-react-configuration`): blog URL and id, page size, the API cap
-  (`WAGTAILAPI_LIMIT_MAX`), the API URLs and the CSRF token. `blog_list_of_posts.html`, `post.html` and `episode.html`
+  (`#cast-react-configuration`): blog URL and id, slash setting, page size,
+  the API cap (`WAGTAILAPI_LIMIT_MAX`), the API URLs and the CSRF token. The
+  router accepts both trailing-slash variants and builds links that follow
+  Wagtail's URLs. `blog_list_of_posts.html`, `post.html` and `episode.html`
   add the route (`PostList` or `PostDetail`), the post slug and the page type,
   and set title, description, canonical URL and social meta tags on the server.
   The `cast-react-subscribe` JSON script supplies feed, podcast app, and follow
@@ -176,17 +184,16 @@ with `use_post_filter=true` and `render_for_feed=false`), facet counts
 (`cast:api:audio_player_transcript`), the theme list and update endpoints, and
 the comment post URL (`comments-post-comment-ajax`).
 
+The list uses django-cast's page size for both navigation and direct loads.
+If Wagtail caps API requests below that size, React assembles the page from
+several smaller requests. Set `WAGTAILAPI_LIMIT_MAX` to `None` or `0` to lift
+the cap.
+
 ### Known limits
 
 - Posts are rendered in the browser. Without JavaScript the page shows the
   blog title and a link to the feed; search engines that do not run
   JavaScript see title, description and social meta tags only.
-- The list asks the API for one page of posts at a time. Wagtail's API
-  refuses more than `WAGTAILAPI_LIMIT_MAX` posts per request (20 unless you
-  change it), so when django-cast's page size is larger, the theme shows
-  `WAGTAILAPI_LIMIT_MAX` posts per page instead. With `WAGTAILAPI_LIMIT_MAX`
-  set to `None` or `0` Wagtail has no cap, and the theme uses django-cast's
-  full page size.
 - A post preview in the Wagtail admin shows the draft's body and player, but
   no comments. For an episode that has never been saved, the player has no
   transcript yet.
@@ -216,6 +223,13 @@ after `just js-build`.
 
 The demo includes about 110 tags, three categories and over six years of
 monthly archive posts. The recent podcast episodes include transcripts.
+`just example-seed` prepares the demo media before replacing the marked demo
+podcast on the default Wagtail site (or the first site if there is no default).
+The database replacement rolls back if seeding fails. If that site's
+`ground-loop` slug is already used by an unmarked page, including a demo from
+before tracking was added, the command stops. To keep that page and seed a new
+demo, rename the existing page in Wagtail first. The local example media server
+serves files whose resolved paths are inside `MEDIA_ROOT`.
 
 ### Vite development server
 

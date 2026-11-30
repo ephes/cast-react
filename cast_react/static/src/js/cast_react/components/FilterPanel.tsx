@@ -1,8 +1,8 @@
 // Search and filters of the post list. Every change becomes a new address
 // (`?search=…&tag_facets=…`), so a filtered list can be bookmarked and shared.
 
-import { useCallback, useEffect, useId, useLayoutEffect, useRef, useState } from "react";
-import type { FormEvent, RefCallback } from "react";
+import { useCallback, useEffect, useId, useImperativeHandle, useLayoutEffect, useRef, useState } from "react";
+import type { FormEvent, Ref, RefCallback } from "react";
 import { FILTER_KEYS, type Facet, type FacetCounts, type FilterKey, type Filters } from "../types";
 import { FilterIcon, SearchIcon } from "./icons";
 
@@ -241,10 +241,12 @@ function MonthSelect({
 }
 
 export function FilterPanel({
+  ref,
   filters,
   facetCounts,
   onChange,
 }: {
+  ref?: Ref<() => void>;
   filters: Filters;
   facetCounts: FacetCounts | null;
   // `typing` is true for changes made while the reader types in the search field.
@@ -267,6 +269,11 @@ export function FilterPanel({
   // The address follows a change only after the new posts arrived. Until then
   // further changes build on the pending one instead of on the old address.
   const pending = useRef<Filters | null>(null);
+  useImperativeHandle(ref, () => () => {
+    window.clearTimeout(timer.current);
+    pending.current = {};
+    setSearch("");
+  }, []);
   const filtersInAddress = JSON.stringify(filters);
   useEffect(() => {
     pending.current = null;

@@ -19,6 +19,7 @@
     <script id="cast-react-configuration" type="application/json"
             {% block reactjs-data %}
               data-blog-url="{{ blog_url_for_request }}" {# base path of the client-side routes #}
+              data-append-slash="{% cast_react_append_slash %}"
               data-blog-id="{{ blog.pk }}" {# posts endpoint: child_of=blog.pk #}
               data-blog-title="{{ blog.title }}"
               data-blog-subtitle="{{ blog.subtitle|default:'' }}"
