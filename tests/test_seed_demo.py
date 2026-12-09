@@ -41,6 +41,13 @@ def test_seed_gives_the_podcast_square_artwork(seed):
     assert (artwork.original_width, artwork.original_height) == (1400, 1400)
     assert artwork.original.storage.exists(artwork.original.name)
 
+    seed()
+
+    # A name of its own, so that no storage can overwrite the file of another artwork.
+    again = Podcast.objects.get(slug=seed_demo.PODCAST_SLUG).itunes_artwork
+    assert again.original.name != artwork.original.name
+    assert artwork.original.storage.exists(artwork.original.name)
+
 
 def test_seed_refuses_an_unmarked_page_at_the_target_slug(seed):
     site = Site.objects.get(is_default_site=True)

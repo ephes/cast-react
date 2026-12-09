@@ -1091,8 +1091,9 @@ body:has(> .cr-footer) {
 .cr-feed-intro {
   --cr-ink: var(--cr-on-block);
   --cr-muted: var(--cr-on-block-muted);
-  --cr-sunken: var(--cr-block-raise);
-  --cr-sunken-strong: var(--cr-block-raise-strong);
+  /* Opaque, so that an inset inside an inset does not get lighter still. */
+  --cr-sunken: color-mix(in srgb, #ffffff 14%, var(--cr-block));
+  --cr-sunken-strong: color-mix(in srgb, #ffffff 24%, var(--cr-block));
   --cr-line: var(--cr-block-raise-strong);
 }
 

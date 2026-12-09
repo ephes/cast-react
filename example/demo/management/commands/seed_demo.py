@@ -382,7 +382,7 @@ class Command(BaseCommand):
         # The show cover of the theme and of podcast apps is the podcast artwork. Like the pictures
         # and the audio, the artwork of a replaced demo stays in the media library.
         artwork = ItunesArtWork()
-        artwork.original.save("ground-loop-cover.jpg", artwork_file, save=True)
+        artwork.original.save(f"ground-loop-cover-{uuid4().hex}.jpg", artwork_file, save=True)
         podcast = Podcast(
             title="Ground Loop",
             slug=PODCAST_SLUG,

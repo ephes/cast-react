@@ -18,8 +18,8 @@
 - The player is a dark deck with the episode cover, in light and dark
   appearance. Without the title line it still shows the current chapter. The
   mini player is a floating dock; its position slider comes after its buttons.
-- When the show block is taller than the window it scrolls inside itself and
-  can be reached and scrolled with the keyboard.
+- On wide screens, where the show block stays in view, it scrolls inside
+  itself when it does not fit the window. It is then a keyboard tab stop.
 - The subscribe page, transcript page, theme chooser, static pages, error pages
   and footer use the same look.
 - Mona Sans is bundled (variable WOFF2, upright and italic, SIL Open Font
