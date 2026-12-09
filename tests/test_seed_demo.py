@@ -2,7 +2,8 @@ from io import StringIO
 from unittest.mock import Mock
 
 import pytest
-from cast.models import Podcast
+from cast.models import ItunesArtWork, Podcast
+from django.core.files.storage import FileSystemStorage
 from django.core.management import call_command
 from django.core.management.base import CommandError
 from wagtail.models import Page, Site
@@ -35,18 +36,22 @@ def test_reseed_only_replaces_the_demo_on_the_target_site(seed):
     assert Podcast.objects.child_of(site.root_page).filter(slug=seed_demo.PODCAST_SLUG).count() == 1
 
 
-def test_seed_gives_the_podcast_square_artwork(seed):
+def test_seed_gives_the_podcast_square_artwork_under_a_name_of_its_own(seed, tmp_path, monkeypatch):
+    # A storage that overwrites: with one fixed name, a reseed would replace the file of another artwork.
+    overwriting = FileSystemStorage(location=tmp_path, allow_overwrite=True)
+    monkeypatch.setattr(ItunesArtWork._meta.get_field("original"), "storage", overwriting)
+
     seed()
     artwork = Podcast.objects.get(slug=seed_demo.PODCAST_SLUG).itunes_artwork
     assert (artwork.original_width, artwork.original_height) == (1400, 1400)
-    assert artwork.original.storage.exists(artwork.original.name)
+    assert overwriting.exists(artwork.original.name)
 
     seed()
 
-    # A name of its own, so that no storage can overwrite the file of another artwork.
     again = Podcast.objects.get(slug=seed_demo.PODCAST_SLUG).itunes_artwork
     assert again.original.name != artwork.original.name
-    assert artwork.original.storage.exists(artwork.original.name)
+    assert overwriting.exists(again.original.name)
+    assert overwriting.exists(artwork.original.name)
 
 
 def test_seed_refuses_an_unmarked_page_at_the_target_slug(seed):
