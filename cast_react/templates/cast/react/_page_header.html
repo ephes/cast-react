@@ -1,4 +1,4 @@
-{% load i18n %}
+{% load cast_react_tags i18n %}
 {% if blog %}
   {% firstof blog_url_for_request request.META.SCRIPT_NAME|add:'/' as title_url %}
 {% else %}
@@ -7,7 +7,8 @@
 {% firstof cr_subscribe.feedPageUrl cr_subscribe.blogRssUrl as feed_url %}
 <header class="cr-header">
   <div class="cr-header__inner">
-    <a class="cr-header__title" href="{{ title_url }}">{{ title_text }}</a>
+    {# A long site name gets a row of its own on narrow phones; see shared.css. #}
+    <a class="cr-header__title{% if title_text|cast_react_long_title %} cr-header__title--long{% endif %}" href="{{ title_url }}">{{ title_text }}</a>
     <div class="cr-header__controls">
       <nav class="cr-header__nav" aria-label="{% translate 'Site' %}">
         {% for url, text in root_nav_links %}

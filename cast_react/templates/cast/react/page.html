@@ -43,6 +43,7 @@
       {% block page_header %}{% include "./_page_header.html" %}{% endblock page_header %}
       <main id="main-content" class="cr-main cr-prose cr-page-content" tabindex="-1"
             {% if theme_form %}data-current-theme="{{ template_base_dir }}" data-current-label="{% translate 'Current theme' %}"{% endif %}>
+        {% block messages %}{% include "./_messages.html" %}{% endblock messages %}
         {% block content %}{% endblock content %}
       </main>
       {% include "./_page_footer.html" %}

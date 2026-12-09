@@ -2,6 +2,16 @@
 
 ## Unreleased
 
+- Django-rendered pages show Django messages (for example "Password changed")
+  above the content. Each message has a visible Done, Note, Warning or Error
+  label, so its kind is clear without colour or JavaScript. Errors are
+  announced as alerts. Sites can empty `{% block messages %}` in
+  `cast/react/page.html` when a page shows messages itself.
+- On phones the site name in the header wraps instead of being shortened to
+  "Ground …" beside **Subscribe**. A name longer than 20 characters gets a row
+  of its own on screens up to 384 px wide.
+- With forced colours (Windows High Contrast) the header's **Subscribe** link
+  keeps a frame, and a thicker one on the subscribe page itself.
 - New look, called Studio, so that the theme no longer resembles cast-vue.
   Mona Sans is the only typeface, wide and heavy for headings. The show is a
   cobalt blue block that stays in view at the left on wide screens. Orange is

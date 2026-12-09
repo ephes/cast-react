@@ -1,3 +1,4 @@
+import html
 import re
 from urllib.parse import urlsplit
 
@@ -188,6 +189,21 @@ def cast_react_subscribe(context):
 @register.simple_tag(takes_context=True)
 def cast_react_absolute_link(context, value):
     return safe_link(value, context.get("request"))
+
+
+# Same limit as `LONG_TITLE_LENGTH` in Header.tsx: a longer site name gets a
+# row of its own in the header on narrow phones.
+LONG_TITLE_LENGTH = 20
+
+
+@register.filter
+def cast_react_long_title(value) -> bool:
+    """Whether a site name is long, counted in characters as the reader sees them.
+
+    `{% firstof ... as %}` stores the escaped text, so `&` would count as five
+    characters; unescaping counts it as one, like the React header does.
+    """
+    return len(html.unescape(str(value))) > LONG_TITLE_LENGTH
 
 
 @register.simple_tag

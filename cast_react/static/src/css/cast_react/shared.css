@@ -677,6 +677,16 @@ select:disabled {
     border-color: CanvasText;
   }
 
+  /* The pill's fill is not drawn here, so Subscribe keeps its shape as a
+     frame, and the subscribe page's own link a thicker one. */
+  .cr-header__subscribe {
+    border: 1px solid LinkText;
+  }
+
+  .cr-header__subscribe[aria-current="page"] {
+    border: 2px solid Highlight;
+  }
+
   .cr-appearance__option:hover,
   .cr-appearance__option:focus-visible {
     outline: 2px solid Highlight;
@@ -697,14 +707,26 @@ select:disabled {
     display: contents;
   }
 
+  /* The site name wraps beside Subscribe instead of being cut off, so a phone
+     shows all of it. Balanced lines keep a two-word name from leaving one word
+     alone. */
   .cr-header__title {
     overflow-wrap: anywhere;
+    text-wrap: balance;
   }
 
-  .cr-header__inner:has(.cr-header__subscribe) .cr-header__title {
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
+  /* Beside Subscribe a narrow phone has room for about eight characters per
+     line, so a long name (marked by the templates) takes the full first row
+     and the actions move to the row below it. */
+  @media (max-width: 24rem) {
+    .cr-header__title--long {
+      grid-column: 1 / -1;
+    }
+
+    .cr-header__inner:has(.cr-header__title--long) .cr-header__actions {
+      grid-area: 2 / 1 / 3 / -1;
+      justify-self: end;
+    }
   }
 
   .cr-header__actions {
@@ -990,6 +1012,53 @@ body:has(> .cr-footer) {
 
 .cr-page-content {
   max-width: calc(46rem + 2 * var(--cr-gutter));
+}
+
+/* Django messages: tinted blocks whose label says what kind of message it is. */
+.cr-messages {
+  display: grid;
+  gap: 0.5rem;
+}
+
+.cr-message {
+  padding: 0.75rem 1rem;
+  border-radius: var(--cr-radius);
+  background: var(--cr-accent-soft);
+  color: var(--cr-ink);
+  font-size: 1rem;
+  line-height: 1.5;
+}
+
+/* The grid gap spaces the messages; prose spacing between paragraphs does not. */
+.cr-messages > .cr-message {
+  margin: 0;
+}
+
+.cr-message__label {
+  font-weight: 700;
+}
+
+.cr-message--warning {
+  background: var(--cr-signal-soft);
+}
+
+.cr-message--error {
+  background: color-mix(in srgb, var(--cr-danger) 14%, var(--cr-bg));
+  border-inline-start: 0.25rem solid var(--cr-danger);
+}
+
+.cr-message--error .cr-message__label {
+  color: var(--cr-danger);
+}
+
+@media (forced-colors: active) {
+  .cr-message {
+    border: 1px solid CanvasText;
+  }
+
+  .cr-message--error {
+    border-width: 2px;
+  }
 }
 
 .cr-page-content h1 {

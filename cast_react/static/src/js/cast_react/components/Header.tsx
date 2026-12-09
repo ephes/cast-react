@@ -72,13 +72,22 @@ function ColorSchemeButton() {
   );
 }
 
+// Same rule as `_page_header.html`: a site name longer than this gets a row
+// of its own on narrow phones instead of wrapping into a tall column beside
+// Subscribe.
+const LONG_TITLE_LENGTH = 20;
+
+export function headerTitleClass(title: string): string {
+  return Array.from(title).length > LONG_TITLE_LENGTH ? "cr-header__title cr-header__title--long" : "cr-header__title";
+}
+
 export function Header({ config }: { config: Config }) {
   const feedUrl = config.feedUrl || config.subscribe?.feedPageUrl || config.subscribe?.blogRssUrl;
   const feedLabel = config.subscribe?.isPodcast ? "Subscribe" : "Feeds";
   return (
     <header className="cr-header">
       <div className="cr-header__inner">
-        <Link className="cr-header__title" href={config.blogUrl}>
+        <Link className={headerTitleClass(config.blogTitle)} href={config.blogUrl}>
           {config.blogTitle}
         </Link>
         <div className="cr-header__controls">

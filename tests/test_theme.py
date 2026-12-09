@@ -10,12 +10,15 @@ from cast.models.itunes import ItunesArtWork
 from cast.models.theme import get_required_template_names, get_template_base_dir_choices
 from django import VERSION as DJANGO_VERSION
 from django.apps import apps
+from django.contrib import messages
 from django.core.files.uploadedfile import SimpleUploadedFile
-from django.http import HttpResponse
+from django.http import HttpResponse, HttpResponseRedirect
 from django.template import Context, engines
 from django.template.loader import get_template, render_to_string
 from django.urls import include, path, reverse
 from django.utils import translation
+from django.utils.html import escape
+from wagtail import urls as wagtail_urls
 from wagtail.models import PageViewRestriction, Site
 
 import cast_react
@@ -774,10 +777,29 @@ def about(request):
     return HttpResponse(template.render({"root_nav_links": [("/contact/", "Contact")]}, request))
 
 
+MESSAGES = {
+    "success": (messages.SUCCESS, "Saved <b>your</b> & settings"),
+    "error": (messages.ERROR, "<script>alert('no')</script> failed"),
+    "warning": (messages.WARNING, "Check the address"),
+    "info": (messages.INFO, "Welcome back"),
+}
+
+
+def notify(request):
+    """Add the messages named in `?level=` and redirect like a form view does."""
+    for name in request.GET.getlist("level"):
+        level, text = MESSAGES[name]
+        messages.add_message(request, level, text)
+    return HttpResponseRedirect(request.GET.get("next", "/about/"))
+
+
 urlpatterns = [
     path("about/", about),
+    path("notify/", notify),
     path("cast/", include("cast.urls", namespace="cast")),
     path("podcast/", include("cast.urls", namespace="podcast")),
+    path("show/comments/", include("cast.comments.urls")),
+    path("", include(wagtail_urls)),
 ]
 
 
@@ -819,6 +841,96 @@ def test_site_page_content_block_renders_without_a_blog(client, db):
     assert re.search(r'<nav class="cr-header__nav"[^>]*>\s*<a href="/contact/">Contact</a>\s*</nav>', html)
     assert "<style>/* site styles */</style>" in html
     assert "<script>/* site script */</script>" in html
+
+
+@pytest.mark.urls(__name__)
+def test_page_layout_without_messages_is_unchanged(client, db):
+    html = rendered_page(client.get("/about/"))
+    assert "cr-message" not in html
+    assert re.search(r'<main id="main-content"[^>]*>\s*<h1>About us</h1>', html)
+
+
+@pytest.mark.urls(__name__)
+@pytest.mark.parametrize(
+    ("level", "css_class", "role", "label", "shown"),
+    [
+        ("success", "cr-message--success", "status", "Done:", "Saved &lt;b&gt;your&lt;/b&gt; &amp; settings"),
+        ("error", "cr-message--error", "alert", "Error:", "&lt;script&gt;alert(&#x27;no&#x27;)&lt;/script&gt; failed"),
+        ("warning", "cr-message--warning", "status", "Warning:", "Check the address"),
+        ("info", "cr-message--info", "status", "Note:", "Welcome back"),
+    ],
+)
+def test_page_layout_shows_a_message_after_a_redirect(client, db, level, css_class, role, label, shown):
+    response = client.get("/notify/", {"level": level}, follow=True)
+    html = rendered_page(response)
+    expected = (
+        f'<p class="cr-message {css_class}" role="{role}">'
+        f'<strong class="cr-message__label">{label}</strong> {shown}</p>'
+    )
+    assert html.count(expected) == 1
+    assert html.count('class="cr-message ') == 1
+    assert "<b>your</b>" not in html
+    assert "<script>alert" not in html
+    # The message sits above the page content, inside the main landmark.
+    main = r'<main id="main-content"[^>]*>\s*<div class="cr-messages">.*?</div>\s*<h1>About us</h1>'
+    assert re.search(main, html, re.DOTALL)
+    # Shown once, then gone.
+    assert "cr-message" not in rendered_page(client.get("/about/"))
+
+
+@pytest.mark.urls(__name__)
+def test_page_layout_shows_every_message_once(client, db):
+    response = client.get("/notify/", {"level": ["success", "error"]}, follow=True)
+    html = rendered_page(response)
+    assert html.count('class="cr-message ') == 2
+    assert html.count("Saved &lt;b&gt;your&lt;/b&gt; &amp; settings") == 1
+    assert html.count("alert(&#x27;no&#x27;)") == 1
+    assert html.index("cr-message--success") < html.index("cr-message--error")
+
+
+@pytest.mark.urls(__name__)
+def test_react_app_page_leaves_messages_for_the_next_django_page(client, podcast):
+    blog, _episode, _audio = podcast
+    html = client.get("/notify/", {"level": "success", "next": blog.url}, follow=True).content.decode()
+    assert 'id="cast-react-configuration"' in html
+    assert "cr-message" not in html
+    later = rendered_page(client.get("/about/"))
+    assert later.count('class="cr-message cr-message--success"') == 1
+
+
+def test_site_page_can_replace_the_messages_block(rf, db):
+    request = rf.get("/about/")
+    request.session = {}
+    storage = messages.storage.default_storage(request)
+    request._messages = storage
+    messages.success(request, "Shown by the site")
+    template = engines["django"].from_string(
+        '{% extends "cast/react/base.html" %}'
+        "{% block messages %}{% endblock %}"
+        "{% block content %}{% for message in messages %}<p>{{ message }}</p>{% endfor %}{% endblock %}"
+    )
+    html = rendered_page(HttpResponse(template.render({"messages": storage}, request)))
+    assert html.count("Shown by the site") == 1
+    assert "cr-message" not in html
+
+
+@pytest.mark.parametrize(
+    ("title", "long"),
+    [
+        ("Ground Loop", False),
+        ("A Title of Twenty Ch", False),
+        ("A Title of Twenty One", True),
+        # Counted as the reader sees it, not as escaped HTML.
+        ("Tom & Jerry's <Show>", False),
+    ],
+)
+def test_long_site_name_is_marked_for_narrow_headers(title, long):
+    template = engines["django"].from_string(
+        '{% firstof name as title_text %}{% include "cast/react/_page_header.html" %}'
+    )
+    html = template.render({"name": title})
+    classes = "cr-header__title cr-header__title--long" if long else "cr-header__title"
+    assert f'<a class="{classes}" href="/">{escape(title)}</a>' in html
 
 
 def test_site_page_keeps_theme_assets_when_overriding_css_and_javascript():

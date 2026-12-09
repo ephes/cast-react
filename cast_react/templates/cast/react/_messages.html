@@ -1,0 +1,22 @@
+{% load i18n %}
+{% comment %}
+  Django messages (for example "Password changed") on Django-rendered pages.
+  The visible label tells feedback and errors apart without colour or
+  JavaScript. The levels follow django.contrib.messages: 40 and above are
+  errors, 30 warnings, 25 success.
+{% endcomment %}
+{% if messages %}
+  <div class="cr-messages">
+    {% for message in messages %}
+      {% if message.level >= 40 %}
+        <p class="cr-message cr-message--error" role="alert"><strong class="cr-message__label">{% translate "Error:" %}</strong> {{ message }}</p>
+      {% elif message.level >= 30 %}
+        <p class="cr-message cr-message--warning" role="status"><strong class="cr-message__label">{% translate "Warning:" %}</strong> {{ message }}</p>
+      {% elif message.level >= 25 %}
+        <p class="cr-message cr-message--success" role="status"><strong class="cr-message__label">{% translate "Done:" %}</strong> {{ message }}</p>
+      {% else %}
+        <p class="cr-message cr-message--info" role="status"><strong class="cr-message__label">{% translate "Note:" %}</strong> {{ message }}</p>
+      {% endif %}
+    {% endfor %}
+  </div>
+{% endif %}

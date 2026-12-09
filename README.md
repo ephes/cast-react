@@ -216,7 +216,14 @@ is how django-cast discovers themes.
 - `page.html` provides the header, prose layout and a small `page.ts` Vite
   entry for Django-rendered pages. It shares styles and the saved appearance
   choice with the app. On phones, header links in custom `<ul>` lists scroll
-  horizontally in a single row. `feed_detail.html` shows listening services and copyable feed links,
+  horizontally in a single row, and the site name wraps instead of being cut
+  off. A site name longer than 20 characters gets a row of its own on screens
+  up to 384 px wide, with Subscribe and Appearance below it. The layout shows
+  Django messages above the page content, each with a visible label (Done,
+  Note, Warning or Error) so that the kind of message does not depend on
+  colour. Errors use `role="alert"`, the others `role="status"`. Message text
+  is escaped. A page that shows messages itself can empty
+  `{% block messages %}`. `feed_detail.html` shows listening services and copyable feed links,
   `transcript.html` renders the full transcript, and `select_theme.html`
   renders the theme chooser partial for htmx.
 - A page that extends `cast/react/base.html` without a `blog` in its context
@@ -248,9 +255,9 @@ the cap.
   transcript yet.
 - Addresses directly below the blog (`<blog>/<slug>/`) are treated as posts.
 - django-cast's styleguide (`/cast/styleguide/`) has no React version.
-- The page layout does not display Django messages (for
-  example "Password changed"). Keep another theme as the site default if
-  account pages extend the site theme.
+- Django messages (for example "Password changed") appear only on
+  Django-rendered pages. A blog page rendered by the React app leaves them
+  waiting for the next Django-rendered page.
 - The interface texts are English only.
 
 ## Development
@@ -280,6 +287,18 @@ The database replacement rolls back if seeding fails. If that site's
 before tracking was added, the command stops. To keep that page and seed a new
 demo, rename the existing page in Wagtail first. The local example media server
 serves files whose resolved paths are inside `MEDIA_ROOT`.
+
+### Checking narrow screens and forced colours
+
+The header has to fit phones down to 320 px. With the example site running,
+open `/ground-loop/` (React app) and `/cast/ground-loop/feed/` (Django layout)
+in Chrome's device toolbar at 320 and 390 px wide. In DevTools, **Rendering**
+emulates `prefers-color-scheme: dark` and `forced-colors: active`; check both
+schemes with forced colours on. At 320 px "Ground Loop" takes two lines beside
+**Subscribe**; at 390 px the header is one line. Neither width may scroll
+sideways. To see a long site name, rename the demo podcast in Wagtail
+(`/cms/`) to something over 20 characters: on 320 px it then takes the first
+row and the buttons move below it.
 
 ### Vite development server
 

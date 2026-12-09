@@ -248,6 +248,18 @@ it("opts both parts of single-line selects into customizable appearance", async 
   expect(select.matches(field.selectorText)).toBe(false);
 });
 
+it("marks a site name longer than 20 characters for the narrow header, like the Django header", async () => {
+  const short = await open("/show/", { blogTitle: "A Title of Twenty Ch" });
+  expect(short.querySelector(".cr-header__title")?.className).toBe("cr-header__title");
+  await cleanup();
+  const long = await open("/show/", { blogTitle: "A Title of Twenty One" });
+  expect(long.querySelector(".cr-header__title")?.className).toBe("cr-header__title cr-header__title--long");
+  await cleanup();
+  // Characters, not UTF-16 units, as Django's `length` counts them.
+  const emoji = await open("/show/", { blogTitle: "\u{1F399} Ground Loop Studio" });
+  expect(emoji.querySelector(".cr-header__title")?.className).toBe("cr-header__title");
+});
+
 it("shows the labeled header button and configured footer follow links", async () => {
   const view = await open("/show/", { subscribe: subscription, feedUrl: "" });
   const header = view.querySelector(".cr-header__subscribe")!;
