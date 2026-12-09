@@ -1027,6 +1027,8 @@ body:has(> .cr-footer) {
   color: var(--cr-ink);
   font-size: 1rem;
   line-height: 1.5;
+  /* A long file name or address must not widen the page on a phone. */
+  overflow-wrap: anywhere;
 }
 
 /* The grid gap spaces the messages; prose spacing between paragraphs does not. */
