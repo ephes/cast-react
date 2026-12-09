@@ -5,6 +5,7 @@ import json
 import random
 import subprocess
 import tempfile
+from functools import partial
 from io import BytesIO
 from pathlib import Path
 from uuid import uuid4
@@ -378,6 +379,8 @@ class Command(BaseCommand):
             old_artwork = existing.itunes_artwork
             existing.delete()
             if old_artwork is not None and not old_artwork.podcasts.exists():
+                # The file goes only once the new demo is in place.
+                transaction.on_commit(partial(old_artwork.original.storage.delete, old_artwork.original.name))
                 old_artwork.delete()
             root.refresh_from_db()
 

@@ -1292,8 +1292,8 @@ noscript p {
 }
 
 .cr-panels__tab[aria-selected="true"] {
-  background: var(--cr-bg);
-  color: var(--cr-ink);
+  background: var(--cr-ink);
+  color: var(--cr-bg);
 }
 
 .cr-panels__panel {
@@ -1498,7 +1498,6 @@ noscript p {
 }
 
 .cr-mini__seek {
-  order: 1;
   display: block;
   width: auto;
   height: 1rem;
@@ -1937,6 +1936,15 @@ html.cr-navigating::before {
   .cr-mini__play,
   .cr-post-row__kind {
     border: 1px solid ButtonText;
+  }
+
+  /* Fills are not drawn here, so what is selected gets a frame instead. */
+  .cr-panels__tab[aria-selected="true"],
+  .cr-facet[aria-pressed="true"],
+  .cr-facet-index__item[aria-pressed="true"],
+  .cr-button--toggle[aria-pressed="true"],
+  .cr-pagination__pages [aria-current="page"] {
+    border: 2px solid Highlight;
   }
 }
 

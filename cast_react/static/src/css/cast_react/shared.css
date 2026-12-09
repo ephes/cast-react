@@ -107,7 +107,7 @@
   --cr-deck: light-dark(#0d1330, #171e3a);
   --cr-on-deck: #f4f6ff;
   --cr-deck-muted: #aab3d3;
-  --cr-deck-track: #3a4470;
+  --cr-deck-track: #6672b0;
   --cr-deck-raise: rgb(255 255 255 / 10%);
   --cr-deck-signal: #ff7a3d;
   --cr-danger: light-dark(#b3261e, #ff9a9a);
@@ -1086,6 +1086,16 @@ body:has(> .cr-footer) {
   color: var(--cr-on-block);
 }
 
+/* Text inside the cobalt blocks, whatever its markup, takes the block's own colours. */
+.cr-show,
+.cr-feed-intro {
+  --cr-ink: var(--cr-on-block);
+  --cr-muted: var(--cr-on-block-muted);
+  --cr-sunken: var(--cr-block-raise);
+  --cr-sunken-strong: var(--cr-block-raise-strong);
+  --cr-line: var(--cr-block-raise-strong);
+}
+
 .cr-feed-intro .cr-feed-intro__cover {
   width: clamp(4.5rem, 18vw, 8rem);
   flex: none;
@@ -1394,6 +1404,14 @@ body:has(> .cr-footer) {
 [data-current-theme="react"] .cast-select-theme form:has(input[name="template_base_dir"][value="react"]) .btn {
   background: var(--cr-accent-fill);
   color: var(--cr-on-accent);
+}
+
+.cast-select-theme .btn[aria-current="true"]:hover:not(:disabled),
+[data-current-theme="react"]
+  .cast-select-theme
+  form:has(input[name="template_base_dir"][value="react"])
+  .btn:hover:not(:disabled) {
+  background: color-mix(in srgb, var(--cr-accent-fill) 86%, var(--cr-ink));
 }
 
 .cr-current-theme {

@@ -1,6 +1,6 @@
 // The blog index: description, search and filters, and the paginated posts.
 
-import { useEffect, useMemo, useRef } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { facetCountsUrl, postDetailUrl, postListRequest, requestKey, useJson } from "../api";
 import type { Config } from "../config";
 import { Link, go } from "../navigation";
@@ -48,7 +48,7 @@ function EpisodeState({ track }: { track: PlayerPayload }) {
   if (status === "idle") {
     return null;
   }
-  const text = status === "paused" ? "Paused" : status === "error" ? "Could not be loaded" : "Playing";
+  const text = { loading: "Loading", playing: "Playing", paused: "Paused", error: "Could not be loaded" }[status];
   return <span className="cr-post-row__state">{text}</span>;
 }
 
@@ -102,6 +102,23 @@ function PostRow({ post, config }: { post: Post; config: Config }) {
   );
 }
 
+// On wide screens the show block scrolls inside itself when it is taller than the window.
+// Only some browsers let the keyboard reach such a box, so it becomes a tab stop while it scrolls.
+function useScrollsInside<T extends HTMLElement>() {
+  const ref = useRef<T>(null);
+  const [scrolls, setScrolls] = useState(false);
+  useEffect(() => {
+    const box = ref.current;
+    if (!box || typeof ResizeObserver === "undefined") {
+      return;
+    }
+    const observer = new ResizeObserver(() => setScrolls(box.scrollHeight > box.clientHeight + 1));
+    observer.observe(box);
+    return () => observer.disconnect();
+  }, []);
+  return [ref, scrolls] as const;
+}
+
 function describeFilters(filters: Filters): string {
   return FILTER_KEYS.some((key) => filters[key])
     ? "No post matches this search and these filters."
@@ -110,6 +127,7 @@ function describeFilters(filters: Filters): string {
 
 export function PostListPage({ config, filters, page }: { config: Config; filters: Filters; page: number }) {
   const clearFilters = useRef<() => void>(null);
+  const [show, showScrolls] = useScrollsInside<HTMLDivElement>();
   const listRequest = postListRequest(config, filters, page);
   const listKey = requestKey(listRequest);
   const posts = useJson<PostsFromApi>(listRequest);
@@ -146,7 +164,11 @@ export function PostListPage({ config, filters, page }: { config: Config; filter
 
   return (
     <div className="cr-list">
-      <div className="cr-list__intro cr-show">
+      <div
+        className="cr-list__intro cr-show"
+        ref={show}
+        {...(showScrolls && { tabIndex: 0, role: "region", "aria-label": `About ${config.blogTitle}` })}
+      >
         {config.subscribe?.coverUrl && (
           <img className="cr-show__cover" src={config.subscribe.coverUrl} alt="" width={320} height={320} decoding="async" />
         )}

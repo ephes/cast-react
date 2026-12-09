@@ -604,6 +604,41 @@ describe("post list", () => {
     await click(view.querySelector(".cr-play-episode"));
     expect(view.querySelector(".cr-play-episode")?.getAttribute("aria-label")).toBe("Continue Episode one");
     expect(view.querySelector(".cr-post-row__state")?.textContent).toBe("Paused");
+    await click(view.querySelector(".cr-play-episode"));
+    await act(async () => {
+      FakeAudio.instances[0].dispatchEvent(new Event("waiting"));
+    });
+    expect(view.querySelector(".cr-post-row__state")?.textContent).toBe("Loading");
+    expect(view.querySelector(".cr-play-episode")?.getAttribute("aria-label")).toBe("Pause Episode one");
+  });
+
+  it("makes the show block a tab stop only while it scrolls inside itself", async () => {
+    const observers: Array<() => void> = [];
+    vi.stubGlobal(
+      "ResizeObserver",
+      class {
+        constructor(callback: () => void) {
+          observers.push(callback);
+        }
+        observe() {}
+        disconnect() {}
+      },
+    );
+    const view = await open("/show/");
+    const show = view.querySelector<HTMLElement>(".cr-show")!;
+    expect(show.hasAttribute("tabindex")).toBe(false);
+    expect(show.hasAttribute("role")).toBe(false);
+
+    Object.defineProperty(show, "scrollHeight", { configurable: true, value: 900 });
+    Object.defineProperty(show, "clientHeight", { configurable: true, value: 600 });
+    await act(async () => observers.forEach((notify) => notify()));
+    expect(show.getAttribute("tabindex")).toBe("0");
+    expect(show.getAttribute("role")).toBe("region");
+    expect(show.getAttribute("aria-label")).toBe("About Ground Loop");
+
+    Object.defineProperty(show, "clientHeight", { configurable: true, value: 900 });
+    await act(async () => observers.forEach((notify) => notify()));
+    expect(show.hasAttribute("tabindex")).toBe(false);
   });
 
   it("says so when the posts cannot be loaded and retries", async () => {

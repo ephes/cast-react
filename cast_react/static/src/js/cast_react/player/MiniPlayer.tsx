@@ -40,19 +40,6 @@ export function MiniPlayer({ blogUrl }: { blogUrl: string }) {
 
   return (
     <aside className="cr-mini" aria-label="Now playing">
-      <input
-        className="cr-mini__seek"
-        type="range"
-        min={0}
-        max={Math.max(1, Math.floor(duration))}
-        step={5}
-        value={Math.floor(state.currentTime)}
-        disabled={duration <= 0}
-        aria-label="Position in the episode"
-        aria-valuetext={`${formatTime(state.currentTime)} of ${formatTime(duration)}`}
-        style={{ "--cr-progress": duration > 0 ? `${(state.currentTime / duration) * 100}%` : "0%" } as CSSProperties}
-        onChange={(event) => seek(Number(event.target.value))}
-      />
       <div className="cr-mini__row">
         <button
           type="button"
@@ -97,6 +84,19 @@ export function MiniPlayer({ blogUrl }: { blogUrl: string }) {
           <CloseIcon size={20} />
         </button>
       </div>
+      <input
+        className="cr-mini__seek"
+        type="range"
+        min={0}
+        max={Math.max(1, Math.floor(duration))}
+        step={5}
+        value={Math.floor(state.currentTime)}
+        disabled={duration <= 0}
+        aria-label="Position in the episode"
+        aria-valuetext={`${formatTime(state.currentTime)} of ${formatTime(duration)}`}
+        style={{ "--cr-progress": duration > 0 ? `${(state.currentTime / duration) * 100}%` : "0%" } as CSSProperties}
+        onChange={(event) => seek(Number(event.target.value))}
+      />
     </aside>
   );
 }

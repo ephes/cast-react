@@ -176,6 +176,10 @@ describe("MiniPlayer", () => {
       await play(TRACK);
     });
     expect(view.querySelector(".cr-mini__title")?.textContent).toBe(TRACK.title);
+    // The position slider is drawn below the buttons, so it also comes after them for the keyboard.
+    const controls = Array.from(view.querySelectorAll(".cr-mini button, .cr-mini input"), (control) => control.className);
+    expect(controls.at(0)).toBe("cr-mini__play");
+    expect(controls.at(-1)).toBe("cr-mini__seek");
     expect(document.body.classList.contains("cr-has-mini-player")).toBe(true);
 
     await render(<Player track={TRACK} />);
