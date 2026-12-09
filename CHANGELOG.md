@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- The development lockfile now selects Django 5.2.20 on Python 3.11 and
+  Django 6.1.4 on Python 3.12 and newer.
+
 - Django-rendered pages show Django messages (for example "Password changed")
   above the content. Each message has a visible Done, Note, Warning or Error
   label, so its kind is clear without colour or JavaScript. Errors are
