@@ -2,7 +2,7 @@ from io import StringIO
 from unittest.mock import Mock
 
 import pytest
-from cast.models import ItunesArtWork, Podcast
+from cast.models import Podcast
 from django.core.management import call_command
 from django.core.management.base import CommandError
 from wagtail.models import Page, Site
@@ -35,30 +35,10 @@ def test_reseed_only_replaces_the_demo_on_the_target_site(seed):
     assert Podcast.objects.child_of(site.root_page).filter(slug=seed_demo.PODCAST_SLUG).count() == 1
 
 
-def test_seed_gives_the_podcast_its_artwork_and_replaces_it_on_reseed(seed, django_capture_on_commit_callbacks):
-    seed()
-    first = Podcast.objects.get(slug=seed_demo.PODCAST_SLUG).itunes_artwork
-    assert (first.original_width, first.original_height) == (1400, 1400)
-    storage, first_name = first.original.storage, first.original.name
-
-    with django_capture_on_commit_callbacks(execute=True):
-        seed()
-
-    second = Podcast.objects.get(slug=seed_demo.PODCAST_SLUG).itunes_artwork
-    assert second.pk != first.pk
-    assert list(ItunesArtWork.objects.values_list("pk", flat=True)) == [second.pk]
-    assert storage.exists(second.original.name)
-    assert not storage.exists(first_name)
-
-
-def test_failed_reseed_keeps_the_artwork_file(seed, monkeypatch, django_capture_on_commit_callbacks):
+def test_seed_gives_the_podcast_square_artwork(seed):
     seed()
     artwork = Podcast.objects.get(slug=seed_demo.PODCAST_SLUG).itunes_artwork
-    monkeypatch.setattr(seed_demo.Command, "_archive", Mock(side_effect=RuntimeError("archive failed")))
-
-    with django_capture_on_commit_callbacks(execute=True), pytest.raises(RuntimeError, match="archive failed"):
-        seed()
-
+    assert (artwork.original_width, artwork.original_height) == (1400, 1400)
     assert artwork.original.storage.exists(artwork.original.name)
 
 

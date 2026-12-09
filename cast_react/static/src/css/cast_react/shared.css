@@ -1096,6 +1096,12 @@ body:has(> .cr-footer) {
   --cr-line: var(--cr-block-raise-strong);
 }
 
+/* On the lighter insets the softer text colour would be too faint. */
+:is(.cr-show, .cr-feed-intro) :is(blockquote, pre, code),
+:is(.cr-show, .cr-feed-intro) .highlight pre * {
+  color: var(--cr-on-block);
+}
+
 .cr-feed-intro .cr-feed-intro__cover {
   width: clamp(4.5rem, 18vw, 8rem);
   flex: none;

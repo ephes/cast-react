@@ -30,10 +30,9 @@ What you get:
   a range is set. **Clear search and filters** also discards search text and
   filter changes that are still waiting to be applied.
 - Each list row shows the post's overview with a **Read more** link. The row
-  of the episode in the player is highlighted and says **Playing** or
-  **Paused**. Post and
-  episode pages show the overview and detail, with comments (including replies)
-  and a lightbox for galleries. Comment and reply text stays read-only while
+  of the episode in the player is highlighted and says **Loading**,
+  **Playing** or **Paused**. Post and episode pages show the overview and
+  detail, with comments (including replies) and a lightbox for galleries. Comment and reply text stays read-only while
   the form is sending.
 - Podcasts have a **Subscribe** link in the header and listening links on the
   post list and on episodes. The subscribe page has podcast apps, a copyable

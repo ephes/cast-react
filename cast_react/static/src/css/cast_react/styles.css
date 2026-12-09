@@ -1925,7 +1925,6 @@ html.cr-navigating::before {
   .cr-player,
   .cr-mini,
   .cr-panels,
-  .cr-filters__more,
   .cr-feed-intro,
   .cr-feed-card {
     border: 1px solid CanvasText;
@@ -1936,6 +1935,23 @@ html.cr-navigating::before {
   .cr-mini__play,
   .cr-post-row__kind {
     border: 1px solid ButtonText;
+  }
+
+  /* The seek bar's parts are fills only, so they are redrawn in system colours. */
+  .cr-seek__segment {
+    background: Canvas;
+    box-shadow: none;
+    outline: 1px solid CanvasText;
+    outline-offset: -1px;
+  }
+
+  .cr-seek__fill {
+    background: Highlight;
+  }
+
+  .cr-seek__thumb {
+    border-color: Canvas;
+    background: CanvasText;
   }
 
   /* Fills are not drawn here, so what is selected gets a frame instead. */

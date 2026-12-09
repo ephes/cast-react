@@ -5,7 +5,6 @@ import json
 import random
 import subprocess
 import tempfile
-from functools import partial
 from io import BytesIO
 from pathlib import Path
 from uuid import uuid4
@@ -376,16 +375,12 @@ class Command(BaseCommand):
 
         root = site.root_page
         if existing is not None:
-            old_artwork = existing.itunes_artwork
             existing.delete()
-            if old_artwork is not None and not old_artwork.podcasts.exists():
-                # The file goes only once the new demo is in place.
-                transaction.on_commit(partial(old_artwork.original.storage.delete, old_artwork.original.name))
-                old_artwork.delete()
             root.refresh_from_db()
 
         pictures = [self._image(index, owner, content) for index, content in enumerate(image_files)]
-        # The show cover of the theme and of podcast apps is the podcast artwork.
+        # The show cover of the theme and of podcast apps is the podcast artwork. Like the pictures
+        # and the audio, the artwork of a replaced demo stays in the media library.
         artwork = ItunesArtWork()
         artwork.original.save("ground-loop-cover.jpg", artwork_file, save=True)
         podcast = Podcast(

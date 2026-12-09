@@ -9,15 +9,17 @@
   tinted blocks with large corner radii instead of bordered cards.
 - The post list is a track list. Each episode row starts with a round play
   button, written posts with a text icon. The row of the episode in the player
-  is highlighted and says **Playing** or **Paused**. The duration moved from
-  the play button to the line with the date, and the play button's accessible
-  name is now "Play", "Pause" or "Continue" followed by the episode title.
-  **Read more** lost its arrow.
+  is highlighted and says **Loading**, **Playing** or **Paused**. The duration
+  moved from the play button to the line with the date, and the play button's
+  accessible name is now "Play", "Pause" or "Continue" followed by the episode
+  title. **Read more** lost its arrow.
 - On large screens search and filters are a third column that is always open.
   On medium screens they sit above the list behind the **Filters** button.
 - The player is a dark deck with the episode cover, in light and dark
   appearance. Without the title line it still shows the current chapter. The
-  mini player is a floating dock.
+  mini player is a floating dock; its position slider comes after its buttons.
+- When the show block is taller than the window it scrolls inside itself and
+  can be reached and scrolled with the keyboard.
 - The subscribe page, transcript page, theme chooser, static pages, error pages
   and footer use the same look.
 - Mona Sans is bundled (variable WOFF2, upright and italic, SIL Open Font

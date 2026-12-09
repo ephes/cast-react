@@ -113,7 +113,10 @@ function useScrollsInside<T extends HTMLElement>() {
       return;
     }
     const observer = new ResizeObserver(() => setScrolls(box.scrollHeight > box.clientHeight + 1));
-    observer.observe(box);
+    // The box changes with the window, its parts with their content (a font that arrives late).
+    for (const part of [box, ...box.children]) {
+      observer.observe(part);
+    }
     return () => observer.disconnect();
   }, []);
   return [ref, scrolls] as const;
