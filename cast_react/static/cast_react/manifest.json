@@ -1,34 +1,56 @@
 {
-  "_appearanceMenu-CgPWkiMA.js": {
-    "file": "appearanceMenu-CgPWkiMA.js",
+  "_appearanceMenu-BzuxvUHU.js": {
+    "file": "appearanceMenu-BzuxvUHU.js",
     "name": "appearanceMenu",
     "css": [
-      "appearanceMenu-DD6372jU.css"
+      "appearanceMenu-CjAjRSHC.css"
+    ],
+    "assets": [
+      "mona-sans-latin-ext-wdth-normal-CQ1tG6In.woff2",
+      "mona-sans-latin-wdth-normal-BMVx8nn_.woff2",
+      "mona-sans-latin-ext-wdth-italic-ClEi4KPQ.woff2",
+      "mona-sans-latin-wdth-italic-CRH5m36E.woff2"
     ]
   },
-  "_appearanceMenu-DD6372jU.css": {
-    "file": "appearanceMenu-DD6372jU.css",
-    "src": "_appearanceMenu-DD6372jU.css"
+  "_appearanceMenu-CjAjRSHC.css": {
+    "file": "appearanceMenu-CjAjRSHC.css",
+    "src": "_appearanceMenu-CjAjRSHC.css"
+  },
+  "fonts/mona-sans/mona-sans-latin-ext-wdth-italic.woff2": {
+    "file": "mona-sans-latin-ext-wdth-italic-ClEi4KPQ.woff2",
+    "src": "fonts/mona-sans/mona-sans-latin-ext-wdth-italic.woff2"
+  },
+  "fonts/mona-sans/mona-sans-latin-ext-wdth-normal.woff2": {
+    "file": "mona-sans-latin-ext-wdth-normal-CQ1tG6In.woff2",
+    "src": "fonts/mona-sans/mona-sans-latin-ext-wdth-normal.woff2"
+  },
+  "fonts/mona-sans/mona-sans-latin-wdth-italic.woff2": {
+    "file": "mona-sans-latin-wdth-italic-CRH5m36E.woff2",
+    "src": "fonts/mona-sans/mona-sans-latin-wdth-italic.woff2"
+  },
+  "fonts/mona-sans/mona-sans-latin-wdth-normal.woff2": {
+    "file": "mona-sans-latin-wdth-normal-BMVx8nn_.woff2",
+    "src": "fonts/mona-sans/mona-sans-latin-wdth-normal.woff2"
   },
   "js/cast_react/main.tsx": {
-    "file": "main-hoeOLg4q.js",
+    "file": "main-C-hLI5hj.js",
     "name": "main",
     "src": "js/cast_react/main.tsx",
     "isEntry": true,
     "imports": [
-      "_appearanceMenu-CgPWkiMA.js"
+      "_appearanceMenu-BzuxvUHU.js"
     ],
     "css": [
-      "main-BIPSZTK6.css"
+      "main-CMEetpcu.css"
     ]
   },
   "js/cast_react/page.ts": {
-    "file": "page-DKH8EzTo.js",
+    "file": "page-DTx_hiq9.js",
     "name": "page",
     "src": "js/cast_react/page.ts",
     "isEntry": true,
     "imports": [
-      "_appearanceMenu-CgPWkiMA.js"
+      "_appearanceMenu-BzuxvUHU.js"
     ]
   }
 }

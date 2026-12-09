@@ -7,11 +7,16 @@ It is the React counterpart of [`cast-vue`](https://github.com/ephes/cast-vue).
 
 What you get:
 
-- A podcast-app layout: on wide screens the left column is the show itself
-  (cover art, title, description, podcast app buttons and **Follow** links such
-  as Mastodon and LinkedIn) with the search and filters below it; the episodes
-  are cards in the right column. Phones show a compact show header with the
-  cover beside the title.
+- A look of its own, called Studio: one typeface (Mona Sans, wide and heavy
+  for headings), a cobalt blue block for the show, an orange play button and
+  large rounded shapes. See [Design](#design).
+- A podcast-app layout: the show (cover art, title, description, podcast app
+  buttons and **Follow** links such as Mastodon and LinkedIn) is a blue block
+  that stays in view at the left on wide screens. The episodes are a track
+  list beside it; every episode row starts with a round play button and every
+  written post with a text icon. Search and filters form a third column on
+  large screens and fold behind a **Filters** button on smaller ones. Phones
+  show the block on top, with the cover beside the title.
 - Post list with search, category, tag and month filters, a date range, sort
   order and paging. Filters live in the address (`?search=…&tag_facets=…`).
   Categories and tags show the 10 most common choices, plus the selected or
@@ -24,7 +29,9 @@ What you get:
   **Custom date range** folds away the From and Until fields and opens when
   a range is set. **Clear search and filters** also discards search text and
   filter changes that are still waiting to be applied.
-- Each list row shows the post's overview with a **Read more** link. Post and
+- Each list row shows the post's overview with a **Read more** link. The row
+  of the episode in the player is highlighted and says **Playing** or
+  **Paused**. Post and
   episode pages show the overview and detail, with comments (including replies)
   and a lightbox for galleries. Comment and reply text stays read-only while
   the form is sending.
@@ -38,9 +45,11 @@ What you get:
 - An audio player made for this theme: the seek bar is divided into chapters,
   with a chapter list, a transcript you can search and that follows playback,
   playback speed, resume, and links that start at a given time (`?t=754`).
-  An episode keeps playing in a mini player while you move through the site.
+  The player shows the episode cover. An episode keeps playing in a mini
+  player, a dock at the bottom of the window, while you move through the site.
 - Light and dark appearance, from phone to large desktop, without a CSS
-  framework, UI kit or web font.
+  framework or UI kit. The one web font is bundled, so pages load nothing
+  from other sites.
 - The **Site theme** menu in the footer switches between installed themes on
   both React and Django-rendered pages when more than one theme is available.
   On Django-rendered pages it reflects the active theme choice, including on
@@ -123,6 +132,47 @@ legacy settings. Choosing System also clears the shared setting.
 With Django 6's CSP middleware and `django.template.context_processors.csp`,
 the inline appearance script renders the request's nonce. Add `CSP.NONCE` to
 `script-src` in `SECURE_CSP` to include the same nonce in the response policy.
+
+## Design
+
+The theme's look is called Studio. Its parts:
+
+- **Type**: [Mona Sans](https://github.com/github/mona-sans) for everything.
+  Headings are wide and heavy, text is regular width. Time codes in the player,
+  chapters and transcripts use figures of equal width.
+- **Colour**: cobalt blue (`#2438e6`) for the show block, links and primary
+  buttons. Orange (`#f2560f`, `#ff7a3d` in dark appearance) only for playback:
+  play buttons, progress and the current chapter or transcript line. The player
+  is dark navy in both appearances. Surfaces are white or tinted blue-grey in
+  light appearance and blue-black in dark appearance.
+- **Shape**: round play buttons, pill-shaped buttons and filter choices, and
+  blocks with large corner radii (14 to 24 px). Sections are set apart by
+  tinted blocks, not by lines or shadows.
+
+The colours and sizes are CSS custom properties (`--cr-*`) at the top of
+`cast_react/static/src/css/cast_react/shared.css`.
+
+### Fonts
+
+Mona Sans is bundled as four variable WOFF2 files (upright and italic, Latin
+and Latin Extended, about 270 kB together). Browsers fetch only the files a
+page needs, usually the upright Latin one (98 kB). The files are served with
+the theme's other static files. Text shows in a system font with matching
+metrics until the font has loaded.
+
+The font is licensed under the SIL Open Font License 1.1. The licence is in
+`cast_react/static/src/fonts/mona-sans/LICENSE` and ships with the package.
+
+Two things to check on your site:
+
+- **Static files on another origin** (a CDN or a separate static host):
+  browsers load fonts from another origin only with CORS. The static host must
+  send `Access-Control-Allow-Origin` with your site's origin (or `*`) for the
+  `.woff2` files. Without it the theme falls back to the system font.
+- **Content Security Policy**: allow the origin of your static files in
+  `font-src`, for example `"font-src": [CSP.SELF]` in `SECURE_CSP` when Django
+  serves the static files. A policy with `default-src 'self'` and no
+  `font-src` already covers that case.
 
 ## Subscription and follow links
 
@@ -222,7 +272,8 @@ django-vite reads the manifest when Django starts, so restart `example-run`
 after `just js-build`.
 
 The demo includes about 110 tags, three categories and over six years of
-monthly archive posts. The recent podcast episodes include transcripts.
+monthly archive posts. The recent podcast episodes include transcripts, and
+the podcast has square artwork, which the theme shows as the show cover.
 `just example-seed` prepares the demo media before replacing the marked demo
 podcast on the default Wagtail site (or the first site if there is no default).
 The database replacement rolls back if seeding fails. If that site's
@@ -257,8 +308,9 @@ just test           # pytest
 just js-build
 ```
 
-This writes the `main` and `page` entries, shared assets and `manifest.json`
-to `cast_react/static/cast_react/`. Commit those files with the source change,
+This writes the `main` and `page` entries, shared assets, the fonts and
+`manifest.json` to `cast_react/static/cast_react/`. The stylesheet refers to
+the fonts by relative address, so they load below any `STATIC_URL`. Commit those files with the source change,
 so that the package and `collectstatic` contain the current bundle.
 
 ### Dependencies
@@ -266,7 +318,8 @@ so that the package and `collectstatic` contain the current bundle.
 Runtime: `react` and `react-dom`, nothing else. Routing (two routes), data
 fetching, the player, the lightbox and the styles are written for this theme,
 because each of them is smaller than the library it would replace.
-Development: Vite with the official React plugin, TypeScript, Vitest and
+The Mona Sans font files are copied into the source tree, not installed from
+npm. Development: Vite with the official React plugin, TypeScript, Vitest and
 jsdom. Install with `npm install --ignore-scripts`; no dependency needs an
 install script.
 
@@ -278,6 +331,7 @@ cast_react/static/src/js/cast_react/ React app (TypeScript)
   player/                            audio store, player, chapters, transcript, mini player
   components/                        pages, filters, comments, lightbox, header
 cast_react/static/src/css/cast_react/ styles
+cast_react/static/src/fonts/         Mona Sans (variable WOFF2) and its licence
 cast_react/static/src/tests/         Vitest tests
 cast_react/static/cast_react/        built bundle (committed)
 example/                             example site and `seed_demo` command

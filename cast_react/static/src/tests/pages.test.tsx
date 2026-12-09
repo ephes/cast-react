@@ -389,7 +389,10 @@ describe("post list", () => {
     expect(titles).toEqual(["Episode one", "Episode two"]);
     expect(view.querySelector(".cr-post-row time")?.textContent).toBe("Nov. 24, 2026");
     expect(view.querySelectorAll(".cr-play-episode")).toHaveLength(1);
-    expect(view.querySelector(".cr-play-episode")?.textContent).toContain("9 min");
+    const play = view.querySelector(".cr-play-episode");
+    expect(play?.getAttribute("aria-label")).toBe("Play Episode one");
+    expect(play?.closest(".cr-post-row")?.querySelector(".cr-post-row__duration")?.textContent).toBe("9 min");
+    expect(view.querySelectorAll(".cr-post-row__kind")).toHaveLength(1);
     expect(view.querySelector('.cr-pagination [aria-current="page"]')?.textContent).toBe("1");
     const list = requests.find((url) => url.pathname === "/cast/api/wagtail/pages/");
     expect(list?.searchParams.get("child_of")).toBe("3");
@@ -420,7 +423,7 @@ describe("post list", () => {
     const links = view.querySelectorAll(".cr-post-row__more a");
     expect(links).toHaveLength(2);
     const link = links[0];
-    expect(link.textContent).toBe("Read more →");
+    expect(link.textContent).toBe("Read more");
     expect(link.getAttribute("aria-label")).toBe("Read more about Episode one");
     expect(link.getAttribute("href")).toBe("/show/episode-one/");
     const list = requests.find((url) => url.pathname === "/cast/api/wagtail/pages/");
@@ -596,6 +599,11 @@ describe("post list", () => {
     expect(FakeAudio.instances[0].src).toBe("/media/1.mp3");
     expect(view.querySelector(".cr-mini__title")?.textContent).toBe("Episode one");
     expect(view.querySelector(".cr-mini__title")?.getAttribute("href")).toBe("/show/episode-one/");
+    expect(view.querySelector(".cr-play-episode")?.getAttribute("aria-label")).toBe("Pause Episode one");
+    expect(view.querySelector(".cr-post-row__state")?.textContent).toBe("Playing");
+    await click(view.querySelector(".cr-play-episode"));
+    expect(view.querySelector(".cr-play-episode")?.getAttribute("aria-label")).toBe("Continue Episode one");
+    expect(view.querySelector(".cr-post-row__state")?.textContent).toBe("Paused");
   });
 
   it("says so when the posts cannot be loaded and retries", async () => {

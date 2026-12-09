@@ -256,15 +256,20 @@ export function Player({
     event.preventDefault();
   };
 
+  // The chapter being played, or what the episode is about while there is none.
+  const nowText = chapter ? chapter.title : track.subtitle;
   const nextRate = RATES[(RATES.indexOf(state.rate) + 1) % RATES.length] ?? 1;
   const remaining = Math.max(0, view.duration - view.currentTime);
 
   return (
     <section className="cr-player" aria-label={`Audio player: ${track.title}`} onKeyDown={onKeyDown}>
-      {heading && (
+      {track.poster && (
+        <img className="cr-player__cover" src={track.poster} alt="" width={160} height={160} decoding="async" />
+      )}
+      {(heading || nowText) && (
         <div className="cr-player__now">
-          <p className="cr-player__title">{track.title}</p>
-          <p className="cr-player__chapter">{chapter ? chapter.title : track.subtitle}</p>
+          {heading && <p className="cr-player__title">{track.title}</p>}
+          {nowText && <p className="cr-player__chapter">{nowText}</p>}
         </div>
       )}
       <SeekBar chapters={track.chapters} currentTime={view.currentTime} duration={view.duration} onSeek={seekTo} />

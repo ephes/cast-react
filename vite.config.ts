@@ -12,12 +12,23 @@ export default defineConfig({
     host: "localhost",
     port: 5173,
     strictPort: true,
+    // Django serves the page, so addresses inside stylesheets (the fonts) must name this server.
+    origin: "http://localhost:5173",
     // The page is served by Django (another origin), so the dev server must allow it.
     cors: true,
   },
   resolve: {
     alias: {
       "@": resolve(source, "js/cast_react"),
+    },
+  },
+  experimental: {
+    // Fonts are referenced from the stylesheet. Django serves the bundle below
+    // STATIC_URL + "cast_react/", so those addresses must be relative to the CSS file.
+    renderBuiltUrl(_filename, { hostType }) {
+      if (hostType === "css") {
+        return { relative: true };
+      }
     },
   },
   build: {

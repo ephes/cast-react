@@ -17,6 +17,7 @@ from cast.models import (
     Episode,
     EpisodeContributor,
     Gallery,
+    ItunesArtWork,
     Podcast,
     Post,
     PostCategory,
@@ -344,7 +345,8 @@ class Command(BaseCommand):
         with tempfile.TemporaryDirectory() as directory:
             audio_bytes = render_audio(Path(directory))
         image_files = [make_picture(index) for index in range(8)]
-        podcast = self._replace_demo(site.pk, audio_bytes, image_files)
+        artwork_file = make_picture(0, size=(1400, 1400))
+        podcast = self._replace_demo(site.pk, audio_bytes, image_files, artwork_file)
         self.stdout.write(
             self.style.SUCCESS(
                 f"Seeded {len(EPISODES)} episodes and {len(POSTS) + len(ARCHIVE_TAGS)} posts at {podcast.url}"
@@ -362,7 +364,7 @@ class Command(BaseCommand):
             raise CommandError(f"The marked demo on {site} was moved or renamed.")
 
     @transaction.atomic
-    def _replace_demo(self, site_id, audio_bytes, image_files):
+    def _replace_demo(self, site_id, audio_bytes, image_files, artwork_file):
         site = Site.objects.select_for_update().get(pk=site_id)
         existing = self._existing_demo(site)
         rng = random.Random(1127)
@@ -373,10 +375,16 @@ class Command(BaseCommand):
 
         root = site.root_page
         if existing is not None:
+            old_artwork = existing.itunes_artwork
             existing.delete()
+            if old_artwork is not None and not old_artwork.podcasts.exists():
+                old_artwork.delete()
             root.refresh_from_db()
 
         pictures = [self._image(index, owner, content) for index, content in enumerate(image_files)]
+        # The show cover of the theme and of podcast apps is the podcast artwork.
+        artwork = ItunesArtWork()
+        artwork.original.save("ground-loop-cover.jpg", artwork_file, save=True)
         podcast = Podcast(
             title="Ground Loop",
             slug=PODCAST_SLUG,
@@ -390,6 +398,7 @@ class Command(BaseCommand):
             template_base_dir="react",
             cover_image=pictures[0],
             cover_alt_text="Ground Loop cover",
+            itunes_artwork=artwork,
         )
         root.add_child(instance=podcast)
         SeededPodcast.objects.create(site=site, podcast=podcast)

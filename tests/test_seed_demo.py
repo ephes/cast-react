@@ -2,7 +2,7 @@ from io import StringIO
 from unittest.mock import Mock
 
 import pytest
-from cast.models import Podcast
+from cast.models import ItunesArtWork, Podcast
 from django.core.management import call_command
 from django.core.management.base import CommandError
 from wagtail.models import Page, Site
@@ -33,6 +33,18 @@ def test_reseed_only_replaces_the_demo_on_the_target_site(seed):
     assert Podcast.objects.filter(pk=other.pk).exists()
     assert not Podcast.objects.filter(pk=original.pk).exists()
     assert Podcast.objects.child_of(site.root_page).filter(slug=seed_demo.PODCAST_SLUG).count() == 1
+
+
+def test_seed_gives_the_podcast_its_artwork_and_replaces_it_on_reseed(seed):
+    seed()
+    first = Podcast.objects.get(slug=seed_demo.PODCAST_SLUG).itunes_artwork
+    assert (first.original_width, first.original_height) == (1400, 1400)
+
+    seed()
+
+    second = Podcast.objects.get(slug=seed_demo.PODCAST_SLUG).itunes_artwork
+    assert second.pk != first.pk
+    assert list(ItunesArtWork.objects.values_list("pk", flat=True)) == [second.pk]
 
 
 def test_seed_refuses_an_unmarked_page_at_the_target_slug(seed):

@@ -4,7 +4,7 @@ import { useEffect, useMemo, useRef } from "react";
 import { facetCountsUrl, postDetailUrl, postListRequest, requestKey, useJson } from "../api";
 import type { Config } from "../config";
 import { Link, go } from "../navigation";
-import { PlayIcon, PauseIcon } from "./icons";
+import { ArticleIcon, PauseIcon, PlayIcon } from "./icons";
 import { toggle, usePlayerSelector } from "../player/store";
 import { parsePostHtml } from "../postHtml";
 import { detailHref, isPlainClick, listHref, settleScroll } from "../router";
@@ -20,23 +20,36 @@ import { SubscribeLinks } from "./SubscribeLinks";
 // Page types seen in list answers, so the detail request can ask for the right type.
 export const knownPageTypes = new Map<string, string>();
 
+// What the store says about this episode; "idle" while another one (or none) is loaded.
+function useEpisodeStatus(track: PlayerPayload) {
+  return usePlayerSelector((state) => (state.track?.audioId === track.audioId ? state.status : "idle"));
+}
+
+// The round button that leads an episode's row in the track list.
 function PlayEpisodeButton({ track }: { track: PlayerPayload }) {
-  const status = usePlayerSelector((state) => (state.track?.audioId === track.audioId ? state.status : "idle"));
+  const status = useEpisodeStatus(track);
   const playing = status === "playing" || status === "loading";
-  const duration = track.duration ? formatDuration(track.duration) : "";
   return (
     <button
       type="button"
       className="cr-play-episode"
       data-loading={status === "loading" || undefined}
       onClick={() => toggle(track)}
-      aria-label={`${playing ? "Pause" : "Play"} ${track.title}`}
+      aria-label={`${playing ? "Pause" : status === "paused" ? "Continue" : "Play"} ${track.title}`}
     >
-      <span className="cr-play-episode__icon">{playing ? <PauseIcon size={18} /> : <PlayIcon size={18} />}</span>
-      <span>{playing ? "Pause" : status === "paused" ? "Continue" : "Play"}</span>
-      {duration && <span className="cr-play-episode__duration">{duration}</span>}
+      {playing ? <PauseIcon size={24} /> : <PlayIcon size={24} />}
     </button>
   );
+}
+
+// Says in words which row belongs to the episode in the player.
+function EpisodeState({ track }: { track: PlayerPayload }) {
+  const status = useEpisodeStatus(track);
+  if (status === "idle") {
+    return null;
+  }
+  const text = status === "paused" ? "Paused" : status === "error" ? "Could not be loaded" : "Playing";
+  return <span className="cr-post-row__state">{text}</span>;
 }
 
 function PostRow({ post, config }: { post: Post; config: Config }) {
@@ -48,31 +61,42 @@ function PostRow({ post, config }: { post: Post; config: Config }) {
   const prefetch = [postDetailUrl(config, post.meta.slug, post.meta.type)];
   const track = parsed.players[0];
   const cover = post.cover_image_poster_url || track?.poster || "";
+  const duration = track?.duration ? formatDuration(track.duration) : "";
   return (
     <li className="cr-post-row">
       <article>
-        {cover && !parsed.hasImage && (
-          <Link className="cr-post-row__cover" href={href} prefetch={prefetch} tabIndex={-1} aria-hidden="true">
-            <img src={cover} alt="" width={160} height={160} loading="lazy" decoding="async" />
-          </Link>
-        )}
+        <div className="cr-post-row__lead">
+          {track ? (
+            <PlayEpisodeButton track={track} />
+          ) : (
+            <span className="cr-post-row__kind" aria-hidden="true">
+              <ArticleIcon size={22} />
+            </span>
+          )}
+        </div>
         <div className="cr-post-row__body">
-          <p className="cr-post-row__meta">
-            {parsed.meta.date && <time dateTime={parsed.meta.dateTime}>{parsed.meta.date}</time>}
-          </p>
           <h2 className="cr-post-row__title">
             <Link href={href} prefetch={prefetch}>
               {post.title}
             </Link>
           </h2>
+          <p className="cr-post-row__meta">
+            {parsed.meta.date && <time dateTime={parsed.meta.dateTime}>{parsed.meta.date}</time>}
+            {duration && <span className="cr-post-row__duration">{duration}</span>}
+            {track && <EpisodeState track={track} />}
+          </p>
           {parsed.html && <PostContent html={parsed.html} className="cr-prose cr-prose--teaser" />}
           <p className="cr-post-row__more">
             <Link href={href} prefetch={prefetch} aria-label={`Read more about ${post.title}`}>
-              Read more →
+              Read more
             </Link>
           </p>
-          {track && <PlayEpisodeButton track={track} />}
         </div>
+        {cover && !parsed.hasImage && (
+          <Link className="cr-post-row__cover" href={href} prefetch={prefetch} tabIndex={-1} aria-hidden="true">
+            <img src={cover} alt="" width={160} height={160} loading="lazy" decoding="async" />
+          </Link>
+        )}
       </article>
     </li>
   );

@@ -10,7 +10,7 @@
       {% if episode %}
         <p class="cr-transcript-page__meta">
           <time datetime="{{ episode.visible_date|date:'c' }}">{{ episode.visible_date|date }}</time>
-          · <a href="{{ episode_url|default:episode.url }}">{% translate "Back to episode" %}</a>
+          <a href="{{ episode_url|default:episode.url }}">{% translate "Back to episode" %}</a>
         </p>
         <p>{% translate "Full episode transcript. Timestamps refer to the audio playback." %}</p>
       {% endif %}

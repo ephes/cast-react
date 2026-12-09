@@ -37,6 +37,19 @@ describe("Player", () => {
     expect(FakeAudio.instances).toHaveLength(0);
   });
 
+  it("shows the cover and what the episode is about, with or without the title line", async () => {
+    const view = await render(<Player track={{ ...TRACK, poster: "/media/cover.jpg" }} heading={false} />);
+    expect(view.querySelector(".cr-player > .cr-player__cover")?.getAttribute("src")).toBe("/media/cover.jpg");
+    expect(view.querySelector(".cr-player__cover")?.getAttribute("alt")).toBe("");
+    expect(view.querySelector(".cr-player__title")).toBeNull();
+    expect(view.querySelector(".cr-player__chapter")?.textContent).toBe(TRACK.chapters[0].title);
+    await cleanup();
+
+    const bare = await render(<Player track={{ ...TRACK, chapters: [], subtitle: "" }} heading={false} />);
+    expect(bare.querySelector(".cr-player__cover")).toBeNull();
+    expect(bare.querySelector(".cr-player__now")).toBeNull();
+  });
+
   it("plays and pauses, choosing a source the browser can play", async () => {
     const view = await render(<Player track={TRACK} />);
     await click(view.querySelector(".cr-player__play"));

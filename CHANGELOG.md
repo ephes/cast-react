@@ -2,6 +2,33 @@
 
 ## Unreleased
 
+- New look, called Studio, so that the theme no longer resembles cast-vue.
+  Mona Sans is the only typeface, wide and heavy for headings. The show is a
+  cobalt blue block that stays in view at the left on wide screens. Orange is
+  reserved for playback. Buttons and filter choices are pills, and sections are
+  tinted blocks with large corner radii instead of bordered cards.
+- The post list is a track list. Each episode row starts with a round play
+  button, written posts with a text icon. The row of the episode in the player
+  is highlighted and says **Playing** or **Paused**. The duration moved from
+  the play button to the line with the date, and the play button's accessible
+  name is now "Play", "Pause" or "Continue" followed by the episode title.
+  **Read more** lost its arrow.
+- On large screens search and filters are a third column that is always open.
+  On medium screens they sit above the list behind the **Filters** button.
+- The player is a dark deck with the episode cover, in light and dark
+  appearance. Without the title line it still shows the current chapter. The
+  mini player is a floating dock.
+- The subscribe page, transcript page, theme chooser, static pages, error pages
+  and footer use the same look.
+- Mona Sans is bundled (variable WOFF2, upright and italic, SIL Open Font
+  License 1.1). The pages load no fonts from other sites. Sites with static
+  files on another origin need CORS for the font files, and a Content Security
+  Policy needs the static origin in `font-src`. See **Fonts** in the README.
+- Fix a gap below the teaser of episodes in the post list, left by the empty
+  audio block.
+- `seed_demo` gives the demo podcast square artwork, so the example shows a
+  show cover.
+
 ## 0.0.13 (2026-11-30)
 
 - Offer podcast RSS and Atom formats only when they cover the entire public
