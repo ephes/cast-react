@@ -33,8 +33,10 @@ What you get:
   of the episode in the player is highlighted and says **Loading**,
   **Playing** or **Paused**. Post and episode pages show the overview and
   detail, with comments (including replies) and a lightbox for galleries. Comment and reply text stays read-only while
-  the form is sending. A comment or reply that waits for approval is not
-  shown as published; its form says that it appears once approved.
+  the form is sending. When the server reports that a comment or reply waits
+  for approval, its form says that it appears once approved and a reply form
+  stays open. django-cast reports this to staff with `is_moderated`, and to
+  every commenter with `awaiting_approval` from the release after 0.2.70.
 - Podcasts have a **Subscribe** link in the header and listening links on the
   post list and on episodes. The subscribe page has podcast apps, a copyable
   RSS URL for the recommended format, alternative audio formats, and RSS and Atom feeds for written

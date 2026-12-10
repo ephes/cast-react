@@ -2,11 +2,12 @@
 
 ## Unreleased
 
-- A comment or reply that waits for approval now shows "Your comment appears
-  once it has been approved" for every visitor. The theme reads the new
-  `awaiting_approval` answer of django-cast besides the staff-only
-  `is_moderated`. A held reply keeps its form open with that notice instead
-  of closing without a word.
+- The comment form also reads django-cast's new `awaiting_approval` answer
+  besides the staff-only `is_moderated`. With a django-cast release that
+  sends it (after 0.2.70), every commenter whose comment is held sees "Your
+  comment appears once it has been approved"; with 0.2.70 and older only staff
+  get that notice. A held reply keeps its form open with the notice instead of
+  closing without a word.
 - The development lockfile only resolves Python 3.11.5 and newer
   (`[tool.uv] environments`). Below that, the resolver had pinned django-cast
   0.2.67 and Soup Sieve 2.10 with two known advisories; the lock now has
