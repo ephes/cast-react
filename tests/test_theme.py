@@ -991,11 +991,23 @@ def test_tags_load_without_the_newsletter(monkeypatch, missing):
         importlib.reload(cast_react_tags)
 
 
-def test_tags_do_not_hide_other_import_errors(monkeypatch):
-    monkeypatch.setitem(sys.modules, "cast.models", None)
+class MissingNewsletterDependency:
+    """An import finder for which django-cast's newsletter needs a module that is not installed."""
+
+    def find_spec(self, fullname, path, target=None):
+        if fullname in {"cast.newsletter", "cast.newsletter.mail"}:
+            raise ModuleNotFoundError("No module named 'missing_dependency'", name="missing_dependency")
+        return None
+
+
+def test_tags_do_not_hide_a_missing_dependency_of_the_newsletter(monkeypatch):
+    for name in ("cast.newsletter", "cast.newsletter.mail"):
+        monkeypatch.delitem(sys.modules, name, raising=False)
+    monkeypatch.setattr(sys, "meta_path", [MissingNewsletterDependency(), *sys.meta_path])
     try:
-        with pytest.raises(ModuleNotFoundError):
+        with pytest.raises(ModuleNotFoundError) as error:
             importlib.reload(cast_react_tags)
+        assert error.value.name == "missing_dependency"
     finally:
         monkeypatch.undo()
         importlib.reload(cast_react_tags)
