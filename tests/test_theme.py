@@ -5,7 +5,7 @@ from types import SimpleNamespace
 
 import pytest
 from cast import devdata
-from cast.models import Audio, Blog, ChapterMark, Episode
+from cast.models import Audio, Blog, ChapterMark, Episode, TemplateBaseDirectory
 from cast.models.itunes import ItunesArtWork
 from cast.models.theme import get_required_template_names, get_template_base_dir_choices
 from django import VERSION as DJANGO_VERSION
@@ -804,8 +804,20 @@ urlpatterns = [
 
 
 @pytest.mark.urls(__name__)
-@pytest.mark.parametrize(("saved_theme", "selected_theme"), [("plain", "plain"), ("removed-theme", "")])
-def test_fixed_react_page_footer_uses_the_saved_theme(client, db, saved_theme, selected_theme):
+@pytest.mark.parametrize(
+    ("saved_theme", "site_theme", "selected_theme"),
+    [
+        ("plain", None, "plain"),
+        # django-cast 0.2.70 and newer ignore a retired saved theme: the site default applies.
+        ("removed-theme", None, "bootstrap4"),
+        ("removed-theme", "retired-site-theme", ""),
+    ],
+)
+def test_fixed_react_page_footer_uses_the_saved_theme(client, db, saved_theme, site_theme, selected_theme):
+    if site_theme is not None:
+        site = Site.objects.get(is_default_site=True)
+        TemplateBaseDirectory.for_site(site)
+        TemplateBaseDirectory.objects.filter(site=site).update(name=site_theme)
     session = client.session
     session["template_base_dir"] = saved_theme
     session.save()

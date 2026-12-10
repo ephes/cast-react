@@ -8,7 +8,10 @@ import type { Comment, CommentSecurityData } from "../types";
 interface CommentResponse {
   success?: boolean;
   errors?: Record<string, string> | string;
+  // Sent to staff only, so that spammers cannot tell their verdict.
   is_moderated?: boolean;
+  // Sent to everyone when the comment waits for approval (django-cast 0.2.71 and newer).
+  awaiting_approval?: boolean;
 }
 
 // Django accepts a comment signature for two hours; renew it well before that.
@@ -49,7 +52,7 @@ function CommentForm({
   config: Config;
   security: CommentSecurityData;
   parent: number | null;
-  onPosted: () => void;
+  onPosted: (held: boolean) => void;
   onCancel?: () => void;
   refreshSecurity?: () => Promise<CommentSecurityData | undefined>;
 }) {
@@ -107,12 +110,9 @@ function CommentForm({
       const result = (await response.json().catch(() => ({}))) as CommentResponse;
       if (response.ok && result.success) {
         setText("");
-        if (result.is_moderated) {
-          setOutcome({ kind: "held" });
-        } else {
-          setOutcome({ kind: "idle" });
-        }
-        onPosted();
+        const held = Boolean(result.awaiting_approval || result.is_moderated);
+        setOutcome({ kind: held ? "held" : "idle" });
+        onPosted(held);
         return;
       }
       const detail = errorText(result.errors);
@@ -269,8 +269,11 @@ export function Comments({
                     security={security}
                     parent={parent}
                     refreshSecurity={refreshSecurity}
-                    onPosted={() => {
-                      setReplyTo(null);
+                    onPosted={(held) => {
+                      // A held reply keeps its form open, so the approval notice stays readable.
+                      if (!held) {
+                        setReplyTo(null);
+                      }
                       onPosted();
                     }}
                     onCancel={() => setReplyTo(null)}

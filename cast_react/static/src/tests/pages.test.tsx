@@ -735,6 +735,76 @@ describe("post page", () => {
     expect(textarea.value).toBe("");
   });
 
+  describe("a comment that waits for approval", () => {
+    const HELD = "Thank you. Your comment appears once it has been approved.";
+
+    function answerPosts(answer: Record<string, unknown>) {
+      vi.stubGlobal(
+        "fetch",
+        vi.fn(async (input: string, init?: RequestInit) => {
+          const url = new URL(input, window.location.origin);
+          requests.push(url);
+          return init?.method === "POST" ? jsonResponse(answer) : respond(url);
+        }),
+      );
+    }
+
+    async function send(form: HTMLFormElement, text: string): Promise<void> {
+      await act(async () => {
+        typeValue(form.querySelector<HTMLInputElement>('input[type="text"]')!, "Henrik");
+        typeValue(form.querySelector<HTMLTextAreaElement>("textarea")!, text);
+      });
+      await act(async () => form.dispatchEvent(new Event("submit", { bubbles: true, cancelable: true })));
+      await settle();
+    }
+
+    it.each([
+      ["anyone, when the comment is held", { success: true, awaiting_approval: true }],
+      ["staff, when a moderator holds it", { success: true, is_moderated: true }],
+    ])("tells %s", async (_who, answer) => {
+      answerPosts(answer);
+      const view = await open("/show/episode-one/");
+      const form = view.querySelector<HTMLFormElement>(".cr-comments > .cr-comment-form")!;
+      await send(form, "Held, please.");
+      const status = form.querySelector('[role="status"]');
+      expect(status?.textContent).toBe(HELD);
+      expect(form.querySelector("textarea")?.value).toBe("");
+      // The held comment is not shown as if it were published.
+      expect(view.querySelector(".cr-comments h2")?.textContent).toBe("2 comments");
+      expect(view.querySelector(".cr-comments__list")?.textContent).not.toContain("Held, please.");
+    });
+
+    it("says nothing about approval when the comment is published", async () => {
+      answerPosts({ success: true, awaiting_approval: false, is_moderated: false });
+      const view = await open("/show/episode-one/");
+      const form = view.querySelector<HTMLFormElement>(".cr-comments > .cr-comment-form")!;
+      await send(form, "Straight through.");
+      expect(form.querySelector('[role="status"]')?.textContent).toBe("");
+    });
+
+    it("keeps the reply form open with the notice for a held reply", async () => {
+      answerPosts({ success: true, awaiting_approval: true });
+      const view = await open("/show/episode-one/");
+      await click(view.querySelector(".cr-comments__list > .cr-comment > .cr-button"));
+      const reply = view.querySelector<HTMLFormElement>(".cr-comments__list .cr-comment-form")!;
+      await send(reply, "A held reply.");
+      const sent = vi.mocked(fetch).mock.calls.find(([, init]) => init?.method === "POST")?.[1]?.body as URLSearchParams;
+      expect(sent.get("parent")).toBe("1");
+      expect(reply.isConnected).toBe(true);
+      expect(reply.querySelector('[role="status"]')?.textContent).toBe(HELD);
+      await click(reply.querySelector(".cr-button--quiet"));
+      expect(view.querySelector(".cr-comments__list .cr-comment-form")).toBeNull();
+    });
+
+    it("closes the reply form when the reply is published", async () => {
+      const view = await open("/show/episode-one/");
+      await click(view.querySelector(".cr-comments__list > .cr-comment > .cr-button"));
+      const reply = view.querySelector<HTMLFormElement>(".cr-comments__list .cr-comment-form")!;
+      await send(reply, "Published reply.");
+      expect(view.querySelector(".cr-comments__list .cr-comment-form")).toBeNull();
+    });
+  });
+
   it("opens a shared link at the given time", async () => {
     await open("/show/episode-one/?t=1:30");
     expect(FakeAudio.instances[0].src).toBe("/media/1.mp3");

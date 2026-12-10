@@ -33,7 +33,8 @@ What you get:
   of the episode in the player is highlighted and says **Loading**,
   **Playing** or **Paused**. Post and episode pages show the overview and
   detail, with comments (including replies) and a lightbox for galleries. Comment and reply text stays read-only while
-  the form is sending.
+  the form is sending. A comment or reply that waits for approval is not
+  shown as published; its form says that it appears once approved.
 - Podcasts have a **Subscribe** link in the header and listening links on the
   post list and on episodes. The subscribe page has podcast apps, a copyable
   RSS URL for the recommended format, alternative audio formats, and RSS and Atom feeds for written
@@ -262,7 +263,8 @@ the cap.
 
 ## Development
 
-You need Python 3.11+, [uv](https://docs.astral.sh/uv/), Node.js (22.22.2+,
+You need Python 3.11.5+ (the development lockfile only covers that range; the
+package itself supports 3.11+), [uv](https://docs.astral.sh/uv/), Node.js (22.22.2+,
 24.15+ or 26+, as required by the test tooling) and
 [just](https://just.systems/). `ffmpeg` is needed once to render the example
 audio.

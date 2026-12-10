@@ -2,6 +2,22 @@
 
 ## Unreleased
 
+- A comment or reply that waits for approval now shows "Your comment appears
+  once it has been approved" for every visitor. The theme reads the new
+  `awaiting_approval` answer of django-cast besides the staff-only
+  `is_moderated`. A held reply keeps its form open with that notice instead
+  of closing without a word.
+- The development lockfile only resolves Python 3.11.5 and newer
+  (`[tool.uv] environments`). Below that, the resolver had pinned django-cast
+  0.2.67 and Soup Sieve 2.10 with two known advisories; the lock now has
+  django-cast 0.2.70 and Soup Sieve 4.1.3 only. The published
+  `requires-python` stays `>=3.11`. With django-cast 0.2.70 a saved theme
+  that no longer exists falls back to the blog or site default, and the
+  footer's theme choice marks that default as selected.
+- Tests for the gallery lightbox: reading pictures from gallery links, arrow
+  keys and buttons with wrap-around, a single picture without navigation, and
+  closing.
+
 - The development lockfile now selects Django 5.2.20 on Python 3.11 and
   Django 6.1.4 on Python 3.12 and newer.
 

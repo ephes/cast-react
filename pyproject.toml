@@ -44,6 +44,13 @@ dev = [
     "ruff>=0.8",
 ]
 
+# Recent django-cast releases need Python >=3.11.5 (Soup Sieve 4.1). Below that
+# the resolver falls back to old django-cast and soupsieve releases with known
+# advisories, so the development lockfile only resolves 3.11.5 and newer.
+# Published metadata keeps `requires-python = ">=3.11"`.
+[tool.uv]
+environments = ["python_full_version >= '3.11.5'"]
+
 [tool.flit.module]
 name = "cast_react"
 
