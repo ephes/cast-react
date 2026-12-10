@@ -27,6 +27,16 @@ except ImportError:
         return queryset.public()
 
 
+try:
+    # The newsletter arrived in django-cast 0.2.71.
+    from cast.newsletter.mail import enabled_newsletter_site_for
+    from cast.templatetags.cast_newsletter import newsletter_signup_form
+except ModuleNotFoundError as exc:
+    if exc.name not in {"cast.newsletter", "cast.newsletter.mail", "cast.templatetags.cast_newsletter"}:
+        raise
+    enabled_newsletter_site_for = newsletter_signup_form = None
+
+
 register = template.Library()
 
 # Preference order for the recommended feed. M4A (AAC) sounds better than MP3
@@ -97,6 +107,27 @@ def available_podcast_formats(blog):
     return [audio_format for audio_format in PODCAST_FORMATS if total and counts[audio_format] == total]
 
 
+def newsletter_url(blog):
+    """The newsletter signup page of a blog, or "" while its site has no newsletter."""
+    if enabled_newsletter_site_for is None or not getattr(blog, "slug", "") or not hasattr(blog, "get_site"):
+        return ""
+    if enabled_newsletter_site_for(blog) is None:
+        return ""
+    try:
+        return reverse("cast:newsletter-subscribe", kwargs={"slug": blog.slug})
+    except NoReverseMatch:
+        return ""
+
+
+def keep_react_preview(url, request):
+    """Keep `?theme=react` on a site-relative link while the reader previews the theme."""
+    previewing = request and (request.GET.get("template_base_dir") or request.GET.get("theme")) == "react"
+    if url.startswith("/") and previewing:
+        parts = urlsplit(url)
+        return parts._replace(query=f"{parts.query}&theme=react" if parts.query else "theme=react").geturl()
+    return url
+
+
 def cover_url(blog):
     """The podcast artwork URL, or "" when the blog has none."""
     artwork = getattr(blog, "itunes_artwork", None)
@@ -140,14 +171,8 @@ def cast_react_subscribe(context):
             available_formats = available_podcast_formats(blog)
             if available_formats:
                 podcast_rss = feed_url("podcast_feed_rss", slug, audio_format=available_formats[0])
-    if (
-        feed_page.startswith("/")
-        and request
-        and (request.GET.get("template_base_dir") or request.GET.get("theme")) == "react"
-    ):
-        url = urlsplit(feed_page)
-        query = f"{url.query}&theme=react" if url.query else "theme=react"
-        feed_page = url._replace(query=query).geturl()
+    feed_page = keep_react_preview(feed_page, request)
+    newsletter_page = keep_react_preview(newsletter_url(blog), request) if feeds_available else ""
 
     platform_urls = {}
     if feeds_available and is_podcast:
@@ -173,6 +198,7 @@ def cast_react_subscribe(context):
         "availableFormats": available_formats,
         "coverUrl": safe_link(cover_url(blog), request) if is_podcast else "",
         "blogRssUrl": blog_rss,
+        "newsletterUrl": safe_link(newsletter_page, request),
         "platformLinks": [
             {"id": key, "label": label, "icon": icon, "url": platform_urls[key]}
             for key, label, icon in PLATFORMS
@@ -184,6 +210,17 @@ def cast_react_subscribe(context):
             if (url := safe_link(follow_links.get(key), request, allow_mailto=key == "email"))
         ],
     }
+
+
+@register.simple_tag(takes_context=True)
+def cast_react_newsletter_form(context):
+    """django-cast's newsletter signup form for the blog in the context.
+
+    Empty before django-cast 0.2.71 and while the blog's site has no newsletter.
+    """
+    if newsletter_signup_form is None:
+        return ""
+    return newsletter_signup_form(context)
 
 
 @register.simple_tag(takes_context=True)

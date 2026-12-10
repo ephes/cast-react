@@ -1,13 +1,13 @@
 {
-  "_appearanceMenu-Brzkpj21.css": {
-    "file": "appearanceMenu-Brzkpj21.css",
-    "src": "_appearanceMenu-Brzkpj21.css"
+  "_appearanceMenu-CeR81t_3.css": {
+    "file": "appearanceMenu-CeR81t_3.css",
+    "src": "_appearanceMenu-CeR81t_3.css"
   },
-  "_appearanceMenu-DmdooWAJ.js": {
-    "file": "appearanceMenu-DmdooWAJ.js",
+  "_appearanceMenu-DxEWP0ux.js": {
+    "file": "appearanceMenu-DxEWP0ux.js",
     "name": "appearanceMenu",
     "css": [
-      "appearanceMenu-Brzkpj21.css"
+      "appearanceMenu-CeR81t_3.css"
     ],
     "assets": [
       "mona-sans-latin-ext-wdth-normal-CQ1tG6In.woff2",
@@ -33,24 +33,24 @@
     "src": "fonts/mona-sans/mona-sans-latin-wdth-normal.woff2"
   },
   "js/cast_react/main.tsx": {
-    "file": "main-BGoInCNZ.js",
+    "file": "main-DFC2iP9t.js",
     "name": "main",
     "src": "js/cast_react/main.tsx",
     "isEntry": true,
     "imports": [
-      "_appearanceMenu-DmdooWAJ.js"
+      "_appearanceMenu-DxEWP0ux.js"
     ],
     "css": [
       "main-CXwxPCPm.css"
     ]
   },
   "js/cast_react/page.ts": {
-    "file": "page-9P55vXoy.js",
+    "file": "page-CctM1oaS.js",
     "name": "page",
     "src": "js/cast_react/page.ts",
     "isEntry": true,
     "imports": [
-      "_appearanceMenu-DmdooWAJ.js"
+      "_appearanceMenu-DxEWP0ux.js"
     ]
   }
 }

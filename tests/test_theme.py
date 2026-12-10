@@ -1,5 +1,7 @@
+import importlib
 import json
 import re
+import sys
 from html import unescape
 from types import SimpleNamespace
 
@@ -18,10 +20,12 @@ from django.template.loader import get_template, render_to_string
 from django.urls import include, path, reverse
 from django.utils import translation
 from django.utils.html import escape
+from django.utils.safestring import mark_safe
 from wagtail import urls as wagtail_urls
 from wagtail.models import PageViewRestriction, Site
 
 import cast_react
+from cast_react.templatetags import cast_react_tags
 from cast_react.templatetags.cast_react_tags import cast_react_subscribe
 
 THEME = "react"
@@ -954,3 +958,171 @@ def test_site_page_keeps_theme_assets_when_overriding_css_and_javascript():
     html = rendered_page(HttpResponse(template.render()))
     assert "<style>/* site styles */</style>" in html
     assert "<script>/* site script */</script>" in html
+
+
+# Newsletter (django-cast 0.2.71+) -----------------------------------------
+
+HAS_NEWSLETTER = cast_react_tags.newsletter_signup_form is not None
+
+
+def newsletter_route(monkeypatch):
+    """Give django-cast releases without the newsletter a stand-in for its signup route."""
+    real_reverse = cast_react_tags.reverse
+
+    def reverse_with_newsletter(name, *args, **kwargs):
+        if name == "cast:newsletter-subscribe" and not HAS_NEWSLETTER:
+            return f"/cast/newsletter/subscribe/{kwargs['kwargs']['slug']}/"
+        return real_reverse(name, *args, **kwargs)
+
+    monkeypatch.setattr(cast_react_tags, "reverse", reverse_with_newsletter)
+
+
+@pytest.mark.parametrize("missing", ["cast.newsletter.mail", "cast.templatetags.cast_newsletter"])
+def test_tags_load_without_the_newsletter(monkeypatch, missing):
+    monkeypatch.setitem(sys.modules, missing, None)
+    try:
+        module = importlib.reload(cast_react_tags)
+        assert module.enabled_newsletter_site_for is None
+        assert module.newsletter_signup_form is None
+        assert module.cast_react_newsletter_form(Context({})) == ""
+        assert module.newsletter_url(SimpleNamespace(slug="show", get_site=lambda: None)) == ""
+    finally:
+        monkeypatch.undo()
+        importlib.reload(cast_react_tags)
+
+
+def test_tags_do_not_hide_other_import_errors(monkeypatch):
+    monkeypatch.setitem(sys.modules, "cast.models", None)
+    try:
+        with pytest.raises(ModuleNotFoundError):
+            importlib.reload(cast_react_tags)
+    finally:
+        monkeypatch.undo()
+        importlib.reload(cast_react_tags)
+
+
+def test_feed_page_without_newsletter_is_unchanged(client, podcast, monkeypatch):
+    """The state of django-cast 0.2.70, or of a site with the newsletter turned off."""
+    monkeypatch.setattr(cast_react_tags, "enabled_newsletter_site_for", None)
+    monkeypatch.setattr(cast_react_tags, "newsletter_signup_form", None)
+    blog, episode, _audio = podcast
+    html = rendered_page(client.get(reverse("cast:feed_detail", kwargs={"slug": blog.slug})))
+    assert "cr-feed-newsletter" not in html
+    assert "By email" not in html
+    assert "cast-newsletter-form" not in html
+    for url in (blog.url, episode.url):
+        assert subscribe_json(client.get(url).content.decode())["newsletterUrl"] == ""
+
+
+def test_feed_page_shows_the_newsletter_form(client, podcast, monkeypatch, settings):
+    settings.CAST_FOLLOW_LINKS = {"mastodon": "https://social.example/@show"}
+    seen = []
+
+    def signup_form(context):
+        seen.append(context.get("blog"))
+        return mark_safe('<form class="cast-newsletter-form" method="post"></form>')
+
+    monkeypatch.setattr(cast_react_tags, "newsletter_signup_form", signup_form)
+    blog, _episode, _audio = podcast
+    html = rendered_page(client.get(reverse("cast:feed_detail", kwargs={"slug": blog.slug})))
+    section = re.search(r'<section class="cr-feed-card cr-feed-newsletter">(.*?)</section>', html, re.DOTALL)
+    assert section is not None
+    assert "<h2>By email</h2>" in section[1]
+    assert '<form class="cast-newsletter-form" method="post"></form>' in section[1]
+    assert [page.pk for page in seen] == [blog.pk]
+    newsletter_at = html.index("cr-feed-newsletter")
+    assert html.index("Use the feed in any other app") < newsletter_at < html.index("cr-feed-follow")
+
+
+def test_feed_page_hides_an_empty_newsletter_form(client, podcast, monkeypatch):
+    monkeypatch.setattr(cast_react_tags, "newsletter_signup_form", lambda context: "")
+    blog, _episode, _audio = podcast
+    html = rendered_page(client.get(reverse("cast:feed_detail", kwargs={"slug": blog.slug})))
+    assert "cr-feed-newsletter" not in html
+
+
+def test_subscribe_tag_links_to_an_enabled_newsletter(rf, podcast, monkeypatch):
+    newsletter_route(monkeypatch)
+    enabled = {}
+    monkeypatch.setattr(cast_react_tags, "enabled_newsletter_site_for", lambda blog: enabled.get(blog.pk))
+    blog, _, _ = podcast
+    signup = cast_react_tags.reverse("cast:newsletter-subscribe", kwargs={"slug": blog.slug})
+
+    def newsletter_link(path="/"):
+        return cast_react_subscribe(Context({"blog": blog, "request": rf.get(path)}))["newsletterUrl"]
+
+    assert newsletter_link() == ""
+    enabled[blog.pk] = object()
+    assert newsletter_link() == f"http://testserver{signup}"
+    assert newsletter_link("/?theme=react") == f"http://testserver{signup}?theme=react"
+    assert (
+        cast_react_subscribe(Context({"blog": SimpleNamespace(is_podcast=True), "follow_links": {}}))["newsletterUrl"]
+        == ""
+    )
+
+    PageViewRestriction.objects.create(page=blog, restriction_type=PageViewRestriction.LOGIN)
+    assert newsletter_link() == ""
+
+
+def test_subscribe_tag_ignores_a_newsletter_without_route(rf, podcast, monkeypatch):
+    def no_route(name, *args, **kwargs):
+        raise cast_react_tags.NoReverseMatch(name)
+
+    monkeypatch.setattr(cast_react_tags, "enabled_newsletter_site_for", lambda blog: object())
+    monkeypatch.setattr(cast_react_tags, "reverse", no_route)
+    blog, _, _ = podcast
+    assert cast_react_tags.newsletter_url(blog) == ""
+
+
+def render_newsletter_page(rf, blog):
+    template = engines["django"].from_string(
+        '{% extends "cast/react/newsletter/base.html" %}'
+        "{% block newsletter_title %}Newsletter – Ground Loop{% endblock %}"
+        '{% block newsletter_content %}<h1>Newsletter</h1><form class="cast-newsletter-form"></form>{% endblock %}'
+    )
+    return template.render({"blog": blog}, rf.get("/cast/newsletter/subscribe/show/"))
+
+
+@pytest.mark.parametrize("with_blog", [True, False])
+def test_newsletter_shell_uses_the_page_layout_and_is_never_indexed(rf, podcast, with_blog):
+    blog, _, _ = podcast
+    assert not blog.noindex
+    html = rendered_page(HttpResponse(render_newsletter_page(rf, blog if with_blog else None)))
+    assert re.findall(r'<meta name="robots"[^>]*>', html) == ['<meta name="robots" content="noindex">']
+    assert "<title>Newsletter – Ground Loop</title>" in html
+    assert '<a class="cr-skip-link" href="#main-content">' in html
+    main = re.search(r'<main id="main-content"[^>]*>(.*?)</main>', html, re.DOTALL)
+    assert main is not None
+    assert re.search(
+        r'<div class="cast-newsletter">\s*<h1>Newsletter</h1><form class="cast-newsletter-form"></form>\s*</div>',
+        main[1],
+    )
+    assert (f'class="cr-header__title" href="{blog.url}"' in html) is with_blog
+
+
+@pytest.mark.skipif(not HAS_NEWSLETTER, reason="django-cast without the newsletter (before 0.2.71)")
+def test_newsletter_pages_and_form_with_django_cast(client, podcast):
+    from cast.models import NewsletterSettings
+
+    blog, episode, _audio = podcast
+    feed_page = reverse("cast:feed_detail", kwargs={"slug": blog.slug})
+    signup = reverse("cast:newsletter-subscribe", kwargs={"slug": blog.slug})
+    assert "cr-feed-newsletter" not in rendered_page(client.get(feed_page))
+    assert subscribe_json(client.get(episode.url).content.decode())["newsletterUrl"] == ""
+
+    newsletter_settings = NewsletterSettings.for_site(blog.get_site())
+    newsletter_settings.enabled = True
+    newsletter_settings.save()
+
+    html = rendered_page(client.get(feed_page))
+    section = re.search(r'<section class="cr-feed-card cr-feed-newsletter">(.*?)</section>', html, re.DOTALL)
+    assert section is not None
+    assert f'<form class="cast-newsletter-form" method="post" action="{signup}">' in section[1]
+    assert subscribe_json(client.get(episode.url).content.decode())["newsletterUrl"] == f"http://testserver{signup}"
+
+    response = client.get(signup)
+    html = rendered_page(response)
+    assert "cast/react/newsletter/base.html" in [template.name for template in response.templates]
+    assert re.findall(r'<meta name="robots"[^>]*>', html) == ['<meta name="robots" content="noindex">']
+    assert '<div class="cast-newsletter">' in html
+    assert f'action="{signup}"' in html

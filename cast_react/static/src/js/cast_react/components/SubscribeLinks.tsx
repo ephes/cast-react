@@ -1,5 +1,5 @@
 import type { Config } from "../config";
-import { FeedIcon, HeadphonesIcon, MusicIcon, PodcastIcon, VideoIcon } from "./icons";
+import { FeedIcon, HeadphonesIcon, MailIcon, MusicIcon, PodcastIcon, VideoIcon } from "./icons";
 
 const appIcons = { podcast: PodcastIcon, headphones: HeadphonesIcon, music: MusicIcon, video: VideoIcon };
 
@@ -9,7 +9,8 @@ export function SubscribeLinks({ config, episode = false }: { config: Config; ep
   const apps = subscribe.platformLinks.filter((link) => link.id !== "castro");
   const optionsUrl = subscribe.feedPageUrl || config.feedUrl;
   const more = optionsUrl || subscribe.podcastRssUrl;
-  if (!more && apps.length === 0) return null;
+  const { newsletterUrl } = subscribe;
+  if (!more && apps.length === 0 && !newsletterUrl) return null;
 
   return (
     <div className={episode ? "cr-subscribe cr-subscribe--episode" : "cr-subscribe"}>
@@ -29,6 +30,12 @@ export function SubscribeLinks({ config, episode = false }: { config: Config; ep
           <a className="cr-button cr-subscribe-app cr-subscribe__more" href={more}>
             <FeedIcon size={16} />
             {optionsUrl ? "More options" : "RSS"}
+          </a>
+        )}
+        {newsletterUrl && (
+          <a className="cr-button cr-subscribe-app cr-subscribe__newsletter" href={newsletterUrl}>
+            <MailIcon size={16} />
+            By email
           </a>
         )}
       </div>

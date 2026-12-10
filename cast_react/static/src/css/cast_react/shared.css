@@ -1404,6 +1404,29 @@ body:has(> .cr-footer) {
   grid-column: 1 / -1;
 }
 
+/* django-cast's newsletter signup form (0.2.71+), on the feed page and the newsletter pages. */
+.cast-newsletter-form label {
+  display: block;
+  margin-bottom: 0.3rem;
+  color: var(--cr-ink);
+  font-size: 0.875rem;
+  font-weight: 600;
+}
+
+.cast-newsletter-form input[type="email"] {
+  max-width: 28rem;
+}
+
+.cast-newsletter-note {
+  color: var(--cr-muted);
+  font-size: 0.875rem;
+}
+
+.cast-newsletter-error {
+  color: var(--cr-danger);
+  font-weight: 600;
+}
+
 @media (max-width: 35rem) {
   .cr-feed-intro {
     align-items: start;

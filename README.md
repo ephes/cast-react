@@ -44,6 +44,10 @@ What you get:
   appear below the podcast apps on the post list, in a **Follow the show**
   section on the subscribe page and in the footer. Written blogs use **Feeds**
   and show the same follow links (the feeds page section is called **Follow**).
+- With django-cast 0.2.71 or newer and the newsletter turned on for the site,
+  the subscribe page has a **By email** section with the signup form, podcasts
+  get a **By email** link beside the podcast apps, and the newsletter's
+  signup, confirmation and unsubscribe pages use the theme's page layout.
 - An audio player made for this theme: the seek bar is divided into chapters,
   with a chapter list, a transcript you can search and that follows playback,
   playback speed, resume, and links that start at a given time (`?t=754`).
@@ -191,6 +195,15 @@ the subscribe page still shows the written blog feeds and any configured
 podcast app links. To add a Podlove subscribe button, override the `podlove_subscribe_button` block in
 `cast/react/feed_detail.html`.
 
+The newsletter needs django-cast 0.2.71 or newer and is turned on per site in
+django-cast's newsletter settings. The theme then adds django-cast's signup
+form as a **By email** section on the subscribe page (`cast_react_newsletter_form`,
+before the follow links) and a **By email** link to the signup page on the post
+list and on episodes of a podcast. `cast/react/newsletter/base.html` extends
+`page.html` for the newsletter pages and always sets `noindex`. With older
+django-cast releases, or with the newsletter turned off, the theme shows none
+of this; it imports django-cast's newsletter code only when it exists.
+
 ## How it plugs into django-cast
 
 The theme is a set of templates in `cast_react/templates/cast/react/`, which
@@ -204,8 +217,8 @@ is how django-cast discovers themes.
   Wagtail's URLs. `blog_list_of_posts.html`, `post.html` and `episode.html`
   add the route (`PostList` or `PostDetail`), the post slug and the page type,
   and set title, description, canonical URL and social meta tags on the server.
-  The `cast-react-subscribe` JSON script supplies feed, podcast app, and follow
-  links. For the React header and footer, a non-empty `data-feed-url` in the
+  The `cast-react-subscribe` JSON script supplies feed, podcast app, follow
+  and newsletter (`newsletterUrl`) links. For the React header and footer, a non-empty `data-feed-url` in the
   `reactjs-data` block takes precedence over the JSON feed page URL.
 - `post_body.html` is what the pages API returns as `html_overview` and
   `html_detail`. The app shows that HTML and reads date and author from the

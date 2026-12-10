@@ -1,5 +1,5 @@
 {% extends "./page.html" %}
-{% load i18n wagtailcore_tags %}
+{% load cast_react_tags i18n wagtailcore_tags %}
 
 {% block title %}{% if is_podcast %}{% translate "Subscribe" %}{% else %}{% translate "Feeds" %}{% endif %} – {{ blog.title }}{% endblock title %}
 
@@ -75,6 +75,14 @@
         {% endfor %}
       </section>
     {% endif %}
+  {% endif %}
+
+  {% cast_react_newsletter_form as newsletter_form %}
+  {% if newsletter_form %}
+    <section class="cr-feed-card cr-feed-newsletter">
+      <h2>{% translate "By email" %}</h2>
+      {{ newsletter_form }}
+    </section>
   {% endif %}
 
   {% if cr_subscribe.followLinks %}

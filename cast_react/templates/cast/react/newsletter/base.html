@@ -1,0 +1,18 @@
+{% extends "cast/react/page.html" %}
+{% comment %}
+  Shell of django-cast's newsletter pages (signup, confirmation, unsubscribe;
+  django-cast 0.2.71 and later). The pages fill newsletter_title and
+  newsletter_content. They are never indexed, whatever the blog says.
+{% endcomment %}
+
+{% block robots %}
+  <meta name="robots" content="noindex">
+{% endblock robots %}
+
+{% block title %}{% block newsletter_title %}{% endblock newsletter_title %}{% endblock title %}
+
+{% block content %}
+  <div class="cast-newsletter">
+    {% block newsletter_content %}{% endblock newsletter_content %}
+  </div>
+{% endblock content %}

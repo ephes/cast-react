@@ -16,6 +16,8 @@ export interface Subscribe {
   isPodcast: boolean;
   podcastRssUrl: string;
   blogRssUrl: string;
+  // The newsletter signup page (django-cast 0.2.71+); "" while the site has no newsletter.
+  newsletterUrl: string;
   // The podcast artwork, shown beside the show title.
   coverUrl: string;
   platformLinks: { id: PlatformId; label: string; icon: (typeof platformIcons)[PlatformId]; url: string }[];
@@ -92,6 +94,7 @@ function readSubscribe(doc: Document): Subscribe | null {
       feedPageUrl: safeLink(data.feedPageUrl),
       podcastRssUrl: safeLink(data.podcastRssUrl),
       blogRssUrl: safeLink(data.blogRssUrl),
+      newsletterUrl: safeLink(data.newsletterUrl),
       coverUrl: data.isPodcast ? safeLink(data.coverUrl) : "",
       platformLinks,
       followLinks,

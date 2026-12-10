@@ -34,6 +34,7 @@ const subscription: Subscribe = {
   isPodcast: true,
   podcastRssUrl: "https://example.org/show/feed/podcast/mp3/rss.xml",
   blogRssUrl: "https://example.org/show/feed/rss.xml",
+  newsletterUrl: "",
   coverUrl: "",
   platformLinks: [
     { id: "apple_podcasts", label: "Apple Podcasts", icon: "podcast", url: "https://example.org/apple" },

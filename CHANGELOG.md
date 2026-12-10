@@ -2,6 +2,16 @@
 
 ## Unreleased
 
+- Newsletter support for django-cast 0.2.71 and newer, when the site has the
+  newsletter turned on. The subscribe page gets a **By email** section with
+  django-cast's signup form, the listening links of a podcast (post list and
+  episodes) get a **By email** link to the signup page (`newsletterUrl` in the
+  `cast-react-subscribe` JSON), and `cast/react/newsletter/base.html` puts the
+  signup, confirmation and unsubscribe pages into the theme's layout with
+  `noindex`. With django-cast 0.2.70 and older nothing changes: the theme only
+  imports the newsletter code when django-cast has it.
+- Component tests for the listening links (`SubscribeLinks.tsx`) and for
+  client-side links and prefetching (`navigation.tsx`).
 - The comment form also reads django-cast's new `awaiting_approval` answer
   besides the staff-only `is_moderated`. With a django-cast release that
   sends it (after 0.2.70), every commenter whose comment is held sees "Your

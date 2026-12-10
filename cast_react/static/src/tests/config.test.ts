@@ -21,6 +21,7 @@ describe("readConfig", () => {
       feedPageUrl: "/show/feed/",
       podcastRssUrl: "https://podcast.example.org/show/feed/podcast/mp3/rss.xml",
       blogRssUrl: "//other.example.org/rss.xml",
+      newsletterUrl: "https://podcast.example.org/cast/newsletter/subscribe/show/",
       coverUrl: "https://podcast.example.org/media/cover.png",
       platformLinks: [
         { id: "apple_podcasts", label: "Apple Podcasts", url: "https://podcast.example.org/apple" },
@@ -45,6 +46,7 @@ describe("readConfig", () => {
       feedPageUrl: "/show/feed/",
       podcastRssUrl: "https://podcast.example.org/show/feed/podcast/mp3/rss.xml",
       blogRssUrl: "",
+      newsletterUrl: "https://podcast.example.org/cast/newsletter/subscribe/show/",
       coverUrl: "https://podcast.example.org/media/cover.png",
       platformLinks: [{ id: "apple_podcasts", label: "Apple Podcasts", icon: "podcast", url: "https://podcast.example.org/apple" }],
       followLinks: [
@@ -57,6 +59,11 @@ describe("readConfig", () => {
   it("drops an unsafe cover and the cover of a written blog", () => {
     expect(withSubscribe(JSON.stringify({ isPodcast: true, coverUrl: "javascript:alert(1)" })).subscribe?.coverUrl).toBe("");
     expect(withSubscribe(JSON.stringify({ isPodcast: false, coverUrl: "/media/cover.png" })).subscribe?.coverUrl).toBe("");
+  });
+
+  it("drops an unsafe newsletter link and defaults to none", () => {
+    expect(withSubscribe(JSON.stringify({ isPodcast: true, newsletterUrl: "javascript:alert(1)" })).subscribe?.newsletterUrl).toBe("");
+    expect(withSubscribe(JSON.stringify({ isPodcast: false })).subscribe?.newsletterUrl).toBe("");
   });
 
   it("keeps the legacy feed URL without subscription JSON", () => {

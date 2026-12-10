@@ -164,6 +164,13 @@ export const FeedIcon = ({ size }: IconProps) => (
   </Icon>
 );
 
+export const MailIcon = ({ size }: IconProps) => (
+  <Icon size={size}>
+    <rect x="3.5" y="5.5" width="17" height="13" rx="2" />
+    <path d="m4 7 8 6 8-6" />
+  </Icon>
+);
+
 export const ArticleIcon = ({ size }: IconProps) => (
   <Icon size={size}>
     <path d="M5 7h14M5 12h14M5 17h8" />
