@@ -195,11 +195,16 @@ export function facetCountsUrl(config: Config, filters: Filters): string {
   return url.toString();
 }
 
-export function postDetailUrl(config: Config, slug: string, pageType: string): string {
+function postUrl(config: Config, slug: string, pageType: string): URL {
   const url = apiUrl(config.pagesApiUrl);
   url.searchParams.set("child_of", String(config.blogId));
-  url.searchParams.set("type", pageType || "cast.Post");
+  url.searchParams.set("type", pageType);
   url.searchParams.set("slug", slug);
+  return url;
+}
+
+export function postDetailUrl(config: Config, slug: string, pageType: string): string {
+  const url = postUrl(config, slug, pageType);
   url.searchParams.set(
     "fields",
     "html_detail,visible_date,cover_image_poster_url,comments,comments_security_data,comments_are_enabled",
@@ -207,4 +212,20 @@ export function postDetailUrl(config: Config, slug: string, pageType: string): s
   url.searchParams.set("render_for_feed", "false");
   url.searchParams.set("theme", THEME);
   return url.toString();
+}
+
+// The page type decides what the API returns: read as a plain post, an episode
+// has no player, and its comments belong to another object. When no list and no
+// entry page named the type, ask for it first.
+export function postDetailRequest(config: Config, slug: string, pageType: string): JsonRequest {
+  if (pageType) return postDetailUrl(config, slug, pageType);
+  const lookupUrl = postUrl(config, slug, "cast.Post").toString();
+  return {
+    key: `post-detail:${lookupUrl}`,
+    async load(): Promise<PostsFromApi> {
+      const found = await requestJson<PostsFromApi>(lookupUrl);
+      const type = found.items[0]?.meta.type;
+      return type ? requestJson<PostsFromApi>(postDetailUrl(config, slug, type)) : found;
+    },
+  };
 }

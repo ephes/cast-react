@@ -847,6 +847,45 @@ describe("post page", () => {
     expect(requests.some((url) => url.searchParams.has("slug"))).toBe(false);
   });
 
+  it("asks for the type of a post no list has shown and reads an episode as an episode", async () => {
+    // Reloaded on a written post, then Back to an episode of another list page.
+    const asked: [string | null, boolean][] = [];
+    vi.stubGlobal("fetch", vi.fn(async (input: string, init?: RequestInit) => {
+      const url = new URL(input, window.location.origin);
+      if (init?.method === "POST") return jsonResponse({ success: true });
+      if (url.searchParams.get("slug") !== "old-episode") return respond(url);
+      const type = url.searchParams.get("type");
+      const detail = url.searchParams.has("fields");
+      asked.push([type, detail]);
+      const item = post(90, "old-episode", "Old episode");
+      if (!detail) return jsonResponse({ meta: { total_count: 1 }, items: [item] });
+      const isEpisode = type === "cast.Episode";
+      return jsonResponse({
+        meta: { total_count: 1 },
+        items: [{
+          ...item,
+          html_detail: body("Old teaser", isEpisode ? playerMarkup : ""),
+          comments: [],
+          comments_are_enabled: true,
+          comments_security_data: {
+            content_type: isEpisode ? "cast.episode" : "cast.post", object_pk: "90", timestamp: "1", security_hash: "hash",
+          },
+        }],
+      });
+    }));
+    const view = await open("/show/old-episode/", { postSlug: "notes", pageType: "cast.Post", routeName: "PostDetail" });
+
+    expect(asked).toEqual([["cast.Post", false], ["cast.Episode", true]]);
+    expect(view.querySelector(".cr-player")).not.toBeNull();
+
+    const textarea = view.querySelector<HTMLTextAreaElement>(".cr-comments textarea")!;
+    await act(async () => typeValue(textarea, "Thanks!"));
+    await act(async () => textarea.form!.dispatchEvent(new Event("submit", { bubbles: true, cancelable: true })));
+    await settle();
+    const call = vi.mocked(fetch).mock.calls.find(([, init]) => init?.method === "POST");
+    expect((call?.[1]?.body as URLSearchParams).get("content_type")).toBe("cast.episode");
+  });
+
   it("explains a post that does not exist", async () => {
     const view = await open("/show/missing/");
     expect(view.querySelector(".cr-detail h1")?.textContent).toBe("Post not found");

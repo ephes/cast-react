@@ -2,6 +2,18 @@
 
 ## Unreleased
 
+- An episode no longer appears without its player and comments when neither a
+  list nor the page itself had named its type (for example after a reload on
+  another post, followed by Back). The app now asks the API for the type first
+  instead of reading such a post as `cast.Post`. Comments written on such an
+  episode were saved for the wrong object type.
+- The post list has a play button for episodes whose audio is only in the
+  episode's podcast audio field and not in the text
+  (`cast_react_episode_audio`).
+- The Twitter player card names the media type of its stream
+  (`podcast_audio_mime_type`, django-cast 0.2.71 and newer) instead of always
+  `audio/mp4`. Without a stream the page has no player card and no empty
+  `og:audio`.
 - Newsletter support for django-cast 0.2.71 and newer, when the site has the
   newsletter turned on. The subscribe page gets a **By email** section with
   django-cast's signup form, the listening links of a podcast (post list and

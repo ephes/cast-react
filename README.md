@@ -261,6 +261,11 @@ If Wagtail caps API requests below that size, React assembles the page from
 several smaller requests. Set `WAGTAILAPI_LIMIT_MAX` to `None` or `0` to lift
 the cap.
 
+A post opened without its type being known (not listed before, and not the post
+the page was loaded for) takes one more request: the app first asks for the page
+type, since the API returns an episode's player and comments only for
+`cast.Episode`.
+
 ### Known limits
 
 - Posts are rendered in the browser. Without JavaScript the page shows the

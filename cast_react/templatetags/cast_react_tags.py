@@ -261,6 +261,33 @@ def cast_react_api_limit_max() -> str:
 
 
 @register.simple_tag
+def cast_react_episode_audio(page, render_detail):
+    """An episode's own audio, unless the overview starts with it anyway.
+
+    None for a written post. The post list API hands over plain `Post` objects,
+    whose audio is only on the specific `Episode`. Written posts are their own
+    specific page and need no query.
+    """
+    episode = getattr(page, "specific", None)
+    audio_id = getattr(episode, "podcast_audio_id", None)
+    if audio_id is None:
+        return None
+    if not render_detail:
+        # A second player with the same audio costs queries, and the app drops it.
+        # The value is an audio or, in list responses, its id.
+        overview_audios = (
+            getattr(child.value, "pk", child.value)
+            for block in page.body
+            if block.block_type != "detail"
+            for child in block.value
+            if child.block_type == "audio"
+        )
+        if next(overview_audios, None) == audio_id:
+            return None
+    return episode.podcast_audio
+
+
+@register.simple_tag
 def cast_react_selected_theme(
     choices: list[tuple[str, str]], current_theme: str | None, saved_theme: str | None
 ) -> str:

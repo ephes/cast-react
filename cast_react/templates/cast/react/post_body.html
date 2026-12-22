@@ -1,5 +1,5 @@
 {% load wagtailcore_tags %}
-{% load cast_audio_player %}
+{% load cast_audio_player cast_react_tags %}
 {# Rendered by the pages API (html_overview / html_detail); the React app places this markup in the page. #}
 <article>
   <div class="cast-react-article-data" hidden
@@ -12,9 +12,10 @@
   ></div>
   {# An episode's own audio comes first, also when the body has no audio block. #}
   {# The app shows each audio once, however often its data appears. #}
-  {% if page.podcast_audio and not render_for_feed %}
-    {% if page.pk or request.is_preview %}
-      {% cast_custom_player page.podcast_audio page %}
+  {% if not render_for_feed %}
+    {% cast_react_episode_audio page render_detail as episode_audio %}
+    {% if episode_audio and page.pk or episode_audio and request.is_preview %}
+      {% cast_custom_player episode_audio page %}
     {% endif %}
   {% endif %}
   {% block episode_contributors %}

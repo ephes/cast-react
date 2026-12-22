@@ -7,18 +7,20 @@ from types import SimpleNamespace
 
 import pytest
 from cast import devdata
-from cast.models import Audio, Blog, ChapterMark, Episode, TemplateBaseDirectory
+from cast.models import Audio, Blog, ChapterMark, Episode, Post, TemplateBaseDirectory
 from cast.models.itunes import ItunesArtWork
 from cast.models.theme import get_required_template_names, get_template_base_dir_choices
 from django import VERSION as DJANGO_VERSION
 from django.apps import apps
 from django.contrib import messages
 from django.core.files.uploadedfile import SimpleUploadedFile
+from django.db import connection
 from django.http import HttpResponse, HttpResponseRedirect
 from django.template import Context, engines
 from django.template.loader import get_template, render_to_string
+from django.test.utils import CaptureQueriesContext
 from django.urls import include, path, reverse
-from django.utils import translation
+from django.utils import timezone, translation
 from django.utils.html import escape
 from django.utils.safestring import mark_safe
 from wagtail import urls as wagtail_urls
@@ -163,7 +165,6 @@ def test_episode_page_configures_the_detail_route(client, podcast):
     assert data["page-type"] == "cast.Episode"
     assert f"<title>{episode.title}</title>" in html
     assert 'rel="canonical"' in html
-    assert 'property="og:audio"' in html
     assert subscribe_json(html)["isPodcast"] is True
     assert_prepaint_appearance(html)
 
@@ -407,6 +408,82 @@ def test_episode_audio_without_audio_block_still_has_a_player(client, podcast):
     episode.save()
     item = api_item(client, blog, slug=episode.slug, type="cast.Episode", fields="html_detail")
     assert player_payload(item["html_detail"], audio.pk)["audioId"] == audio.pk
+
+
+def test_list_overview_of_episode_audio_without_audio_block_has_a_player(client, podcast):
+    blog, episode, audio = podcast
+    episode.body = json.dumps(devdata.create_python_body())
+    episode.save()
+    # The list asks for the base type, so the API renders plain `Post` objects.
+    item = api_item(client, blog, fields="html_overview")
+    assert player_payload(item["html_overview"], audio.pk)["audioId"] == audio.pk
+
+
+def test_list_overview_builds_the_player_of_its_audio_block_once(client, podcast):
+    blog, episode, audio = podcast
+    episode.body = json.dumps([{"type": "overview", "value": [{"type": "audio", "value": audio.pk}]}])
+    episode.save()
+    with CaptureQueriesContext(connection) as queries:
+        item = api_item(client, blog, fields="html_overview")
+    assert item["html_overview"].count("<cast-audio-player ") == 1
+    # The payload is the only reader of the chapter marks.
+    assert sum('FROM "cast_chaptermark"' in query["sql"] for query in queries) == 1
+
+
+def test_list_overview_puts_the_episode_audio_before_another_one(client, podcast):
+    blog, episode, audio = podcast
+    other = Audio(user=audio.user, title="Trailer", mp3=devdata.create_mp3_file())
+    other.save(duration=False, cache_file_sizes=False)
+    episode.body = json.dumps([{"type": "overview", "value": [{"type": "audio", "value": other.pk}]}])
+    episode.save()
+    html = api_item(client, blog, fields="html_overview")["html_overview"]
+    assert html.index(f'id="cast-player-{audio.pk}"') < html.index(f'id="cast-player-{other.pk}"')
+
+
+def test_episode_audio_tag_needs_no_query_for_written_posts(podcast, django_assert_num_queries):
+    blog, _episode, _audio = podcast
+    created = devdata.create_post(blog=blog, body=json.dumps(devdata.create_python_body()))
+    written = Post.objects.get(pk=created.pk)
+    _ = written.specific_class  # The content type is cached after its first use.
+    with django_assert_num_queries(0):
+        assert cast_react_tags.cast_react_episode_audio(written, False) is None
+
+
+def render_social_meta(**context) -> str:
+    source = get_template(f"cast/{THEME}/episode.html").template.source
+    end = "{% endblock social_meta %}"
+    block = source[source.index("{% block social_meta %}") : source.index(end) + len(end)]
+    engine = engines["django"].engine
+    parent = engine.from_string("{% block social_meta %}{% endblock social_meta %}")
+    context |= {
+        "parent": parent,
+        "episode": SimpleNamespace(podcast_audio=object()),
+        "page": Post(title="Episode", visible_date=timezone.now()),
+    }
+    return engine.from_string("{% extends parent %}" + block).render(Context(context))
+
+
+@pytest.mark.parametrize(
+    ("stream", "expected"),
+    [
+        ({"podcast_audio_url": "/only.mp3", "podcast_audio_mime_type": "audio/mpeg"}, "audio/mpeg"),
+        ({"podcast_audio_url": "/episode.m4a", "podcast_audio_mime_type": "audio/mp4"}, "audio/mp4"),
+        # django-cast 0.2.70 and older name only an M4A stream and no type.
+        ({"podcast_audio_url": "/episode.m4a"}, "audio/mp4"),
+    ],
+)
+def test_player_card_names_the_type_of_its_stream(stream, expected):
+    html = render_social_meta(social_cover_image_url="/cover.jpg", **stream)
+    assert f'<meta name="twitter:player:stream" content="{stream["podcast_audio_url"]}">' in html
+    assert f'<meta name="twitter:player:stream:content_type" content="{expected}">' in html
+    assert f'<meta property="og:audio" content="{stream["podcast_audio_url"]}">' in html
+
+
+@pytest.mark.parametrize("cover", ["", "/cover.jpg"])
+def test_link_preview_without_a_stream_has_no_audio_tags(cover):
+    html = render_social_meta(social_cover_image_url=cover)
+    assert "twitter:player" not in html
+    assert "og:audio" not in html
 
 
 def test_theme_parameter_selects_this_theme_for_api_html(client, podcast):

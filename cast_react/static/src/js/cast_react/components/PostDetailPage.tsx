@@ -2,7 +2,7 @@
 // body and its comments.
 
 import { useEffect, useMemo, useRef } from "react";
-import { fetchJson, type JsonRequest, postDetailUrl, useJson } from "../api";
+import { fetchJson, type JsonRequest, postDetailRequest, requestKey, useJson } from "../api";
 import type { Config } from "../config";
 import { Link } from "../navigation";
 import { PlayerPanels } from "../player/Panels";
@@ -30,11 +30,11 @@ export function PostDetailPage({
   listPrefetch: JsonRequest[];
 }) {
   const pageType = knownPageTypes.get(slug) ?? (slug === config.postSlug ? config.pageType : "");
-  const url = postDetailUrl(config, slug, pageType);
+  const request = postDetailRequest(config, slug, pageType);
   // In a Wagtail preview the draft comes with the page; the API only knows what is published.
   const preview = config.preview !== null && slug === config.postSlug ? config.preview : null;
-  const resource = useJson<PostsFromApi>(preview ? null : url);
-  const loaded = preview !== null || resource.dataUrl === url;
+  const resource = useJson<PostsFromApi>(preview ? null : request);
+  const loaded = preview !== null || resource.dataUrl === requestKey(request);
   const previewPost = useMemo<Post | null>(
     () =>
       preview
@@ -91,7 +91,7 @@ export function PostDetailPage({
   // The signature that lets a comment through is only valid for a while. Get a
   // new one when the page has been open for long, without touching the form.
   const refreshSecurity = async (): Promise<CommentSecurityData | undefined> => {
-    const fresh = await fetchJson<PostsFromApi>(url, { fresh: true });
+    const fresh = await fetchJson<PostsFromApi>(request, { fresh: true });
     return fresh.items[0]?.comments_security_data;
   };
 
