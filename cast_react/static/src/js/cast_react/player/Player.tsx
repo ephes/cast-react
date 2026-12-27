@@ -4,6 +4,7 @@
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import type { KeyboardEvent, PointerEvent } from "react";
 import { BackIcon, ForwardIcon, LinkIcon, MutedIcon, PauseIcon, PlayIcon, VolumeIcon } from "../components/icons";
+import { t } from "../texts";
 import { formatTime } from "../time";
 import type { Chapter, PlayerPayload } from "../types";
 import {
@@ -141,8 +142,11 @@ function SeekBar({
         step={5}
         value={Math.floor(currentTime)}
         disabled={duration <= 0}
-        aria-label="Position in the episode"
-        aria-valuetext={`${formatTime(currentTime)} of ${formatTime(duration)}${chapter ? `, ${chapter.title}` : ""}`}
+        aria-label={t("Position in the episode")}
+        aria-valuetext={
+          t("%(time)s of %(duration)s", { time: formatTime(currentTime), duration: formatTime(duration) }) +
+          (chapter ? `, ${chapter.title}` : "")
+        }
         onChange={(event) => onSeek(Number(event.target.value))}
       />
     </div>
@@ -192,7 +196,11 @@ function CopyLinkButton({
   };
 
   const label =
-    copied === "yes" ? "Link copied" : copied === "failed" ? "Copying is blocked here" : "Copy link to this moment";
+    copied === "yes"
+      ? t("Link copied")
+      : copied === "failed"
+        ? t("Copying is blocked here")
+        : t("Copy link to this moment");
   return (
     <button type="button" className="cr-button cr-button--quiet" onClick={() => void copy()}>
       <LinkIcon size={18} />
@@ -262,7 +270,7 @@ export function Player({
   const remaining = Math.max(0, view.duration - view.currentTime);
 
   return (
-    <section className="cr-player" aria-label={`Audio player: ${track.title}`} onKeyDown={onKeyDown}>
+    <section className="cr-player" aria-label={t("Audio player: %(title)s", { title: track.title })} onKeyDown={onKeyDown}>
       {track.poster && (
         <img className="cr-player__cover" src={track.poster} alt="" width={160} height={160} decoding="async" />
       )}
@@ -282,7 +290,7 @@ export function Player({
           type="button"
           className="cr-player__rate"
           onClick={() => setRate(nextRate)}
-          aria-label={`Playback speed ${state.rate}×. Change to ${nextRate}×`}
+          aria-label={t("Playback speed %(rate)s×. Change to %(next)s×", { rate: state.rate, next: nextRate })}
         >
           {state.rate}×
         </button>
@@ -291,7 +299,7 @@ export function Player({
             type="button"
             className="cr-player__skip"
             onClick={() => seekTo(view.currentTime - SKIP_BACK_SECONDS)}
-            aria-label={`Back ${SKIP_BACK_SECONDS} seconds`}
+            aria-label={t("Back %(count)s seconds", { count: SKIP_BACK_SECONDS })}
           >
             <BackIcon size={26} />
             <span aria-hidden="true">{SKIP_BACK_SECONDS}</span>
@@ -301,7 +309,7 @@ export function Player({
             className="cr-player__play"
             data-loading={view.status === "loading" || undefined}
             onClick={() => toggle(track)}
-            aria-label={playing ? "Pause" : "Play"}
+            aria-label={playing ? t("Pause") : t("Play")}
           >
             {playing ? <PauseIcon size={28} /> : <PlayIcon size={28} />}
           </button>
@@ -309,7 +317,7 @@ export function Player({
             type="button"
             className="cr-player__skip"
             onClick={() => seekTo(view.currentTime + SKIP_FORWARD_SECONDS)}
-            aria-label={`Forward ${SKIP_FORWARD_SECONDS} seconds`}
+            aria-label={t("Forward %(count)s seconds", { count: SKIP_FORWARD_SECONDS })}
           >
             <ForwardIcon size={26} />
             <span aria-hidden="true">{SKIP_FORWARD_SECONDS}</span>
@@ -320,7 +328,7 @@ export function Player({
           className="cr-player__mute"
           onClick={toggleMuted}
           disabled={!view.isCurrent}
-          aria-label={state.muted && view.isCurrent ? "Turn sound on" : "Mute"}
+          aria-label={state.muted && view.isCurrent ? t("Turn sound on") : t("Mute")}
           aria-pressed={state.muted && view.isCurrent}
         >
           {state.muted && view.isCurrent ? <MutedIcon size={22} /> : <VolumeIcon size={22} />}
@@ -328,7 +336,7 @@ export function Player({
       </div>
       {view.status === "error" && (
         <p className="cr-player__error" role="alert">
-          This audio file could not be loaded. Check your connection and press play again.
+          {t("This audio file could not be loaded. Check your connection and press play again.")}
         </p>
       )}
       <div className="cr-player__extras">

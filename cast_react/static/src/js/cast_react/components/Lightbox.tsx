@@ -2,6 +2,7 @@
 // handling and the Escape key come from the browser.
 
 import { useEffect, useRef } from "react";
+import { t } from "../texts";
 import { ChevronLeftIcon, ChevronRightIcon, CloseIcon } from "./icons";
 
 export interface LightboxImage {
@@ -73,7 +74,7 @@ export function Lightbox({
     <dialog
       ref={dialog}
       className="cr-lightbox"
-      aria-label={many ? `Picture ${index + 1} of ${images.length}` : "Picture"}
+      aria-label={many ? t("Picture %(number)s of %(total)s", { number: index + 1, total: images.length }) : t("Picture")}
       onClose={onClose}
       onClick={(event) => {
         // A click on the dimmed area around the picture closes the view.
@@ -106,7 +107,7 @@ export function Lightbox({
         <figcaption className="cr-lightbox__caption">
           {many && (
             <span className="cr-lightbox__count">
-              {index + 1} of {images.length}
+              {t("%(number)s of %(total)s", { number: index + 1, total: images.length })}
             </span>
           )}
           {image.caption && <span>{image.caption}</span>}
@@ -114,12 +115,12 @@ export function Lightbox({
       </figure>
       <div className="cr-lightbox__controls">
         {many && (
-          <button type="button" className="cr-lightbox__button" onClick={previous} aria-label="Previous picture">
+          <button type="button" className="cr-lightbox__button" onClick={previous} aria-label={t("Previous picture")}>
             <ChevronLeftIcon size={24} />
           </button>
         )}
         {many && (
-          <button type="button" className="cr-lightbox__button" onClick={next} aria-label="Next picture">
+          <button type="button" className="cr-lightbox__button" onClick={next} aria-label={t("Next picture")}>
             <ChevronRightIcon size={24} />
           </button>
         )}
@@ -127,7 +128,7 @@ export function Lightbox({
           type="button"
           className="cr-lightbox__button"
           onClick={close}
-          aria-label="Close the picture view"
+          aria-label={t("Close the picture view")}
           autoFocus
         >
           <CloseIcon size={24} />

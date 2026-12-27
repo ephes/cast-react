@@ -1,7 +1,8 @@
 {% extends "./_error.html" %}
+{% load i18n %}
 
-{% block title %}The form expired{% endblock title %}
+{% block title %}{% translate "The form expired" %}{% endblock title %}
 
-{% block heading %}The form expired{% endblock heading %}
+{% block heading %}{% translate "The form expired" %}{% endblock heading %}
 
-{% block message %}For your safety this form is only valid for a while. Go back, reload the page and send it again.{% endblock message %}
+{% block message %}{% translate "For your safety this form is only valid for a while. Go back, reload the page and send it again." %}{% endblock message %}

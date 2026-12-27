@@ -54,6 +54,8 @@ cover/
 
 # Translations
 *.mo
+# The theme's compiled catalog ships with the package.
+!cast_react/locale/**/*.mo
 *.pot
 
 # Django stuff:

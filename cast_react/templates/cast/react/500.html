@@ -1,7 +1,8 @@
 {% extends "./_error.html" %}
+{% load i18n %}
 
-{% block title %}Server error{% endblock title %}
+{% block title %}{% translate "Server error" %}{% endblock title %}
 
-{% block heading %}Server error{% endblock heading %}
+{% block heading %}{% translate "Server error" %}{% endblock heading %}
 
-{% block message %}The page could not be loaded because of a problem on our side. Try again in a moment.{% endblock message %}
+{% block message %}{% translate "The page could not be loaded because of a problem on our side. Try again in a moment." %}{% endblock message %}

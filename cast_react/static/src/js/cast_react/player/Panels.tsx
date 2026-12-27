@@ -4,6 +4,7 @@ import { memo, useEffect, useId, useMemo, useRef, useState } from "react";
 import type { KeyboardEvent, ReactNode } from "react";
 import { fetchJson } from "../api";
 import { SearchIcon } from "../components/icons";
+import { t } from "../texts";
 import { formatTime } from "../time";
 import type { Cue, PlayerPayload } from "../types";
 import { chapterIndexAt } from "./Player";
@@ -152,7 +153,9 @@ const Block = memo(function Block({
           type="button"
           className="cr-transcript__time"
           onClick={() => onSeek(block.start)}
-          aria-label={`Play from ${formatTime(block.start)}${block.speaker ? `, ${block.speaker}` : ""}`}
+          aria-label={
+            t("Play from %(time)s", { time: formatTime(block.start) }) + (block.speaker ? `, ${block.speaker}` : "")
+          }
         >
           {formatTime(block.start)}
         </button>
@@ -296,9 +299,9 @@ export function Transcript({ track }: { track: PlayerPayload }) {
   if (failed) {
     return (
       <div className="cr-transcript__status" role="alert">
-        <p>The transcript could not be loaded.</p>
+        <p>{t("The transcript could not be loaded.")}</p>
         <button type="button" className="cr-button" onClick={() => setAttempt((count) => count + 1)}>
-          Load transcript again
+          {t("Load transcript again")}
         </button>
       </div>
     );
@@ -306,12 +309,12 @@ export function Transcript({ track }: { track: PlayerPayload }) {
   if (cues === null) {
     return (
       <p className="cr-transcript__status" role="status">
-        <span className="cr-spinner" aria-hidden="true" /> Loading transcript…
+        <span className="cr-spinner" aria-hidden="true" /> {t("Loading transcript…")}
       </p>
     );
   }
   if (cues.length === 0) {
-    return <p className="cr-transcript__status">This episode has no transcript text yet.</p>;
+    return <p className="cr-transcript__status">{t("This episode has no transcript text yet.")}</p>;
   }
 
   return (
@@ -319,31 +322,35 @@ export function Transcript({ track }: { track: PlayerPayload }) {
       <div className="cr-transcript__tools">
         <label className="cr-search" htmlFor={searchId}>
           <SearchIcon size={18} />
-          <span className="cr-visually-hidden">Search the transcript</span>
+          <span className="cr-visually-hidden">{t("Search the transcript")}</span>
           <input
             id={searchId}
             type="search"
             value={query}
-            placeholder="Search the transcript"
+            placeholder={t("Search the transcript")}
             onChange={(event) => setQuery(event.target.value)}
           />
         </label>
         <button type="button" className="cr-button cr-button--toggle" aria-pressed={follow} onClick={toggleFollow}>
-          Follow playback
+          {t("Follow playback")}
         </button>
       </div>
       <p className="cr-transcript__count" role="status">
-        {needle ? (matchCount === 1 ? "1 line matches" : `${matchCount} lines match`) : ""}
+        {needle ? (matchCount === 1 ? t("1 line matches") : t("%(count)s lines match", { count: matchCount })) : ""}
       </p>
       <div
         className="cr-transcript__scroll"
         ref={scroller}
         tabIndex={0}
         role="group"
-        aria-label="Transcript text. Use the arrow keys to move through the lines and Enter to play from a line."
+        aria-label={t(
+          "Transcript text. Use the arrow keys to move through the lines and Enter to play from a line.",
+        )}
         onKeyDown={moveThroughLines}
       >
-        {shown.length === 0 && <p className="cr-transcript__status">No line contains “{query.trim()}”.</p>}
+        {shown.length === 0 && (
+          <p className="cr-transcript__status">{t("No line contains “%(query)s”.", { query: query.trim() })}</p>
+        )}
         {shown.map((block) => {
           const first = block.cues[0].index;
           const last = block.cues[block.cues.length - 1].index;
@@ -381,8 +388,8 @@ export function PlayerPanels({ track, transcriptPageUrl = "" }: { track: PlayerP
   }
   const current = names.includes(selected) ? selected : names[0];
   const labels: Record<PanelName, string> = {
-    chapters: `Chapters (${track.chapters.length})`,
-    transcript: "Transcript",
+    chapters: t("Chapters (%(count)s)", { count: track.chapters.length }),
+    transcript: t("Transcript"),
   };
 
   const onKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
@@ -398,7 +405,7 @@ export function PlayerPanels({ track, transcriptPageUrl = "" }: { track: PlayerP
 
   return (
     <div className="cr-panels">
-      <div className="cr-panels__tabs" role="tablist" aria-label="Episode contents" onKeyDown={onKeyDown}>
+      <div className="cr-panels__tabs" role="tablist" aria-label={t("Episode contents")} onKeyDown={onKeyDown}>
         {names.map((name) => (
           <button
             key={name}
@@ -424,7 +431,7 @@ export function PlayerPanels({ track, transcriptPageUrl = "" }: { track: PlayerP
         {current === "chapters" ? <ChapterList track={track} /> : <Transcript track={track} />}
         {current === "transcript" && transcriptPageUrl && (
           <p className="cr-panels__more">
-            <a href={transcriptPageUrl}>Open the transcript as a page</a>
+            <a href={transcriptPageUrl}>{t("Open the transcript as a page")}</a>
           </p>
         )}
       </div>

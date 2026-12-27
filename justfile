@@ -37,8 +37,16 @@ lint:
 test:
     uv run pytest
 
-# All checks: lint, types, JavaScript and Python tests
-check: lint js-typecheck js-test test
+# Regenerate the German catalog (django.po) and compile django.mo; commit both (needs GNU gettext)
+messages:
+    uv run python scripts/messages.py
+
+# Fail if the committed catalog no longer matches the sources
+check-messages:
+    uv run python scripts/messages.py --check
+
+# All checks: lint, types, catalog, JavaScript and Python tests
+check: lint js-typecheck check-messages js-test test
 
 # Create the example database and fill it with a synthetic podcast (needs ffmpeg)
 example-seed:

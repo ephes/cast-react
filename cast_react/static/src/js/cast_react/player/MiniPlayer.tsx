@@ -6,6 +6,7 @@ import { useEffect } from "react";
 import type { CSSProperties, MouseEvent } from "react";
 import { BackIcon, CloseIcon, ForwardIcon, PauseIcon, PlayIcon } from "../components/icons";
 import { isPlainClick, navigate, parseRoute } from "../router";
+import { t } from "../texts";
 import { formatTime } from "../time";
 import { useHasMountedPlayer } from "./Player";
 import { SKIP_BACK_SECONDS, SKIP_FORWARD_SECONDS, seek, skip, toggle, unloadTrack, usePlayerState } from "./store";
@@ -39,14 +40,14 @@ export function MiniPlayer({ blogUrl }: { blogUrl: string }) {
   };
 
   return (
-    <aside className="cr-mini" aria-label="Now playing">
+    <aside className="cr-mini" aria-label={t("Now playing")}>
       <div className="cr-mini__row">
         <button
           type="button"
           className="cr-mini__play"
           data-loading={state.status === "loading" || undefined}
           onClick={() => toggle()}
-          aria-label={playing ? "Pause" : "Play"}
+          aria-label={playing ? t("Pause") : t("Play")}
         >
           {playing ? <PauseIcon size={22} /> : <PlayIcon size={22} />}
         </button>
@@ -60,7 +61,7 @@ export function MiniPlayer({ blogUrl }: { blogUrl: string }) {
           )}
           <span className="cr-mini__time">
             {state.status === "error"
-              ? "The audio could not be loaded"
+              ? t("The audio could not be loaded")
               : `${formatTime(state.currentTime)} / ${formatTime(duration)}`}
           </span>
         </div>
@@ -68,7 +69,7 @@ export function MiniPlayer({ blogUrl }: { blogUrl: string }) {
           type="button"
           className="cr-mini__button cr-mini__button--wide"
           onClick={() => skip(-SKIP_BACK_SECONDS)}
-          aria-label={`Back ${SKIP_BACK_SECONDS} seconds`}
+          aria-label={t("Back %(count)s seconds", { count: SKIP_BACK_SECONDS })}
         >
           <BackIcon size={22} />
         </button>
@@ -76,11 +77,11 @@ export function MiniPlayer({ blogUrl }: { blogUrl: string }) {
           type="button"
           className="cr-mini__button cr-mini__button--wide"
           onClick={() => skip(SKIP_FORWARD_SECONDS)}
-          aria-label={`Forward ${SKIP_FORWARD_SECONDS} seconds`}
+          aria-label={t("Forward %(count)s seconds", { count: SKIP_FORWARD_SECONDS })}
         >
           <ForwardIcon size={22} />
         </button>
-        <button type="button" className="cr-mini__button" onClick={unloadTrack} aria-label="Stop and close the player">
+        <button type="button" className="cr-mini__button" onClick={unloadTrack} aria-label={t("Stop and close the player")}>
           <CloseIcon size={20} />
         </button>
       </div>
@@ -92,8 +93,11 @@ export function MiniPlayer({ blogUrl }: { blogUrl: string }) {
         step={5}
         value={Math.floor(state.currentTime)}
         disabled={duration <= 0}
-        aria-label="Position in the episode"
-        aria-valuetext={`${formatTime(state.currentTime)} of ${formatTime(duration)}`}
+        aria-label={t("Position in the episode")}
+        aria-valuetext={t("%(time)s of %(duration)s", {
+          time: formatTime(state.currentTime),
+          duration: formatTime(duration),
+        })}
         style={{ "--cr-progress": duration > 0 ? `${(state.currentTime / duration) * 100}%` : "0%" } as CSSProperties}
         onChange={(event) => seek(Number(event.target.value))}
       />

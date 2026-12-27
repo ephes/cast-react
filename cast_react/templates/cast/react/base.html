@@ -1,5 +1,5 @@
 {% extends "./page.html" %}
-{% load django_vite %}
+{% load django_vite i18n %}
 {% load wagtailcore_tags %}
 {% load cast_react_tags %}
 
@@ -35,6 +35,7 @@
             {% endblock reactjs-data %}
     ></script>
     {{ cr_subscribe|json_script:"cast-react-subscribe" }}
+    {% cast_react_texts %}
     <template id="cast-react-blog-description">{{ blog.description|richtext }}</template>
     <template id="cast-react-navigation">
       {% for url, text in root_nav_links %}<a href="{{ url }}">{{ text }}</a>{% endfor %}
@@ -43,8 +44,14 @@
       <div id="app"></div>
       <noscript>
         <p>
-          <strong>{{ blog.title }}</strong> needs JavaScript to show its posts.
-          {% if cr_subscribe.blogRssUrl %}You can also read it in a <a href="{{ cr_subscribe.blogRssUrl }}">feed reader</a>.{% endif %}
+          {% blocktranslate trimmed with title=blog.title %}
+            <strong>{{ title }}</strong> needs JavaScript to show its posts.
+          {% endblocktranslate %}
+          {% if cr_subscribe.blogRssUrl %}
+            {% blocktranslate trimmed with url=cr_subscribe.blogRssUrl %}
+              You can also read it in a <a href="{{ url }}">feed reader</a>.
+            {% endblocktranslate %}
+          {% endif %}
         </p>
       </noscript>
     {% endblock main %}

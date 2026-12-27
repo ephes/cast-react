@@ -1,7 +1,8 @@
 {% extends "./_error.html" %}
+{% load i18n %}
 
-{% block title %}Bad request{% endblock title %}
+{% block title %}{% translate "Bad request" %}{% endblock title %}
 
-{% block heading %}Bad request{% endblock heading %}
+{% block heading %}{% translate "Bad request" %}{% endblock heading %}
 
-{% block message %}The address or the data sent with it could not be understood. Check the link and try again.{% endblock message %}
+{% block message %}{% translate "The address or the data sent with it could not be understood. Check the link and try again." %}{% endblock message %}

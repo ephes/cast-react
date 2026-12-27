@@ -1,12 +1,14 @@
 {# Error pages render without a blog, the API or the theme bundle. #}
+{% load i18n %}
+{% get_current_language as current_language %}
 <!DOCTYPE html>
-<html lang="en">
+<html lang="{{ current_language }}">
   <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="color-scheme" content="light dark">
     <meta name="robots" content="noindex">
-    <title>{% block title %}Something went wrong{% endblock title %}</title>
+    <title>{% block title %}{% translate "Something went wrong" %}{% endblock title %}</title>
     {% include "./_appearance_head.html" %}
     <style>
       :root[data-color-scheme="light"] { color-scheme: light; }
@@ -30,9 +32,9 @@
   </head>
   <body>
     <main>
-      <h1>{% block heading %}Something went wrong{% endblock heading %}</h1>
+      <h1>{% block heading %}{% translate "Something went wrong" %}{% endblock heading %}</h1>
       <p>{% block message %}{% endblock message %}</p>
-      <p><a href="/">Go to the start page</a></p>
+      <p><a href="/">{% translate "Go to the start page" %}</a></p>
     </main>
   </body>
 </html>

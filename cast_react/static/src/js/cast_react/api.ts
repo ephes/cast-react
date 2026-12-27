@@ -3,6 +3,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import type { Config } from "./config";
+import { t } from "./texts";
 import { FILTER_KEYS, type Filters, type PostsFromApi } from "./types";
 
 export type JsonRequest = string | { key: string; load: () => Promise<unknown> };
@@ -33,12 +34,18 @@ export function peekJson<T>(url: string): T | undefined {
   return entry?.settled ? (entry.value as T) : undefined;
 }
 
-function requestJson<T>(url: string): Promise<T> {
-  return fetch(url, { headers: { Accept: "application/json" }, credentials: "same-origin" }).then((response) => {
-    if (!response.ok) {
-      throw new Error(`The server answered with status ${response.status}.`);
-    }
-    return response.json() as Promise<T>;
+// The messages are shown to the reader; the browser's own ones are English.
+async function requestJson<T>(url: string): Promise<T> {
+  const response = await fetch(url, { headers: { Accept: "application/json" }, credentials: "same-origin" }).catch(
+    (cause: unknown) => {
+      throw new Error(t("The server could not be reached."), { cause });
+    },
+  );
+  if (!response.ok) {
+    throw new Error(t("The server answered with status %(status)s.", { status: response.status }));
+  }
+  return (response.json() as Promise<T>).catch((cause: unknown) => {
+    throw new Error(t("The server's answer could not be read."), { cause });
   });
 }
 

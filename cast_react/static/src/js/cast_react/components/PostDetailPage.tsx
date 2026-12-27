@@ -10,6 +10,7 @@ import { Player } from "../player/Player";
 import { getPlayerState, loadTrack } from "../player/store";
 import { parsePostHtml } from "../postHtml";
 import { detailHref, settleScroll } from "../router";
+import { t } from "../texts";
 import { parseStartTime } from "../time";
 import type { CommentSecurityData, Post, PostsFromApi } from "../types";
 import { Comments } from "./Comments";
@@ -97,7 +98,7 @@ export function PostDetailPage({
 
   const back = (
     <Link className="cr-back" href={listHref} prefetch={listPrefetch}>
-      <ChevronLeftIcon size={18} /> All posts
+      <ChevronLeftIcon size={18} /> {t("All posts")}
     </Link>
   );
 
@@ -106,9 +107,11 @@ export function PostDetailPage({
       <div className="cr-detail">
         {back}
         <div className="cr-notice" role="alert">
-          <p>This post could not be loaded. {resource.error.message}</p>
+          <p>
+            {t("This post could not be loaded.")} {resource.error.message}
+          </p>
           <button type="button" className="cr-button" onClick={resource.reload}>
-            Load the post again
+            {t("Load the post again")}
           </button>
         </div>
       </div>
@@ -119,7 +122,7 @@ export function PostDetailPage({
       <div className="cr-detail" aria-busy="true">
         {back}
         <p className="cr-notice" role="status">
-          <span className="cr-spinner" aria-hidden="true" /> Loading…
+          <span className="cr-spinner" aria-hidden="true" /> {t("Loading…")}
         </p>
       </div>
     );
@@ -129,8 +132,8 @@ export function PostDetailPage({
       <div className="cr-detail">
         {back}
         <div className="cr-notice">
-          <h1>Post not found</h1>
-          <p>There is no post at this address. It may have been moved or unpublished.</p>
+          <h1>{t("Post not found")}</h1>
+          <p>{t("There is no post at this address. It may have been moved or unpublished.")}</p>
         </div>
       </div>
     );
@@ -143,12 +146,12 @@ export function PostDetailPage({
         <h1>{post.title}</h1>
         <p className="cr-detail__meta">
           {parsed.meta.date && <time dateTime={parsed.meta.dateTime}>{parsed.meta.date}</time>}
-          {parsed.meta.author && <span>by {parsed.meta.author}</span>}
+          {parsed.meta.author && <span>{t("by %(author)s", { author: parsed.meta.author })}</span>}
         </p>
         {track && <Player track={track} heading={false} />}
       </header>
       {track && (
-        <aside className="cr-detail__panels" aria-label="Chapters and transcript">
+        <aside className="cr-detail__panels" aria-label={t("Chapters and transcript")}>
           <PlayerPanels track={track} transcriptPageUrl={parsed.meta.transcriptUrl} />
         </aside>
       )}

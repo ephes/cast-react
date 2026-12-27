@@ -2,6 +2,19 @@
 
 ## Unreleased
 
+- German pages are German throughout: the theme ships a German catalog for its
+  templates and for the React app, which receives its translations as JSON from
+  `{% cast_react_texts %}` in `base.html`. English pages keep
+  their texts, apart from the changes below. Sites with their own copy of
+  `base.html` need to add the tag; tests that assert English theme texts on
+  German pages need the German wording. `just messages` updates the catalog,
+  `just check-messages` checks it.
+- Error pages declare the active language in `<html lang>` instead of always
+  `en`, and comment dates follow the language of the page instead of the
+  browser's.
+- The text field of a reply is labelled "Your reply" instead of "Reply". When
+  the server cannot be reached or its answer cannot be read, the page says so
+  instead of showing the browser's technical message.
 - An episode no longer appears without its player and comments when neither a
   list nor the page itself had named its type (for example after a reload on
   another post, followed by Back). The app now asks the API for the type first

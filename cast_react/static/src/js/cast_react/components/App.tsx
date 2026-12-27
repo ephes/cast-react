@@ -3,6 +3,7 @@ import { facetCountsUrl, postListRequest } from "../api";
 import type { Config } from "../config";
 import { MiniPlayer } from "../player/MiniPlayer";
 import { type Route, listHref as buildListHref, parseRoute, useHref } from "../router";
+import { t } from "../texts";
 import type { Filters } from "../types";
 import { Footer, Header } from "./Header";
 import { PostDetailPage } from "./PostDetailPage";
@@ -41,7 +42,7 @@ export function App({ config }: { config: Config }) {
   return (
     <>
       <a className="cr-skip-link" href="#cr-main">
-        Skip to content
+        {t("Skip to content")}
       </a>
       <Header config={config} />
       <main id="cr-main" className="cr-main" tabIndex={-1}>
@@ -57,9 +58,10 @@ export function App({ config }: { config: Config }) {
         )}
         {route.name === "Elsewhere" && (
           <div className="cr-notice">
-            <h1>Page not found</h1>
+            <h1>{t("Page not found")}</h1>
             <p>
-              There is nothing at this address. <a href={config.blogUrl}>Go to {config.blogTitle}</a>
+              {t("There is nothing at this address.")}{" "}
+              <a href={config.blogUrl}>{t("Go to %(title)s", { title: config.blogTitle })}</a>
             </p>
           </div>
         )}

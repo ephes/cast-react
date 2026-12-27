@@ -1,5 +1,6 @@
 import type { JsonRequest } from "../api";
 import { Link } from "../navigation";
+import { t } from "../texts";
 import { ChevronLeftIcon, ChevronRightIcon } from "./icons";
 
 // Page numbers to show: always the first and last page and the ones around
@@ -32,14 +33,14 @@ export function Pagination({
     return null;
   }
   return (
-    <nav className="cr-pagination" aria-label="Pages">
+    <nav className="cr-pagination" aria-label={t("Pages")}>
       {current > 1 ? (
         <Link className="cr-pagination__step" href={hrefFor(current - 1)} prefetch={prefetchFor(current - 1)} rel="prev">
-          <ChevronLeftIcon size={18} /> <span>Previous</span>
+          <ChevronLeftIcon size={18} /> <span>{t("Previous")}</span>
         </Link>
       ) : (
         <span className="cr-pagination__step" aria-disabled="true">
-          <ChevronLeftIcon size={18} /> <span>Previous</span>
+          <ChevronLeftIcon size={18} /> <span>{t("Previous")}</span>
         </span>
       )}
       <ol className="cr-pagination__pages">
@@ -51,11 +52,11 @@ export function Pagination({
           ) : (
             <li key={page}>
               {page === current ? (
-                <span aria-current="page" aria-label={`Page ${page}, this page`}>
+                <span aria-current="page" aria-label={t("Page %(page)s, this page", { page })}>
                   {page}
                 </span>
               ) : (
-                <Link href={hrefFor(page)} prefetch={prefetchFor(page)} aria-label={`Page ${page}`}>
+                <Link href={hrefFor(page)} prefetch={prefetchFor(page)} aria-label={t("Page %(page)s", { page })}>
                   {page}
                 </Link>
               )}
@@ -65,11 +66,11 @@ export function Pagination({
       </ol>
       {current < total ? (
         <Link className="cr-pagination__step" href={hrefFor(current + 1)} prefetch={prefetchFor(current + 1)} rel="next">
-          <span>Next</span> <ChevronRightIcon size={18} />
+          <span>{t("Next")}</span> <ChevronRightIcon size={18} />
         </Link>
       ) : (
         <span className="cr-pagination__step" aria-disabled="true">
-          <span>Next</span> <ChevronRightIcon size={18} />
+          <span>{t("Next")}</span> <ChevronRightIcon size={18} />
         </span>
       )}
     </nav>

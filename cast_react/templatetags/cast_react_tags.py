@@ -10,7 +10,10 @@ from django.db.models import Count, Q
 from django.http import HttpRequest
 from django.urls import NoReverseMatch, reverse
 from django.utils.encoding import escape_uri_path
+from django.utils.html import json_script
 from django.utils.translation import gettext
+
+from cast_react.texts import translated_texts
 
 try:
     from cast.follow_links import get_follow_links
@@ -241,6 +244,13 @@ def cast_react_long_title(value) -> bool:
     characters; unescaping counts it as one, like the React header does.
     """
     return len(html.unescape(str(value))) > LONG_TITLE_LENGTH
+
+
+@register.simple_tag
+def cast_react_texts() -> str:
+    """The app's texts in the page's language as JSON, or "" on an English page."""
+    texts = translated_texts()
+    return json_script(texts, "cast-react-texts") if texts else ""
 
 
 @register.simple_tag

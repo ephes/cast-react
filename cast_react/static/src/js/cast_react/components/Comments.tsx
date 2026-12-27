@@ -3,6 +3,7 @@
 import { useId, useState } from "react";
 import type { FormEvent, ReactNode } from "react";
 import type { Config } from "../config";
+import { pageLocale, t } from "../texts";
 import type { Comment, CommentSecurityData } from "../types";
 
 interface CommentResponse {
@@ -38,7 +39,13 @@ function formatCommentDate(value: string): string {
   if (Number.isNaN(date.getTime())) {
     return value;
   }
-  return new Intl.DateTimeFormat(undefined, { dateStyle: "medium", timeStyle: "short" }).format(date);
+  const options: Intl.DateTimeFormatOptions = { dateStyle: "medium", timeStyle: "short" };
+  try {
+    return new Intl.DateTimeFormat(pageLocale(), options).format(date);
+  } catch (error) {
+    if (!(error instanceof RangeError)) throw error;
+    return new Intl.DateTimeFormat(undefined, options).format(date);
+  }
 }
 
 function CommentForm({
@@ -119,11 +126,14 @@ function CommentForm({
       setOutcome({
         kind: "failed",
         message: detail
-          ? `The comment was not saved: ${detail}`
-          : "The comment was not saved. Send it again; if that fails, copy your text and reload the page.",
+          ? t("The comment was not saved: %(reason)s", { reason: detail })
+          : t("The comment was not saved. Send it again; if that fails, copy your text and reload the page."),
       });
     } catch {
-      setOutcome({ kind: "failed", message: "The comment could not be sent. Check your connection and send it again." });
+      setOutcome({
+        kind: "failed",
+        message: t("The comment could not be sent. Check your connection and send it again."),
+      });
     }
   };
 
@@ -131,7 +141,7 @@ function CommentForm({
     <form className="cr-comment-form" onSubmit={(event) => void submit(event)}>
       <div className="cr-comment-form__row">
         <label className="cr-field" htmlFor={`${id}-name`}>
-          <span>Name</span>
+          <span>{t("Name")}</span>
           <input
             id={`${id}-name`}
             type="text"
@@ -142,7 +152,7 @@ function CommentForm({
           />
         </label>
         <label className="cr-field" htmlFor={`${id}-email`}>
-          <span>Email (not shown)</span>
+          <span>{t("Email (not shown)")}</span>
           <input
             id={`${id}-email`}
             type="email"
@@ -153,7 +163,7 @@ function CommentForm({
         </label>
       </div>
       <label className="cr-field" htmlFor={`${id}-text`}>
-        <span>{parent === null ? "Comment" : "Reply"}</span>
+        <span>{parent === null ? t("Comment") : t("Your reply")}</span>
         <textarea
           id={`${id}-text`}
           rows={4}
@@ -165,16 +175,16 @@ function CommentForm({
       </label>
       <div className="cr-comment-form__actions">
         <button type="submit" className="cr-button cr-button--primary" disabled={outcome.kind === "sending"}>
-          {outcome.kind === "sending" ? "Sending…" : parent === null ? "Post comment" : "Post reply"}
+          {outcome.kind === "sending" ? t("Sending…") : parent === null ? t("Post comment") : t("Post reply")}
         </button>
         {onCancel && (
           <button type="button" className="cr-button cr-button--quiet" onClick={onCancel}>
-            Cancel
+            {t("Cancel")}
           </button>
         )}
       </div>
       <p className="cr-comment-form__message" role="status">
-        {outcome.kind === "held" && "Thank you. Your comment appears once it has been approved."}
+        {outcome.kind === "held" && t("Thank you. Your comment appears once it has been approved.")}
         {outcome.kind === "failed" && outcome.message}
       </p>
     </form>
@@ -198,13 +208,13 @@ function CommentItem({
   return (
     <li className="cr-comment">
       <p className="cr-comment__meta">
-        <span className="cr-comment__author">{comment.user || "Anonymous"}</span>
+        <span className="cr-comment__author">{comment.user || t("Anonymous")}</span>
         <time dateTime={comment.date}>{formatCommentDate(comment.date)}</time>
       </p>
       <p className="cr-comment__text">{comment.comment}</p>
       {onReply && replyTo !== comment.id && (
         <button type="button" className="cr-button cr-button--quiet" onClick={() => onReply(comment.id)}>
-          Reply
+          {t("Reply")}
         </button>
       )}
       {replyTo === comment.id && form(comment.id)}
@@ -252,7 +262,9 @@ export function Comments({
 
   return (
     <section className="cr-comments" aria-labelledby="cr-comments-heading">
-      <h2 id="cr-comments-heading">{comments.length === 1 ? "1 comment" : `${comments.length} comments`}</h2>
+      <h2 id="cr-comments-heading">
+        {comments.length === 1 ? t("1 comment") : t("%(count)s comments", { count: comments.length })}
+      </h2>
       {comments.length > 0 && (
         <ol className="cr-comments__list">
           {roots.map((comment) => (
@@ -286,7 +298,7 @@ export function Comments({
       )}
       {canWrite && security && (
         <>
-          <h3>Write a comment</h3>
+          <h3>{t("Write a comment")}</h3>
           <CommentForm
             config={config}
             security={security}

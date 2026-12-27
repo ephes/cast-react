@@ -1,14 +1,21 @@
+{% load i18n %}
+{% translate "Light" context "cast-react" as light %}
+{% translate "Dark" context "cast-react" as dark %}
+{% translate "System" context "cast-react" as system %}
+{% blocktranslate with scheme=light context "cast-react" asvar light_label %}Appearance: {{ scheme }}{% endblocktranslate %}
+{% blocktranslate with scheme=dark context "cast-react" asvar dark_label %}Appearance: {{ scheme }}{% endblocktranslate %}
+{% blocktranslate with scheme=system context "cast-react" asvar system_label %}Appearance: {{ scheme }}{% endblocktranslate %}
 <div class="cr-appearance" data-appearance>
   <button type="button" class="cr-icon-button" data-appearance-trigger
-          aria-label="Appearance: System" title="Appearance: System"
+          aria-label="{{ system_label }}" title="{{ system_label }}"
           aria-haspopup="menu" aria-expanded="false" aria-controls="cr-appearance-menu" hidden>
     <span data-scheme-icon="light" hidden>{% include "./_appearance_icon.html" with icon="light" only %}</span>
     <span data-scheme-icon="dark" hidden>{% include "./_appearance_icon.html" with icon="dark" only %}</span>
     <span data-scheme-icon="system">{% include "./_appearance_icon.html" with icon="system" only %}</span>
   </button>
-  <div class="cr-appearance__menu" id="cr-appearance-menu" role="menu" aria-label="Appearance" hidden>
-    {% include "./_appearance_option.html" with scheme="light" label="Light" appearance_label="Appearance: Light" only %}
-    {% include "./_appearance_option.html" with scheme="dark" label="Dark" appearance_label="Appearance: Dark" only %}
-    {% include "./_appearance_option.html" with scheme="system" label="System" appearance_label="Appearance: System" only %}
+  <div class="cr-appearance__menu" id="cr-appearance-menu" role="menu" aria-label="{% translate 'Appearance' context 'cast-react' %}" hidden>
+    {% include "./_appearance_option.html" with scheme="light" label=light appearance_label=light_label only %}
+    {% include "./_appearance_option.html" with scheme="dark" label=dark appearance_label=dark_label only %}
+    {% include "./_appearance_option.html" with scheme="system" label=system appearance_label=system_label only %}
   </div>
 </div>

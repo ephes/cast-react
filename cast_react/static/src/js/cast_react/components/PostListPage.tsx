@@ -8,6 +8,7 @@ import { ArticleIcon, PauseIcon, PlayIcon } from "./icons";
 import { toggle, usePlayerSelector } from "../player/store";
 import { parsePostHtml } from "../postHtml";
 import { detailHref, isPlainClick, listHref, settleScroll } from "../router";
+import { t } from "../texts";
 import { formatDuration } from "../time";
 import type { FacetCountsFromApi, Filters, PlayerPayload, Post, PostsFromApi } from "../types";
 import { FILTER_KEYS } from "../types";
@@ -35,7 +36,13 @@ function PlayEpisodeButton({ track }: { track: PlayerPayload }) {
       className="cr-play-episode"
       data-loading={status === "loading" || undefined}
       onClick={() => toggle(track)}
-      aria-label={`${playing ? "Pause" : status === "paused" ? "Continue" : "Play"} ${track.title}`}
+      aria-label={
+        playing
+          ? t("Pause %(title)s", { title: track.title })
+          : status === "paused"
+            ? t("Continue %(title)s", { title: track.title })
+            : t("Play %(title)s", { title: track.title })
+      }
     >
       {playing ? <PauseIcon size={24} /> : <PlayIcon size={24} />}
     </button>
@@ -48,7 +55,12 @@ function EpisodeState({ track }: { track: PlayerPayload }) {
   if (status === "idle") {
     return null;
   }
-  const text = { loading: "Loading", playing: "Playing", paused: "Paused", error: "Could not be loaded" }[status];
+  const text = {
+    loading: t("Loading"),
+    playing: t("Playing"),
+    paused: t("Paused"),
+    error: t("Could not be loaded"),
+  }[status];
   return <span className="cr-post-row__state">{text}</span>;
 }
 
@@ -87,8 +99,8 @@ function PostRow({ post, config }: { post: Post; config: Config }) {
           </p>
           {parsed.html && <PostContent html={parsed.html} className="cr-prose cr-prose--teaser" />}
           <p className="cr-post-row__more">
-            <Link href={href} prefetch={prefetch} aria-label={`Read more about ${post.title}`}>
-              Read more
+            <Link href={href} prefetch={prefetch} aria-label={t("Read more about %(title)s", { title: post.title })}>
+              {t("Read more")}
             </Link>
           </p>
         </div>
@@ -124,8 +136,8 @@ function useScrollsInside<T extends HTMLElement>() {
 
 function describeFilters(filters: Filters): string {
   return FILTER_KEYS.some((key) => filters[key])
-    ? "No post matches this search and these filters."
-    : "Nothing has been published here yet.";
+    ? t("No post matches this search and these filters.")
+    : t("Nothing has been published here yet.");
 }
 
 export function PostListPage({ config, filters, page }: { config: Config; filters: Filters; page: number }) {
@@ -170,7 +182,7 @@ export function PostListPage({ config, filters, page }: { config: Config; filter
       <div
         className="cr-list__intro cr-show"
         ref={show}
-        {...(showScrolls && { tabIndex: 0, role: "region", "aria-label": `About ${config.blogTitle}` })}
+        {...(showScrolls && { tabIndex: 0, role: "region", "aria-label": t("About %(title)s", { title: config.blogTitle }) })}
       >
         {config.subscribe?.coverUrl && (
           <img className="cr-show__cover" src={config.subscribe.coverUrl} alt="" width={320} height={320} decoding="async" />
@@ -186,10 +198,12 @@ export function PostListPage({ config, filters, page }: { config: Config; filter
         <FollowLinks config={config} />
       </div>
       <FilterPanel ref={clearFilters} filters={filters} facetCounts={facets.data?.facet_counts ?? null} onChange={changeFilters} />
-      <section className="cr-list__posts" aria-label="Posts" aria-busy={posts.loading}>
+      <section className="cr-list__posts" aria-label={t("Posts")} aria-busy={posts.loading}>
         {hasFilters && posts.data && (
           <p className="cr-list__summary" role="status">
-            {posts.data.meta.total_count === 1 ? "1 post found." : `${posts.data.meta.total_count} posts found.`}{" "}
+            {posts.data.meta.total_count === 1
+              ? t("1 post found.")
+              : t("%(count)s posts found.", { count: posts.data.meta.total_count })}{" "}
             <Link
               href={config.blogUrl}
               prefetch={prefetchFor({}, 1)}
@@ -198,15 +212,17 @@ export function PostListPage({ config, filters, page }: { config: Config; filter
                 if (isPlainClick(event)) clearFilters.current?.();
               }}
             >
-              Clear search and filters
+              {t("Clear search and filters")}
             </Link>
           </p>
         )}
         {posts.error && (
           <div className="cr-notice" role="alert">
-            <p>The posts could not be loaded. {posts.error.message}</p>
+            <p>
+              {t("The posts could not be loaded.")} {posts.error.message}
+            </p>
             <button type="button" className="cr-button" onClick={posts.reload}>
-              Load posts again
+              {t("Load posts again")}
             </button>
           </div>
         )}

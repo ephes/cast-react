@@ -10,7 +10,7 @@
     {# A long site name gets a row of its own on narrow phones; see shared.css. #}
     <a class="cr-header__title{% if title_text|cast_react_long_title %} cr-header__title--long{% endif %}" href="{{ title_url }}">{{ title_text }}</a>
     <div class="cr-header__controls">
-      <nav class="cr-header__nav" aria-label="{% translate 'Site' %}">
+      <nav class="cr-header__nav" aria-label="{% translate 'Site' context 'cast-react' %}">
         {% for url, text in root_nav_links %}
           {% if url != title_url %}<a href="{{ url }}">{{ text }}</a>{% endif %}
         {% endfor %}

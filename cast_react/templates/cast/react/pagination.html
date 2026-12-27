@@ -1,10 +1,11 @@
 {# Part of django-cast's theme contract. The React app renders its own paging controls; #}
 {# this server-rendered version works with plain links. #}
+{% load i18n %}
 {% if is_paginated %}
-  <nav aria-label="Pages">
+  <nav aria-label="{% translate 'Pages' %}">
     <ul class="pagination">
       {% if page_obj.has_previous %}
-        <li><a rel="prev" href="?page={{ page_obj.previous_page_number }}{{ parameters }}">Newer</a></li>
+        <li><a rel="prev" href="?page={{ page_obj.previous_page_number }}{{ parameters }}">{% translate "Newer" %}</a></li>
       {% endif %}
       {% for num in page_range %}
         {% if num == page_obj.paginator.ELLIPSIS %}
@@ -16,7 +17,7 @@
         {% endif %}
       {% endfor %}
       {% if page_obj.has_next %}
-        <li><a rel="next" href="?page={{ page_obj.next_page_number }}{{ parameters }}">Older</a></li>
+        <li><a rel="next" href="?page={{ page_obj.next_page_number }}{{ parameters }}">{% translate "Older" %}</a></li>
       {% endif %}
     </ul>
   </nav>

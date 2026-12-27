@@ -3,6 +3,7 @@
 
 import { useCallback, useEffect, useId, useImperativeHandle, useLayoutEffect, useRef, useState } from "react";
 import type { FormEvent, Ref, RefCallback } from "react";
+import { pageLocale, t } from "../texts";
 import { FILTER_KEYS, type Facet, type FacetCounts, type FilterKey, type Filters } from "../types";
 import { FilterIcon, SearchIcon } from "./icons";
 
@@ -10,9 +11,23 @@ const SEARCH_DELAY_MS = 400;
 const FACET_LIMIT = 10;
 const MONTH_SLUG = /^\d{4}-(?:0[1-9]|1[0-2])$/;
 
-function pageLocale(): string {
-  return document.documentElement.lang.split("@", 1)[0].trim().replaceAll("_", "-") || navigator.language;
-}
+// Whole sentences per kind: other languages cannot insert the noun into one sentence.
+const FACET_TEXTS = {
+  categories: {
+    title: () => t("Categories"),
+    showAll: (count: number) => t("All %(count)s categories", { count }),
+    filter: () => t("Filter categories"),
+    all: () => t("All categories"),
+    noMatch: () => t("No category matches"),
+  },
+  tags: {
+    title: () => t("Tags"),
+    showAll: (count: number) => t("All %(count)s tags", { count }),
+    filter: () => t("Filter tags"),
+    all: () => t("All tags"),
+    noMatch: () => t("No tag matches"),
+  },
+};
 
 function facetCollator(): Intl.Collator {
   const options = { sensitivity: "base" } as const;
@@ -36,20 +51,19 @@ function includeSelected(items: Facet[], selected: string): Facet[] {
 }
 
 function FacetGroup({
-  title,
-  noun,
+  kind,
   facets,
   selected,
   onSelect,
   onFocusLost,
 }: {
-  title: string;
-  noun: string;
+  kind: keyof typeof FACET_TEXTS;
   facets: Facet[] | undefined;
   selected: string;
   onSelect: (slug: string) => void;
   onFocusLost: () => void;
 }) {
+  const texts = FACET_TEXTS[kind];
   const headingId = useId();
   const listId = useId();
   const [expanded, setExpanded] = useState(false);
@@ -114,7 +128,7 @@ function FacetGroup({
         onClick={() => onSelect(facet.slug)}
       >
         <span>{facet.name}</span>
-        <span className="cr-facet__count" aria-label={`${facet.count} posts`}>
+        <span className="cr-facet__count" aria-label={t("%(count)s posts", { count: facet.count })}>
           {facet.count}
         </span>
       </button>
@@ -123,7 +137,7 @@ function FacetGroup({
 
   return (
     <div className="cr-facets">
-      <h3 id={headingId}>{title}</h3>
+      <h3 id={headingId}>{texts.title()}</h3>
       <ul className="cr-facets__top" ref={topStrip} aria-labelledby={headingId}>
         {strip.map((facet) => renderFacet(facet, false))}
       </ul>
@@ -143,13 +157,13 @@ function FacetGroup({
               setExpanded(!expanded);
             }}
           >
-            {expanded ? "Hide list" : `All ${ranked.length} ${noun}`}
+            {expanded ? t("Hide list") : texts.showAll(ranked.length)}
           </button>
           <div id={listId} className="cr-facet-index" ref={rememberFocus} hidden={!expanded}>
             {expanded && (
               <>
                 <label className="cr-field">
-                  <span>Filter {noun}</span>
+                  <span>{texts.filter()}</span>
                   <input
                     type="search"
                     value={query}
@@ -163,12 +177,12 @@ function FacetGroup({
                   />
                 </label>
                 {matches.length ? (
-                  <ul className="cr-facet-index__items" aria-label={`All ${noun}`}>
+                  <ul className="cr-facet-index__items" aria-label={texts.all()}>
                     {matches.map((facet) => renderFacet(facet, true))}
                   </ul>
                 ) : (
                   <p className="cr-facet-index__empty" role="status">
-                    No {noun === "tags" ? "tag" : "category"} matches
+                    {texts.noMatch()}
                   </p>
                 )}
               </>
@@ -221,9 +235,9 @@ function MonthSelect({
 
   return (
     <label className="cr-field" htmlFor={id}>
-      <span>Month</span>
+      <span>{t("Month")}</span>
       <select id={id} value={selected} onChange={(event) => onSelect(event.target.value)}>
-        <option value="">Any month</option>
+        <option value="">{t("Any month")}</option>
         {selected && !MONTH_SLUG.test(selected) && <option value={selected}>{selected}</option>}
         {Array.from(byYear, ([year, group]) => (
           <optgroup key={year} label={year}>
@@ -331,17 +345,17 @@ export function FilterPanel({
   const activeCount = FILTER_KEYS.filter((key) => key !== "search" && filters[key]).length;
 
   return (
-    <aside className="cr-filters" aria-label="Search and filters">
+    <aside className="cr-filters" aria-label={t("Search and filters")}>
       <form role="search" className="cr-filters__search" onSubmit={submitSearch}>
         <label className="cr-search" htmlFor={`${id}-search`}>
           <SearchIcon size={18} />
-          <span className="cr-visually-hidden">Search posts</span>
+          <span className="cr-visually-hidden">{t("Search posts")}</span>
           <input
             ref={searchInput}
             id={`${id}-search`}
             type="search"
             value={search}
-            placeholder="Search posts"
+            placeholder={t("Search posts")}
             onChange={(event) => typeSearch(event.target.value)}
           />
         </label>
@@ -354,20 +368,18 @@ export function FilterPanel({
         onClick={() => setOpen(!open)}
       >
         <FilterIcon size={18} />
-        {activeCount > 0 ? `Filters (${activeCount})` : "Filters"}
+        {activeCount > 0 ? t("Filters (%(count)s)", { count: activeCount }) : t("Filters")}
       </button>
       <div id={`${id}-more`} className="cr-filters__more" data-open={open || undefined}>
         <FacetGroup
-          title="Categories"
-          noun="categories"
+          kind="categories"
           facets={facetCounts?.category_facets}
           selected={filters.category_facets ?? ""}
           onSelect={(slug) => toggle("category_facets", slug)}
           onFocusLost={focusSearch}
         />
         <FacetGroup
-          title="Tags"
-          noun="tags"
+          kind="tags"
           facets={facetCounts?.tag_facets}
           selected={filters.tag_facets ?? ""}
           onSelect={(slug) => toggle("tag_facets", slug)}
@@ -379,11 +391,11 @@ export function FilterPanel({
           onSelect={(slug) => set("date_facets", slug)}
         />
         <details className="cr-filters__range" ref={dateRange}>
-          <summary>Custom date range</summary>
+          <summary>{t("Custom date range")}</summary>
           <fieldset className="cr-filters__dates">
-            <legend>Published</legend>
+            <legend>{t("Published")}</legend>
             <label className="cr-field" htmlFor={`${id}-after`}>
-              <span>From</span>
+              <span>{t("From")}</span>
               <input
                 id={`${id}-after`}
                 type="date"
@@ -393,7 +405,7 @@ export function FilterPanel({
               />
             </label>
             <label className="cr-field" htmlFor={`${id}-before`}>
-              <span>Until</span>
+              <span>{t("Until")}</span>
               <input
                 id={`${id}-before`}
                 type="date"
@@ -405,10 +417,10 @@ export function FilterPanel({
           </fieldset>
         </details>
         <label className="cr-field" htmlFor={`${id}-order`}>
-          <span>Order</span>
+          <span>{t("Order")}</span>
           <select id={`${id}-order`} value={filters.o ?? ""} onChange={(event) => set("o", event.target.value)}>
-            <option value="">Newest first</option>
-            <option value="visible_date">Oldest first</option>
+            <option value="">{t("Newest first")}</option>
+            <option value="visible_date">{t("Oldest first")}</option>
           </select>
         </label>
       </div>

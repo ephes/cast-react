@@ -180,6 +180,19 @@ Two things to check on your site:
   serves the static files. A policy with `default-src 'self'` and no
   `font-src` already covers that case.
 
+## Languages
+
+Pages follow Django's active language. The theme ships a German catalog
+(`cast_react/locale/de/`), so a site with `LANGUAGE_CODE = "de"` shows the whole theme in German.
+The texts are English and German; for other languages Django falls back to the
+site's `LANGUAGE_CODE`, else to English. To change a text, override it in a
+catalog under `LOCALE_PATHS`; the texts of the React app have the message
+context `cast-react`.
+
+The React app carries its English texts itself. On pages in another language
+`base.html` hands the translations over as JSON (`{% cast_react_texts %}`, element
+`#cast-react-texts`). A site with its own copy of `base.html` needs that tag too.
+
 ## Subscription and follow links
 
 Use django-cast's `CAST_FOLLOW_LINKS` to set `apple_podcasts`, `spotify`, and
@@ -279,7 +292,7 @@ type, since the API returns an episode's player and comments only for
 - Django messages (for example "Password changed") appear only on
   Django-rendered pages. A blog page rendered by the React app leaves them
   waiting for the next Django-rendered page.
-- The interface texts are English only.
+- The interface texts exist in English and German.
 
 ## Development
 
@@ -338,8 +351,22 @@ CAST_REACT_VITE_DEV_MODE=1 just example-run
 just check          # everything below
 just lint           # ruff
 just js-typecheck   # tsc
+just check-messages # German catalog is up to date (GNU gettext)
 just js-test        # vitest
 just test           # pytest
+```
+
+### Translations
+
+Mark new texts with `{% translate %}` in templates and `t("…")` (`texts.ts`)
+in the app, always with a literal text, and list the app's texts in
+`cast_react/texts.py`. Then update and compile the German catalog; it needs
+[GNU gettext](https://www.gnu.org/software/gettext/). Commit `django.po` and
+`django.mo` together.
+
+```shell
+just messages        # update django.po, then fill in the empty translations and run it again
+just check-messages  # fail if the committed catalog is stale
 ```
 
 ### Build

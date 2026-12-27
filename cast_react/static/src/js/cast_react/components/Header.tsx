@@ -6,6 +6,7 @@ import { initAppearanceMenu } from "../appearanceMenu";
 import { COLOR_SCHEMES } from "../colorScheme";
 import type { Config } from "../config";
 import { Link } from "../navigation";
+import { t } from "../texts";
 import type { Theme } from "../types";
 import { CheckIcon, FeedIcon, MonitorIcon, MoonIcon, SunIcon } from "./icons";
 
@@ -15,10 +16,14 @@ const THEME_SLUG = "react";
 const MAX_NAVIGATION_LINKS = 5;
 
 const APPEARANCE_OPTIONS = {
-  light: { label: "Light", Icon: SunIcon },
-  dark: { label: "Dark", Icon: MoonIcon },
-  system: { label: "System", Icon: MonitorIcon },
+  light: { label: () => t("Light"), Icon: SunIcon },
+  dark: { label: () => t("Dark"), Icon: MoonIcon },
+  system: { label: () => t("System"), Icon: MonitorIcon },
 };
+
+function appearanceLabel(scheme: keyof typeof APPEARANCE_OPTIONS): string {
+  return t("Appearance: %(scheme)s", { scheme: APPEARANCE_OPTIONS[scheme].label() });
+}
 
 function ColorSchemeButton() {
   const root = useRef<HTMLDivElement>(null);
@@ -31,8 +36,8 @@ function ColorSchemeButton() {
         type="button"
         className="cr-icon-button"
         data-appearance-trigger=""
-        aria-label="Appearance: System"
-        title="Appearance: System"
+        aria-label={appearanceLabel("system")}
+        title={appearanceLabel("system")}
         aria-haspopup="menu"
         aria-expanded="false"
         aria-controls={menuId}
@@ -47,7 +52,7 @@ function ColorSchemeButton() {
           );
         })}
       </button>
-      <div className="cr-appearance__menu" id={menuId} role="menu" aria-label="Appearance" hidden>
+      <div className="cr-appearance__menu" id={menuId} role="menu" aria-label={t("Appearance")} hidden>
         {COLOR_SCHEMES.map((scheme) => {
           const { label, Icon } = APPEARANCE_OPTIONS[scheme];
           return (
@@ -56,13 +61,13 @@ function ColorSchemeButton() {
               type="button"
               className="cr-appearance__option"
               data-scheme-choice={scheme}
-              data-appearance-label={`Appearance: ${label}`}
+              data-appearance-label={appearanceLabel(scheme)}
               role="menuitemradio"
               aria-checked={scheme === "system"}
               tabIndex={-1}
             >
               <Icon />
-              <span>{label}</span>
+              <span>{label()}</span>
               <span className="cr-appearance__check"><CheckIcon size={16} /></span>
             </button>
           );
@@ -83,7 +88,7 @@ export function headerTitleClass(title: string): string {
 
 export function Header({ config }: { config: Config }) {
   const feedUrl = config.feedUrl || config.subscribe?.feedPageUrl || config.subscribe?.blogRssUrl;
-  const feedLabel = config.subscribe?.isPodcast ? "Subscribe" : "Feeds";
+  const feedLabel = config.subscribe?.isPodcast ? t("Subscribe") : t("Feeds");
   return (
     <header className="cr-header">
       <div className="cr-header__inner">
@@ -91,7 +96,7 @@ export function Header({ config }: { config: Config }) {
           {config.blogTitle}
         </Link>
         <div className="cr-header__controls">
-          <nav className="cr-header__nav" aria-label="Site">
+          <nav className="cr-header__nav" aria-label={t("Site")}>
             {config.navigation
               .filter((link) => link.href !== config.blogUrl)
               .slice(0, MAX_NAVIGATION_LINKS)
@@ -175,15 +180,15 @@ function ThemeSelect({ config }: { config: Config }) {
         window.location.assign(url.href);
       }
     } catch {
-      setError("The theme could not be changed. Reload the page and choose again.");
+      setError(t("The theme could not be changed. Reload the page and choose again."));
     }
   };
 
   return (
     <div className="cr-theme-select">
-      <label htmlFor="cr-theme-select">Site theme</label>
+      <label htmlFor="cr-theme-select">{t("Site theme")}</label>
       <select id="cr-theme-select" value={selected} onChange={(event) => void change(event.target.value)}>
-        {selected === "" && <option value="">Choose…</option>}
+        {selected === "" && <option value="">{t("Choose…")}</option>}
         {themes.map((theme) => (
           <option key={theme.slug} value={theme.slug}>
             {theme.name}
@@ -204,8 +209,8 @@ export function Footer({ config }: { config: Config }) {
         <div className="cr-footer__site">
           <p>{config.blogTitle}</p>
           {subscribe && (feedUrl || subscribe.followLinks.length > 0) && (
-            <nav className="cr-footer__links" aria-label="Follow">
-              {feedUrl && <a href={feedUrl}>{subscribe.isPodcast ? "Subscribe" : "Feeds"}</a>}
+            <nav className="cr-footer__links" aria-label={t("Follow")}>
+              {feedUrl && <a href={feedUrl}>{subscribe.isPodcast ? t("Subscribe") : t("Feeds")}</a>}
               {subscribe.followLinks.map((link) => (
                 <a key={link.label} href={link.url} rel={link.rel || undefined}>{link.label}</a>
               ))}

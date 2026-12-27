@@ -1,4 +1,5 @@
 import type { Config } from "../config";
+import { t } from "../texts";
 import { FeedIcon, HeadphonesIcon, MailIcon, MusicIcon, PodcastIcon, VideoIcon } from "./icons";
 
 const appIcons = { podcast: PodcastIcon, headphones: HeadphonesIcon, music: MusicIcon, video: VideoIcon };
@@ -15,7 +16,11 @@ export function SubscribeLinks({ config, episode = false }: { config: Config; ep
   return (
     <div className={episode ? "cr-subscribe cr-subscribe--episode" : "cr-subscribe"}>
       <p className="cr-subscribe__label">
-        {episode ? `Subscribe to ${config.blogTitle || "the podcast"}` : "Listen in your podcast app"}
+        {!episode
+          ? t("Listen in your podcast app")
+          : config.blogTitle
+            ? t("Subscribe to %(title)s", { title: config.blogTitle })
+            : t("Subscribe to the podcast")}
       </p>
       <div className="cr-subscribe__links">
         {apps.map((link) => {
@@ -29,13 +34,13 @@ export function SubscribeLinks({ config, episode = false }: { config: Config; ep
         {more && (
           <a className="cr-button cr-subscribe-app cr-subscribe__more" href={more}>
             <FeedIcon size={16} />
-            {optionsUrl ? "More options" : "RSS"}
+            {optionsUrl ? t("More options") : "RSS"}
           </a>
         )}
         {newsletterUrl && (
           <a className="cr-button cr-subscribe-app cr-subscribe__newsletter" href={newsletterUrl}>
             <MailIcon size={16} />
-            By email
+            {t("By email")}
           </a>
         )}
       </div>
