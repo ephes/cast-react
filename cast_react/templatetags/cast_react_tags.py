@@ -28,17 +28,14 @@ from cast_react.posts import (
     disc_seed,
     disc_tracks,
     facet_counts,
-    first_text_picture,
     link_blog,
     link_episodes,
     list_covers,
     post_tracks,
     publication_months,
-    videos_with_poster,
 )
 from cast_react.prose import repair_prose
 from cast_react.texts import translated_texts
-from cast_react.views import picture_address, poster_address
 
 try:
     from cast.follow_links import get_follow_links
@@ -46,6 +43,18 @@ except ModuleNotFoundError as exc:
     if exc.name != "cast.follow_links":
         raise
     get_follow_links = None
+
+try:
+    from cast.page_pictures import phone_picture, picture_address, place_pictures, small_posters
+except ModuleNotFoundError as exc:
+    # The first pictures of a post from the site itself arrived in django-cast 0.2.71.
+    if exc.name != "cast.page_pictures":
+        raise
+    small_posters = None
+
+    def picture_address(rendition):
+        return rendition.url
+
 
 try:
     from cast.blog_index import public_posts
@@ -319,18 +328,19 @@ def cast_react_cover(page):
 @register.simple_tag
 def cast_react_media(page, first_is_visible):
     """What the page of a post knows about the pictures in its text, for the filter below."""
-    phone_picture = first_text_picture(page) if first_is_visible else None
-    return {
-        "first_is_visible": first_is_visible,
-        "phone_picture": picture_address(phone_picture) if phone_picture else "",
-        "posters": {video.poster.url: poster_address(video) for video in videos_with_poster(page)},
-    }
+    small = None
+    if small_posters is not None:
+        small = {"phone_picture": phone_picture(page) if first_is_visible else "", "posters": small_posters(page)}
+    return {"first_is_visible": first_is_visible, "small": small}
 
 
 @register.filter
 def cast_react_pictures(text, media=None) -> SafeString:
     """The finished text of a post with its pictures in loading order."""
-    return mark_safe(order_pictures(str(text), **(media or {"first_is_visible": False})))
+    text = str(text)
+    if media and media["small"]:
+        text = place_pictures(text, **media["small"])
+    return mark_safe(order_pictures(text, first_is_visible=bool(media and media["first_is_visible"])))
 
 
 @register.filter

@@ -9,7 +9,7 @@ from collections.abc import Callable, Iterable, Iterator
 from operator import attrgetter
 from typing import Any
 
-from cast.models import Audio, Blog, Episode, Post, Video
+from cast.models import Audio, Blog, Episode, Post
 from cast.player import build_player_payload
 from django.db.models import Count
 from django.db.models.functions import TruncMonth
@@ -64,12 +64,6 @@ PAGE_COVER_SPECS = (
     "fill-480x480|format-webp|webpquality-65",
     "fill-640x640|format-webp|webpquality-65",
 )
-# The first picture in a text without a cover, for phones: as wide as the screen at two pixels per point.
-TEXT_SPEC = "width-760|format-webp|webpquality-65"
-# The sizes that the theme's own address serves.
-OWN_SPECS = (*PAGE_COVER_SPECS, TEXT_SPEC)
-# Blocks that put no picture before the first picture block.
-_BLOCKS_WITHOUT_PICTURE = {"audio", "code", "heading", "paragraph"}
 
 
 def list_covers(posts: Iterable[Any]) -> dict[int, dict[str, str]]:
@@ -100,38 +94,6 @@ def cover_pictures(
         srcset = ", ".join(f"{address(square)} {square.width}w" for square in squares)
         pictures[image.pk] = {"src": address(squares[0]), "srcset": srcset}
     return pictures
-
-
-def _resolve(values: Iterable[Any], model: Any) -> list[Any]:
-    """The objects of chooser blocks, which hold ids on a page and objects in a preview."""
-    values = [value for value in values if value is not None]
-    ids = [value for value in values if isinstance(value, int)]
-    found = model.objects.in_bulk(ids) if ids else {}
-    objects = (found.get(value) if isinstance(value, int) else value for value in values)
-    return [item for item in objects if item is not None]
-
-
-def first_text_picture(page: Any) -> Any | None:
-    """The phone size of the picture a text begins with, or None."""
-    for block in page.body:
-        for child in block.value:
-            if child.block_type in _BLOCKS_WITHOUT_PICTURE:
-                continue
-            image = _resolve([child.value], get_image_model()) if child.block_type == "image" else []
-            # A GIF may move and an SVG scales, which the copy would not.
-            if not image or image[0].file.name.lower().endswith((".gif", ".svg")):
-                return None
-            try:
-                return image[0].get_rendition(TEXT_SPEC)
-            except SourceImageIOError:
-                return None
-    return None
-
-
-def videos_with_poster(page: Any) -> list[Any]:
-    """The videos in the text of a post that show a poster before they play."""
-    values = [child.value for block in page.body for child in block.value if child.block_type == "video"]
-    return [video for video in _resolve(values, Video) if video.poster]
 
 
 def publication_months(blog: Any) -> list[tuple[int, int, int]]:

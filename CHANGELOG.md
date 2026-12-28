@@ -21,8 +21,8 @@
   disc for the connection. That picture has a smaller version for phones.
 - The cover of a post, the picture its text begins with and the posters of its
   videos can come from the site itself instead of a CDN, which saves a phone
-  about half a second: include `cast_react.urls` (see the README). They are also
-  compressed more, and a poster is never larger than 960 by 1280 pixels.
+  about half a second. This needs django-cast 0.2.71 and its `cast.picture_urls`
+  (see the README). They are also compressed more, and posters are small.
 - Screen readers find their way in every post: heading levels in the text
   follow each other, links around a picture and embedded frames have a name,
   and empty headings and links are gone. What a post shows stays the same.

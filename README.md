@@ -100,19 +100,21 @@ Set the theme to `react` in the Wagtail admin, for the complete site
 A post shows its cover picture in the disc, or begins with a picture or a
 video. When your media files are on another host, such as a CDN, the browser
 needs a connection of its own for them, which takes about half a second on a
-phone. Include the theme's URLs, and these pictures come from your site
-instead, from Django's cache. The posters of videos also get a sensible size:
+phone. From django-cast 0.2.71 on, these pictures can come from your site
+instead. Include django-cast's addresses for them:
 
 ```python
 urlpatterns = [
     ...
-    path("cast-react/", include("cast_react.urls")),
+    path("page-pictures/", include("cast.picture_urls")),
     ...
     path("", include(wagtail_urls)),
 ]
 ```
 
-All other pictures keep the address of your storage.
+The theme then uses them without further settings. django-cast's
+documentation describes them under "First Pictures from the Site Itself". All
+other pictures keep the address of your storage.
 
 ### End
 

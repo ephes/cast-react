@@ -16,7 +16,6 @@ from cast.models.theme import get_required_template_names, get_template_base_dir
 from django.apps import apps
 from django.contrib import messages
 from django.core.cache import cache
-from django.core.files.storage import FileSystemStorage
 from django.core.files.uploadedfile import SimpleUploadedFile
 from django.db import connection
 from django.http import HttpResponse, HttpResponseRedirect
@@ -32,13 +31,18 @@ from wagtail import urls as wagtail_urls
 from wagtail.models import PageViewRestriction, Site
 
 import cast_react
-from cast_react import discs, posts
+from cast_react import discs
 from cast_react.pictures import order_pictures
 from cast_react.prose import repair_prose
 from cast_react.templatetags import cast_react_tags
 from cast_react.templatetags.cast_react_tags import cast_react_subscribe
 
 THEME = "react"
+
+
+needs_page_pictures = pytest.mark.skipif(
+    cast_react_tags.small_posters is None, reason="django-cast serves the first pictures of a post from 0.2.71 on"
+)
 
 
 @pytest.fixture(autouse=True)
@@ -953,46 +957,19 @@ def test_cover_picture_sits_in_the_disc_of_a_written_post(client, podcast):
     assert cast_react_tags.cast_react_cover(post) is None
 
 
-def test_large_cover_picture_can_come_from_the_site(client, podcast, monkeypatch):
+@needs_page_pictures
+def test_large_cover_picture_can_come_from_the_site(client, podcast):
     blog, _episode, _audio = podcast
     post = devdata.create_post(blog=blog, num=2, body=json.dumps([]))
     post.cover_image = devdata.create_image()
     post.save()
-    html = client.get(post.url).content.decode()
-    addresses = re.findall(r"(/cast-react/picture/[^ \"]+) \d+w", html)
+    addresses = re.findall(r"(/page-pictures/[^ \"]+) \d+w", client.get(post.url).content.decode())
     assert len(addresses) == 3
+    for address in addresses:
+        response = client.get(address)
+        assert (response.status_code, response["Content-Type"]) == (200, "image/webp")
     # The small pictures of a list keep the address of the storage.
-    assert "/cast-react/picture/" not in client.get(blog.url).content.decode()
-
-    response = client.get(addresses[1])
-    assert response.status_code == 200
-    assert response["Content-Type"] == "image/webp"
-    assert response["Cache-Control"] == "public, max-age=604800"
-    assert response.content[8:12] == b"WEBP"
-    assert not response.has_header("Vary")
-    # The second answer needs neither the database nor the storage.
-    with CaptureQueriesContext(connection) as queries:
-        assert client.get(addresses[1]).content == response.content
-    assert len(queries) == 0
-    assert client.post(addresses[1]).status_code == 405
-
-    # Only cover pictures, and only for those who know the name of the file.
-    other = post.cover_image.get_rendition("width-20")
-    assert (
-        client.get(reverse("cast_react:picture", args=[other.image_id, Path(other.file.name).name])).status_code == 404
-    )
-    assert client.get(re.sub(r"[^/]+$", "guess.webp", addresses[1])).status_code == 404
-
-    assert client.get("/cast-react/picture/1/a%20b").status_code == 404
-
-    # The storage does not answer the server: the browser asks it directly.
-    def fail(*args, **kwargs):
-        raise OSError
-
-    monkeypatch.setattr(FileSystemStorage, "open", fail)
-    response = client.get(addresses[2])
-    assert response.status_code == 302
-    assert response["Location"].startswith("/media/")
+    assert "/page-pictures/" not in client.get(blog.url).content.decode()
 
 
 def test_pictures_in_the_text_wait_for_the_disc(client, podcast):
@@ -1014,80 +991,46 @@ def test_pictures_in_the_text_wait_for_the_disc(client, podcast):
     assert ['loading="lazy"' in picture for picture in pictures(post.url)] == [True, True]
 
 
-def text_pictures(post, client):
-    return re.findall(r"<source[^>]*>", client.get(post.url).content.decode())
-
-
-def test_first_picture_of_a_text_has_a_copy_for_phones(client, podcast):
-    blog, _episode, _audio = podcast
-    image = devdata.create_image()
-    picture = {"type": "image", "value": image.pk}
-    text = {"type": "paragraph", "value": "<p>Text</p>"}
-    post = devdata.create_post(
-        blog=blog, num=2, body=json.dumps([{"type": "overview", "value": [text, picture, picture]}])
-    )
-    first, *others = text_pictures(post, client)
-    assert first.startswith('<source media="(width < 30rem)"')
-    address = re.search(r'srcset="(/cast-react/picture/[^"]+)" type="image/webp"', first)
-    response = client.get(address[1])
-    assert (response.status_code, response["Content-Type"]) == (200, "image/webp")
-    # Only the first picture, and only where nothing larger stands above it.
-    assert not any("/cast-react/" in source for source in others)
-    assert "/cast-react/" not in client.get(blog.url).content.decode()
-    post.cover_image = image
-    post.save()
-    assert not any("/cast-react/" in source for source in text_pictures(post, client))
-
-
-@pytest.mark.parametrize("before", [{"type": "gallery", "value": []}, {"type": "embed", "value": ""}])
-def test_another_medium_before_the_first_picture(before):
-    blocks = [
-        SimpleNamespace(block_type=block["type"], value=block["value"])
-        for block in [before, {"type": "image", "value": 1}]
-    ]
-    page = SimpleNamespace(body=[SimpleNamespace(value=blocks)])
-    assert posts.first_text_picture(page) is None
-
-
-def test_moving_pictures_get_no_copy(db):
-    image = devdata.create_image()
-    image.file.name = "original_images/moving.GIF"
-    page = SimpleNamespace(body=[SimpleNamespace(value=[SimpleNamespace(block_type="image", value=image)])])
-    assert posts.first_text_picture(page) is None
-
-
-def test_poster_of_a_video_is_small(client, podcast):
+@needs_page_pictures
+def test_first_pictures_of_a_text_can_come_from_the_site(client, podcast):
     blog, _episode, audio = podcast
+    image = devdata.create_image()
     large = BytesIO()
     PillowImage.new("RGB", (3000, 2000), "teal").save(large, "JPEG")
     video = Video(user=audio.user, title="Film")
     video.calc_poster = False
     video.original = SimpleUploadedFile("film.mp4", b"film")
-    video.poster = SimpleUploadedFile("poster & film.jpg", large.getvalue())
+    video.poster = SimpleUploadedFile("poster.jpg", large.getvalue())
     video.save()
-    body = json.dumps([{"type": "overview", "value": [{"type": "video", "value": video.pk}]}])
-    post = devdata.create_post(blog=blog, num=2, body=body)
-    address = re.search(r'poster="([^"]+)"', client.get(post.url).content.decode())[1]
-    assert address.startswith(f"/cast-react/poster/{video.pk}/")
-    response = client.get(address)
-    assert response["Content-Type"] == "image/webp"
-    assert PillowImage.open(BytesIO(response.content)).size == (960, 640)
-    assert client.get(f"/cast-react/poster/{video.pk}/guess.jpg").status_code == 404
-    assert client.get(f"/cast-react/poster/{video.pk + 1}/guess.jpg").status_code == 404
+    picture = {"type": "image", "value": image.pk}
+    blocks = [picture, picture, {"type": "video", "value": video.pk}]
+    post = devdata.create_post(blog=blog, num=2, body=json.dumps([{"type": "overview", "value": blocks}]))
 
-    # A file that is no picture is left to the browser.
-    video.poster = SimpleUploadedFile("broken.jpg", b"broken")
-    video.save()
-    response = client.get(reverse("cast_react:poster", args=[video.pk, Path(video.poster.name).name]))
-    assert (response.status_code, response["Location"]) == (302, video.poster.url)
+    def own_sources():
+        html = client.get(post.url).content.decode()
+        # With its size, or the text below jumps as soon as the poster is there.
+        [film] = re.findall(r"<video[^>]*>", html)
+        assert re.search(r'poster="/page-pictures/[^"]+"', film)
+        assert 'width="960"' in film
+        assert 'height="640"' in film
+        return re.findall(r'<source[^>]* srcset="(/page-pictures/[^"]+)"', html)
+
+    # A copy for phones only of the first picture, and only where nothing larger stands above it.
+    [address] = own_sources()
+    assert client.get(address)["Content-Type"] == "image/webp"
+    post.cover_image = image
+    post.save()
+    assert own_sources() == []
 
 
-def test_new_addresses_of_pictures_in_a_text():
-    text = '<video poster="/a?b=1&amp;c=2"></video><video data-poster="/d" poster="/d"></video><source><img><source>'
-    assert order_pictures(text, first_is_visible=True, phone_picture="/p", posters={"/a?b=1&c=2": "/e?f&g"}) == (
-        '<video poster="/e?f&amp;g"></video><video data-poster="/d" poster="/d"></video>'
-        '<source media="(width < 30rem)" srcset="/p" type="image/webp"><source><img><source>'
-    )
+def test_pictures_keep_their_addresses_with_an_older_django_cast(client, podcast, monkeypatch):
+    monkeypatch.setattr(cast_react_tags, "small_posters", None)
+    blog, _episode, _audio = podcast
+    blocks = [{"type": "image", "value": devdata.create_image().pk}]
+    post = devdata.create_post(blog=blog, num=2, body=json.dumps([{"type": "overview", "value": blocks}]))
+    html = client.get(post.url).content.decode()
+    assert "cast-image" in html
+    assert "/page-pictures/" not in html
 
 
 def test_order_of_pictures():
