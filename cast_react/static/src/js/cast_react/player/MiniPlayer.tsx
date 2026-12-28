@@ -4,10 +4,11 @@
 
 import { useEffect, useMemo, useRef, useState } from "react";
 import { CloseIcon, PlayPauseIcon } from "../components/icons";
+import { isPlainClick } from "../navigation";
 import { t } from "../texts";
 import { formatTime } from "../time";
 import type { PlayerPayload } from "../types";
-import { SeekControl, useHasPlayerInView } from "./Player";
+import { SeekControl, fullPlayerOf, useHasPlayerInView } from "./Player";
 import { SKIP_BACK_SECONDS, SKIP_FORWARD_SECONDS, seek, skip, toggle, unloadTrack } from "./store";
 import { usePlayerState } from "./usePlayer";
 
@@ -32,6 +33,18 @@ function useDisc(audioId: number | null): string {
     keep({ audioId, disc });
   }
   return disc;
+}
+
+// On the page of the episode the title leads back up to the player. Opening
+// the page again would lose a comment that is being written.
+function backToPlayer(event: MouseEvent, track: PlayerPayload): void {
+  const samePage = new URL(track.permalink ?? "", window.location.href).pathname === window.location.pathname;
+  const player = samePage ? fullPlayerOf(track.audioId) : null;
+  if (player && isPlainClick(event)) {
+    event.preventDefault();
+    player.closest(".cr-player")?.scrollIntoView();
+    player.focus({ preventScroll: true });
+  }
 }
 
 export function MiniPlayer() {
@@ -69,7 +82,13 @@ export function MiniPlayer() {
         </button>
       </div>
       <div className="cr-dock-text">
-        {track.permalink ? <a href={track.permalink}>{track.title}</a> : <b>{track.title}</b>}
+        {track.permalink ? (
+          <a href={track.permalink} onClick={(event) => backToPlayer(event.nativeEvent, track)}>
+            {track.title}
+          </a>
+        ) : (
+          <b>{track.title}</b>
+        )}
         <span>
           {state.status === "error"
             ? t("The audio could not be loaded")

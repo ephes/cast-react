@@ -12,6 +12,7 @@ import {
   RATES,
   SKIP_BACK_SECONDS,
   SKIP_FORWARD_SECONDS,
+  getPlayerState,
   loadTrack,
   seek,
   setRate,
@@ -45,6 +46,18 @@ function changeInView(audioId: number, delta: number): void {
 
 export function useHasPlayerInView(audioId: number | null): boolean {
   return useSyncExternalStore(subscribeInView, () => audioId !== null && playersInView.has(audioId));
+}
+
+// The play button of the full player of an episode, if the page has one.
+export function fullPlayerOf(audioId: number): HTMLElement | null {
+  return document.querySelector<HTMLElement>(`.cr-player [data-cr-play="${audioId}"]`);
+}
+
+// The dock is about to make way for the player: a focus in it moves along.
+function takeFocusFromDock(audioId: number): void {
+  if (getPlayerState().track?.audioId === audioId && document.activeElement?.closest(".cr-dock")) {
+    fullPlayerOf(audioId)?.focus({ preventScroll: true });
+  }
 }
 
 // Seek within `track`, making it the current track first if it is not yet.
@@ -221,7 +234,13 @@ export function Player({
       }
     };
     change(true); // Until the observer knows better, so that the dock does not flash.
-    const observer = new IntersectionObserver((entries) => change(entries[entries.length - 1].isIntersecting));
+    const observer = new IntersectionObserver((entries) => {
+      const next = entries[entries.length - 1].isIntersecting;
+      if (next) {
+        takeFocusFromDock(track.audioId);
+      }
+      change(next);
+    });
     if (player) {
       observer.observe(player);
     }

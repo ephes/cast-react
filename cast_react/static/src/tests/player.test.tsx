@@ -245,6 +245,35 @@ describe("MiniPlayer", () => {
     expect(view.querySelector(".cr-dock")).toBeNull();
   });
 
+  it("leads back up to the player on the page of the episode", async () => {
+    const main = '<div class="cr-player"><button data-cr-play="7"></button><div id="controls"></div></div>';
+    showPage(pageHtml({ kind: "post", main }), "/show/episode-05/");
+    Element.prototype.scrollIntoView = vi.fn();
+    const button = document.querySelector("[data-cr-play]");
+    const root = createRoot(document.querySelector("#controls") as Element);
+    await act(async () => root.render(<Player track={TRACK} />));
+    const view = await render(<MiniPlayer />);
+    const [observer] = FakeIntersectionObserver.instances;
+    await act(async () => {
+      await play(TRACK);
+      observer.report(false);
+    });
+
+    const link = view.querySelector<HTMLAnchorElement>(".cr-dock-text a");
+    const event = new MouseEvent("click", { bubbles: true, cancelable: true, button: 0 });
+    await act(async () => link?.dispatchEvent(event));
+    expect(event.defaultPrevented).toBe(true);
+    expect(Element.prototype.scrollIntoView).toHaveBeenCalledOnce();
+    expect(document.activeElement).toBe(button);
+
+    // The keyboard stays with the playback when the dock makes way.
+    link?.focus();
+    await act(async () => observer.report(true));
+    expect(view.querySelector(".cr-dock")).toBeNull();
+    expect(document.activeElement).toBe(button);
+    await act(async () => root.unmount());
+  });
+
   it("closes and stops playback", async () => {
     const view = await render(<MiniPlayer />);
     await act(async () => {
