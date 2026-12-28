@@ -44,7 +44,8 @@
         {# For screen readers: the notes often start with a paragraph or a small heading. #}
         {% if track %}<h2 class="cr-sr">{% translate "About this episode" context "cast-react" %}</h2>{% endif %}
         <div class="cr-notes cr-prose">
-          {% include "./_post_sections.html" %}
+          {# Without a picture in the disc, the first one in the text may be the largest thing on the screen. #}
+          {% if track or cover %}{% filter cast_react_pictures %}{% include "./_post_sections.html" %}{% endfilter %}{% else %}{% filter cast_react_pictures:True %}{% include "./_post_sections.html" %}{% endfilter %}{% endif %}
         </div>
         {% if track.chapters %}{% include "./_chapters.html" %}{% endif %}
         {% if track.transcript %}{% include "./_transcript.html" %}{% endif %}

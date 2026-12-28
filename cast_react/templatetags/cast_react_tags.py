@@ -20,7 +20,9 @@ from django_vite.templatetags.django_vite import vite_asset, vite_asset_url
 
 from cast_react import discs
 from cast_react.headline import name_classes
+from cast_react.pictures import order_pictures
 from cast_react.posts import (
+    PAGE_COVER_SPECS,
     comment_threads,
     cover_pictures,
     disc_seed,
@@ -305,7 +307,15 @@ def cast_react_rows(context, posts):
 @register.simple_tag
 def cast_react_cover(page):
     """The cover picture of one post, or None."""
-    return cover_pictures([page.cover_image_id]).get(page.cover_image_id) if page.cover_image_id else None
+    if not page.cover_image_id:
+        return None
+    return cover_pictures([page.cover_image_id], PAGE_COVER_SPECS).get(page.cover_image_id)
+
+
+@register.filter
+def cast_react_pictures(text, first_is_visible=False) -> SafeString:
+    """The finished text of a post with its pictures in loading order."""
+    return mark_safe(order_pictures(str(text), first_is_visible=bool(first_is_visible)))
 
 
 @register.simple_tag(takes_context=True)

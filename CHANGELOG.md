@@ -16,6 +16,9 @@
   chapters in the colours of the disc. Chapters, the colours of the disc and
   transcript times play at a click. The dock names the current chapter and
   keeps an episode playing while you move through the site.
+- Pictures inside a text load when they come near the screen, and name the
+  width they really have. Before, all of them competed with the picture in the
+  disc for the connection. That picture has a smaller version for phones.
 - After a jump in a running episode, Safari shows the pause sign again as soon
   as the sound goes on.
 - The cover picture of a post appears in its disc. An episode names the people

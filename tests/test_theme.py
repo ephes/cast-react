@@ -29,6 +29,7 @@ from wagtail.models import PageViewRestriction, Site
 
 import cast_react
 from cast_react import discs
+from cast_react.pictures import order_pictures
 from cast_react.templatetags import cast_react_tags
 from cast_react.templatetags.cast_react_tags import cast_react_subscribe
 
@@ -929,14 +930,63 @@ def test_cover_picture_sits_in_the_disc_of_a_written_post(client, podcast):
     assert '<span class="cr-hub cr-day"' in html
     post.cover_image = devdata.create_image()
     post.save()
-    for url in (blog.url, post.url):
+    for url, squares in ((blog.url, 2), (post.url, 3)):
         html = client.get(url).content.decode()
-        picture = re.search(r'<img class="cr-hub cr-cover" src="([^"]+\.webp)" srcset="[^"]+ \d+w, [^"]+ \d+w"', html)
+        picture = re.search(r'<img class="cr-hub cr-cover" src="[^"]+\.webp" srcset="([^"]+)"', html)
         assert picture is not None
+        assert picture[1].count(".webp ") == squares
     # A picture whose file is gone gives way to the day.
     post.cover_image.renditions.all().delete()
     post.cover_image.file.storage.delete(post.cover_image.file.name)
     assert cast_react_tags.cast_react_cover(post) is None
+
+
+def test_pictures_in_the_text_wait_for_the_disc(client, podcast):
+    blog, _episode, _audio = podcast
+    image = devdata.create_image()
+    blocks = [
+        {"type": "overview", "value": [{"type": "image", "value": image.pk}, {"type": "image", "value": image.pk}]}
+    ]
+    post = devdata.create_post(blog=blog, num=2, body=json.dumps(blocks))
+
+    def pictures(url):
+        return re.findall(r'<img[^>]*class="cast-image"', client.get(url).content.decode())
+
+    # The disc shows only the day: the first picture may be the largest thing on the screen.
+    assert ['loading="lazy"' in picture for picture in pictures(post.url)] == [False, True]
+    assert ['loading="lazy"' in picture for picture in pictures(blog.url)] == [True, True]
+    post.cover_image = image
+    post.save()
+    assert ['loading="lazy"' in picture for picture in pictures(post.url)] == [True, True]
+
+
+def test_order_of_pictures():
+    text = """<img src="a" alt="1 > 0"><IMG src=b><img loading="eager" src="c"><img src="d" data-loading="x"><imgx>"""
+    assert order_pictures(text, first_is_visible=True) == (
+        """<img src="a" alt="1 > 0"><IMG loading="lazy" src=b><img loading="eager" src="c">"""
+        """<img loading="lazy" src="d" data-loading="x"><imgx>"""
+    )
+    assert order_pictures('<img src="a">', first_is_visible=False) == '<img loading="lazy" src="a">'
+
+
+@pytest.mark.parametrize(
+    "text",
+    [
+        """<iframe srcdoc="<img src='x'>"></iframe>""",
+        """<script>const a = "<img src=x>";</script >""",
+        '<img loading="lazy" src="a" data-modal-sizes="(max-width: 600px) 555px, 1110px">',
+    ],
+    ids=["embed", "script", "gallery"],
+)
+def test_order_of_pictures_leaves_the_rest_alone(text):
+    assert order_pictures(text, first_is_visible=False) == text
+
+
+def test_pictures_in_the_text_name_their_width():
+    text = '<source sizes="(max-width: 600px) 555px, 493px"><source sizes="100vw">'
+    assert order_pictures(text, first_is_visible=True) == (
+        '<source sizes="(width < 56rem) min(100vw - 2rem, 493px), min(50vw, 48rem, 493px)"><source sizes="100vw">'
+    )
 
 
 @pytest.mark.urls(__name__)

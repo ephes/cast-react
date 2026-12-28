@@ -6,7 +6,7 @@
     {% if turning and track.duration %}<i class="cr-needle"></i>{% endif %}
     {% include "./_play_button.html" with title=post.title class="cr-hub cr-play" %}
   {% elif cover %}
-    <img class="cr-hub cr-cover" src="{{ cover.src }}" srcset="{{ cover.srcset }}" sizes="(width < 56rem) 60vw, 20rem" width="320" height="320" alt=""{% if turning %} fetchpriority="high"{% else %} loading="lazy"{% endif %}>
+    <img class="cr-hub cr-cover" src="{{ cover.src }}" srcset="{{ cover.srcset }}" sizes="{% if turning %}(width < 56rem) min(58vw, 22rem), 24vw{% else %}(width < 56rem) min(48vw, 16rem), 18vw{% endif %}" width="320" height="320" alt=""{% if turning %} fetchpriority="high"{% else %} loading="lazy"{% endif %}>
   {% else %}
     <span class="cr-hub cr-day" aria-hidden="true">{{ post.visible_date|date:"j" }}<small>{{ post.visible_date|date:"M" }}</small></span>
   {% endif %}

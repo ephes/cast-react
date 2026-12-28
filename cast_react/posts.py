@@ -54,8 +54,10 @@ def link_episodes(posts: Iterable[Any]) -> None:
         post.__dict__["specific"] = episode
 
 
-# The picture in the middle of a disc: a square for phones and one for large or dense screens.
+# The picture in the middle of a disc: a square for the list and one for large or dense screens.
 COVER_SPECS = ("fill-320x320|format-webp", "fill-640x640|format-webp")
+# On its own page the picture is often the largest thing on a phone, so there is a square that fits one.
+PAGE_COVER_SPECS = (COVER_SPECS[0], "fill-480x480|format-webp", COVER_SPECS[1])
 
 
 def list_covers(posts: Iterable[Any]) -> dict[int, dict[str, str]]:
@@ -68,18 +70,19 @@ def list_covers(posts: Iterable[Any]) -> dict[int, dict[str, str]]:
     return {pk: pictures[image_id] for pk, image_id in image_ids.items() if image_id in pictures}
 
 
-def cover_pictures(ids: Iterable[int]) -> dict[int, dict[str, str]]:
+def cover_pictures(ids: Iterable[int], specs: tuple[str, ...] = COVER_SPECS) -> dict[int, dict[str, str]]:
     """The addresses of cover pictures by image id."""
     if not ids:
         return {}
     pictures = {}
-    for image in get_image_model().objects.filter(pk__in=ids).prefetch_renditions(*COVER_SPECS):
+    for image in get_image_model().objects.filter(pk__in=ids).prefetch_renditions(*specs):
         try:
-            renditions = image.get_renditions(*COVER_SPECS)
+            renditions = image.get_renditions(*specs)
         except SourceImageIOError:
             continue  # The file is gone; the disc shows the day instead.
-        small, large = (renditions[spec] for spec in COVER_SPECS)
-        pictures[image.pk] = {"src": small.url, "srcset": f"{small.url} {small.width}w, {large.url} {large.width}w"}
+        squares = [renditions[spec] for spec in specs]
+        srcset = ", ".join(f"{square.url} {square.width}w" for square in squares)
+        pictures[image.pk] = {"src": squares[0].url, "srcset": srcset}
     return pictures
 
 
