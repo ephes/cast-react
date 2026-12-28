@@ -1011,8 +1011,8 @@ def test_first_pictures_of_a_text_can_come_from_the_site(client, podcast):
         # With its size, or the text below jumps as soon as the poster is there.
         [film] = re.findall(r"<video[^>]*>", html)
         assert re.search(r'poster="/page-pictures/[^"]+"', film)
-        assert 'width="960"' in film
-        assert 'height="640"' in film
+        assert 'width="3000"' in film
+        assert 'height="2000"' in film
         return re.findall(r'<source[^>]* srcset="(/page-pictures/[^"]+)"', html)
 
     # A copy for phones only of the first picture, and only where nothing larger stands above it.
