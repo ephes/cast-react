@@ -15,11 +15,11 @@ from django.contrib import messages
 from django.core.files.uploadedfile import SimpleUploadedFile
 from django.db import connection
 from django.http import HttpResponse, HttpResponseRedirect
-from django.template import Context, engines
+from django.template import Context, engines, loader
 from django.template.loader import get_template, render_to_string
 from django.test.utils import CaptureQueriesContext
 from django.urls import include, path, reverse
-from django.utils import timezone
+from django.utils import timezone, translation
 from django.utils.html import escape
 from django.utils.safestring import mark_safe
 from wagtail import urls as wagtail_urls
@@ -1310,3 +1310,12 @@ def test_newsletter_pages_and_form_with_django_cast(client, podcast):
     assert re.findall(r'<meta name="robots"[^>]*>', html) == ['<meta name="robots" content="noindex">']
     assert '<div class="cast-newsletter">' in html
     assert f'action="{signup}"' in html
+
+
+@pytest.mark.parametrize(("alt", "label"), [("", 'aria-label="Bild 1 öffnen"'), ("A desk", 'alt="A desk"')])
+def test_gallery_link_always_has_a_name(alt, label):
+    image = {"default_alt_text": alt, "modal": {"width": 1110}, "thumbnail": {"width": 120}}
+    with translation.override("de"):
+        html = loader.render_to_string("cast/react/gallery.html", {"gallery_entries": [{"image": image}]})
+    assert label in html
+    assert ("aria-label" in html) == (not alt)

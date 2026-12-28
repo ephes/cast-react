@@ -529,6 +529,12 @@ msgstr "Blog"
 msgid "Blog RSS"
 msgstr "Blog RSS"
 
+#: templates/cast/react/gallery.html
+#, python-format
+msgctxt "cast-react"
+msgid "Open picture %(number)s"
+msgstr "Bild %(number)s öffnen"
+
 #: templates/cast/react/page.html
 msgid "Start page"
 msgstr "Startseite"
@@ -659,6 +665,11 @@ msgstr "allen Monaten"
 
 #: templatetags/cast_react_tags.py
 msgctxt "cast-react filter sentence"
+msgid "all categories"
+msgstr "allen Kategorien"
+
+#: templatetags/cast_react_tags.py
+msgctxt "cast-react filter sentence"
 msgid "all topics"
 msgstr "allen Themen"
 
@@ -697,11 +708,6 @@ msgid "%(total)s post"
 msgid_plural "%(total)s posts"
 msgstr[0] "%(total)s Beitrag"
 msgstr[1] "%(total)s Beiträge"
-
-#: templatetags/cast_react_tags.py
-msgctxt "cast-react filter sentence"
-msgid "all categories"
-msgstr "allen Kategorien"
 
 #: templatetags/cast_react_tags.py
 #, python-format

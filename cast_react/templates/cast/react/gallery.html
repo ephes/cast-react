@@ -1,4 +1,4 @@
-{% load l10n %}<div class="cast-gallery">
+{% load i18n l10n %}<div class="cast-gallery">
   <ul class="cast-gallery-list">
     {% for entry in gallery_entries %}
       {% with image=entry.image %}
@@ -6,6 +6,7 @@
           {# A plain link to the large picture: opens it without JavaScript, the React app turns it into a lightbox. #}
           <a class="cast-gallery-link"
              href="{{ image.modal.src.jpeg }}"
+             {% if not image.default_alt_text %}aria-label="{% blocktranslate trimmed with number=forloop.counter context 'cast-react' %}Open picture {{ number }}{% endblocktranslate %}"{% endif %}
              data-modal-srcset="{{ image.modal.srcset.jpeg }}"
              data-modal-srcset-avif="{{ image.modal.srcset.avif }}"
              data-modal-sizes="{{ image.modal.sizes }}"

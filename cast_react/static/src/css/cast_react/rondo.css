@@ -122,25 +122,70 @@
   --code-number: #a3122c;
 
   /* The outline of large letters that run over a disc. Shadows, not a stroke: contrast checks read
-     them right. Forty-eight copies in a circle, because the hairlines of the face are a hundredth of an
-     em thin; with fewer the outline frays at the serifs. */
+     them right. Sixty copies in a circle, because the hairlines of the face are a hundredth of an em
+     thin; with fewer the outline frays at the serifs. Narrower, and scraps of colour stay behind
+     inside letters like G. */
   --cut:
-    0.075em 0 var(--paper), 0.074em 0.01em var(--paper), 0.072em 0.019em var(--paper),
-    0.069em 0.029em var(--paper), 0.065em 0.037em var(--paper), 0.06em 0.046em var(--paper),
-    0.053em 0.053em var(--paper), 0.046em 0.06em var(--paper), 0.038em 0.065em var(--paper),
-    0.029em 0.069em var(--paper), 0.019em 0.072em var(--paper), 0.01em 0.074em var(--paper),
-    0 0.075em var(--paper), -0.01em 0.074em var(--paper), -0.019em 0.072em var(--paper),
-    -0.029em 0.069em var(--paper), -0.037em 0.065em var(--paper), -0.046em 0.06em var(--paper),
-    -0.053em 0.053em var(--paper), -0.06em 0.046em var(--paper), -0.065em 0.037em var(--paper),
-    -0.069em 0.029em var(--paper), -0.072em 0.019em var(--paper), -0.074em 0.01em var(--paper),
-    -0.075em 0 var(--paper), -0.074em -0.01em var(--paper), -0.072em -0.019em var(--paper),
-    -0.069em -0.029em var(--paper), -0.065em -0.037em var(--paper), -0.06em -0.046em var(--paper),
-    -0.053em -0.053em var(--paper), -0.046em -0.06em var(--paper), -0.038em -0.065em var(--paper),
-    -0.029em -0.069em var(--paper), -0.019em -0.072em var(--paper), -0.01em -0.074em var(--paper),
-    0 -0.075em var(--paper), 0.01em -0.074em var(--paper), 0.019em -0.072em var(--paper),
-    0.029em -0.069em var(--paper), 0.038em -0.065em var(--paper), 0.046em -0.06em var(--paper),
-    0.053em -0.053em var(--paper), 0.06em -0.046em var(--paper), 0.065em -0.038em var(--paper),
-    0.069em -0.029em var(--paper), 0.072em -0.019em var(--paper), 0.074em -0.01em var(--paper);
+    .09em 0 var(--paper),
+    .09em .009em var(--paper),
+    .088em .019em var(--paper),
+    .086em .028em var(--paper),
+    .082em .037em var(--paper),
+    .078em .045em var(--paper),
+    .073em .053em var(--paper),
+    .067em .06em var(--paper),
+    .06em .067em var(--paper),
+    .053em .073em var(--paper),
+    .045em .078em var(--paper),
+    .037em .082em var(--paper),
+    .028em .086em var(--paper),
+    .019em .088em var(--paper),
+    .009em .09em var(--paper),
+    0 .09em var(--paper),
+    -.009em .09em var(--paper),
+    -.019em .088em var(--paper),
+    -.028em .086em var(--paper),
+    -.037em .082em var(--paper),
+    -.045em .078em var(--paper),
+    -.053em .073em var(--paper),
+    -.06em .067em var(--paper),
+    -.067em .06em var(--paper),
+    -.073em .053em var(--paper),
+    -.078em .045em var(--paper),
+    -.082em .037em var(--paper),
+    -.086em .028em var(--paper),
+    -.088em .019em var(--paper),
+    -.09em .009em var(--paper),
+    -.09em 0 var(--paper),
+    -.09em -.009em var(--paper),
+    -.088em -.019em var(--paper),
+    -.086em -.028em var(--paper),
+    -.082em -.037em var(--paper),
+    -.078em -.045em var(--paper),
+    -.073em -.053em var(--paper),
+    -.067em -.06em var(--paper),
+    -.06em -.067em var(--paper),
+    -.053em -.073em var(--paper),
+    -.045em -.078em var(--paper),
+    -.037em -.082em var(--paper),
+    -.028em -.086em var(--paper),
+    -.019em -.088em var(--paper),
+    -.009em -.09em var(--paper),
+    0 -.09em var(--paper),
+    .009em -.09em var(--paper),
+    .019em -.088em var(--paper),
+    .028em -.086em var(--paper),
+    .037em -.082em var(--paper),
+    .045em -.078em var(--paper),
+    .053em -.073em var(--paper),
+    .06em -.067em var(--paper),
+    .067em -.06em var(--paper),
+    .073em -.053em var(--paper),
+    .078em -.045em var(--paper),
+    .082em -.037em var(--paper),
+    .086em -.028em var(--paper),
+    .088em -.019em var(--paper),
+    .09em -.009em var(--paper);
 
   /* Where the text begins, and where the discs end. */
   --text-x: 46vw;
@@ -752,7 +797,7 @@ a:hover {
   border: 0;
   border-block-end: 3px solid var(--ink);
   border-radius: 0;
-  outline-offset: 6px;
+  outline-offset: 4px;
   appearance: none;
   background: none;
   font-weight: 700;
@@ -1820,15 +1865,20 @@ mark {
 .cr-prose form :is(label, legend) {
   font-weight: 700;
 }
+/* Room between the lines, so the frame around the field in use touches nothing. */
+.cr-prose form > :is(p, div) + :is(p, div) {
+  margin-block-start: 1.25rem;
+}
 .cr-prose form :is(input:not([type="checkbox"], [type="radio"], [type="hidden"]), select, textarea) {
   display: block;
   width: 100%;
   min-height: 2.75rem;
+  margin-block-start: 0.35rem;
   padding: 0.3rem 0;
   border: 0;
   border-block-end: 3px solid var(--ink);
   border-radius: 0;
-  outline-offset: 6px;
+  outline-offset: 4px;
   background: none;
 }
 .cr-prose form button {
@@ -1927,6 +1977,9 @@ mark {
   flex-wrap: wrap;
   gap: 0 0.75rem;
   align-items: center;
+}
+.cr-feed-link--primary {
+  margin-block-start: 0.4rem;
 }
 .cr-feed-link__url {
   flex: 1 1 16rem;
@@ -2098,7 +2151,7 @@ mark {
 .cr-field {
   display: flex;
   flex-wrap: wrap;
-  gap: 0 0.75rem;
+  gap: 0.3rem 0.75rem;
   align-items: baseline;
   margin-block-start: 0.75rem;
   font-size: 1.15em;
@@ -2112,7 +2165,7 @@ mark {
   border: 0;
   border-block-end: 3px solid var(--ink);
   border-radius: 0;
-  outline-offset: 6px;
+  outline-offset: 4px;
   background: none;
   font-weight: 700;
 }
@@ -2185,7 +2238,7 @@ mark {
     position: relative;
     inset: auto;
   }
-  .cr-player .cr-hub {
+  .cr-player .cr-hub:not(.cr-cover) {
     width: 26%;
     height: 26%;
   }
