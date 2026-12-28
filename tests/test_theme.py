@@ -1319,3 +1319,9 @@ def test_gallery_link_always_has_a_name(alt, label):
         html = loader.render_to_string("cast/react/gallery.html", {"gallery_entries": [{"image": image}]})
     assert label in html
     assert ("aria-label" in html) == (not alt)
+
+
+def test_an_episode_names_its_notes_for_screen_readers(client, podcast):
+    _blog, episode, _audio = podcast
+    html = client.get(episode.url).content.decode()
+    assert html.index("</h1>") < html.index('<h2 class="cr-sr">About this episode</h2>') < html.index("cr-notes")

@@ -584,6 +584,11 @@ msgctxt "cast-react"
 msgid "There is more: %(jumps)s."
 msgstr "Dazu gibt es %(jumps)s."
 
+#: templates/cast/react/post.html
+msgctxt "cast-react"
+msgid "About this episode"
+msgstr "Über diese Folge"
+
 #: templates/cast/react/select_theme.html
 msgid "Select Theme"
 msgstr "Theme auswählen"

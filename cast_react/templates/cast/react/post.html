@@ -41,6 +41,8 @@
         {% if episode_contributors %}{% include "./_people.html" %}{% endif %}
         {% cast_react_jumps track comments.count comment_form as jumps %}
         {% if jumps %}<p class="cr-jump">{% blocktranslate context "cast-react" %}There is more: {{ jumps }}.{% endblocktranslate %}</p>{% endif %}
+        {# For screen readers: the notes often start with a paragraph or a small heading. #}
+        {% if track %}<h2 class="cr-sr">{% translate "About this episode" context "cast-react" %}</h2>{% endif %}
         <div class="cr-notes cr-prose">
           {% include "./_post_sections.html" %}
         </div>

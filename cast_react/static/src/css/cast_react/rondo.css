@@ -529,10 +529,16 @@ a:hover {
     inset-block-start: 0;
     inset-inline-end: calc(var(--size) * -0.2);
   }
+  /* The box of the headline lies over the disc. Only what is written in it takes a tap, so the
+     play button below it stays free. */
   .cr-head {
     position: relative;
     z-index: 1;
     padding-block-start: calc(var(--disc) * 0.74);
+    pointer-events: none;
+  }
+  .cr-head > * {
+    pointer-events: auto;
   }
   .cr-meta {
     position: absolute;
@@ -753,6 +759,10 @@ a:hover {
 .cr-em-36 { --em: 9; }
 .cr-em-38 { --em: 9.5; }
 .cr-em-40 { --em: 10; }
+/* Contrast checks take the square around the disc for the disc. The paper tells them what is there. */
+.cr-hero .cr-head > :not(h1) {
+  background: var(--paper);
+}
 .cr-motto {
   margin-block-start: 0.4rem;
 }
@@ -1204,7 +1214,6 @@ a:hover {
   display: flex;
   flex-wrap: wrap;
   gap: 0 1.6rem;
-  font-size: 1.28em;
 }
 
 /* 10 Player ------------------------------------------------------------------ */
@@ -1349,8 +1358,11 @@ a:hover {
 .cr-textknob:hover {
   background: var(--mark);
 }
-.cr-knobs .cr-textknob {
-  margin-inline-start: 0.4rem;
+/* On a phone it has a line of its own and starts where all lines start. */
+@media (width >= 40rem) {
+  .cr-knobs .cr-textknob {
+    margin-inline-start: 0.4rem;
+  }
 }
 /* A further audio in the text of a post: no disc, everything in a row or two. */
 .cr-player-inline {
@@ -1697,6 +1709,10 @@ mark {
 }
 .cr-prose li + li {
   margin-block-start: 0.4em;
+}
+/* The name of a source behind its link, in lists of links. */
+.cr-prose [class$="-source"] {
+  color: var(--soft);
 }
 .cr-prose :is(img, video, iframe, svg) {
   max-width: 100%;
@@ -2588,6 +2604,18 @@ body:has(.cr-dock) .cr-foot {
 }
 ::view-transition-new(cr-disc) {
   animation: 0.55s cubic-bezier(0.3, 0.8, 0.3, 1) both cr-arrive;
+}
+
+/* Where scripts are switched off, what cannot work stays away. The audio stays as a link. */
+@media (scripting: none) {
+  .cr-play,
+  .cr-needle,
+  .cr-controls,
+  .cr-form-fields,
+  .cr-lights-choice,
+  [data-cr-reply] {
+    display: none;
+  }
 }
 
 /* Forced colours: the discs stay pictures, and what only a background showed gets a line. */
