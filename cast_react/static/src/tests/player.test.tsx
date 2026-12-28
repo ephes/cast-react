@@ -157,6 +157,24 @@ describe("disc and chapters", () => {
     // 120 of 600 seconds are three fifths of the first of three rings.
     expect(plate.style.getPropertyValue("--turn")).toBe("-0.6000turn");
   });
+
+  it.each([
+    ["the chapter of a colour", TRACK.chapters, 400],
+    ["the moment itself without chapters", [], 500],
+    ["the moment itself with a single chapter", [{ start: 0, title: "All of it" }], 500],
+  ])("play %s on the disc", async (_, chapters, expected) => {
+    document.querySelector("#cast-player-data-7")!.textContent = JSON.stringify({ ...TRACK, chapters });
+    forgetTracks();
+    const plate = document.querySelector<HTMLElement>(".cr-turn")!;
+    plate.getBoundingClientRect = () => new DOMRect(0, 0, 400, 400);
+    const disc = plate.firstElementChild!;
+    disc.classList.add("cr-disc");
+    // Six o'clock in the innermost ring: 500 of 600 seconds.
+    const event = new MouseEvent("click", { bubbles: true, button: 0, clientX: 200, clientY: 290 });
+    await act(async () => disc.dispatchEvent(event));
+    FakeAudio.instances[0].ready(600);
+    expect(FakeAudio.instances[0].currentTime).toBeCloseTo(expected);
+  });
 });
 
 describe("Transcript", () => {
@@ -230,6 +248,7 @@ describe("MiniPlayer", () => {
       await play(TRACK);
     });
     expect(view.querySelector(".cr-dock-text a")?.textContent).toBe(TRACK.title);
+    expect(view.querySelector(".cr-dock-text span")?.textContent).toMatch(/ · Hello$/);
     // The disc comes from the page and stays when that page is gone.
     showPage(pageHtml({ kind: "page", main: "" }), "/about/");
     await act(async () => seek(3));

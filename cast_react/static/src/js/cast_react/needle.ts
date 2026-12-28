@@ -1,7 +1,10 @@
 // The disc of an episode is its timeline: it turns below a needle at twelve
-// o'clock, once for every ring, and the needle moves inwards ring by ring.
+// o'clock, once for every ring, and the needle moves inwards ring by ring. A
+// click on a colour plays its chapter.
 
-import { subscribePlayer, getPlayerState, viewFor } from "./player/store";
+import { isPlainClick } from "./navigation";
+import { chapterIndexAt } from "./player/chapterIndex";
+import { getPlayerState, play, subscribePlayer, viewFor } from "./player/store";
 import { readTrack } from "./tracks";
 import type { PlayerPayload } from "./types";
 
@@ -22,6 +25,54 @@ export function needlePosition(edges: number[], ratio: number): { turn: number; 
   const ring = Math.min(rings - 1, Math.floor(rounds));
   // The drawing is 400 units wide with its centre in the middle.
   return { turn: -rounds, needle: 50 - (edges[ring] + edges[ring + 1]) / 2 / 4 };
+}
+
+// What is drawn at a point: the audio and how much of it has passed there. `x` and `y`
+// count from the centre in units of the drawing, `turn` is how far the disc has turned.
+export function discPosition(
+  audios: number[][],
+  x: number,
+  y: number,
+  turn: number,
+): { index: number; ratio: number } | null {
+  const radius = Math.hypot(x, y);
+  const angle = Math.atan2(x, -y) / (2 * Math.PI) - turn;
+  for (const [index, edges] of audios.entries()) {
+    const ring = edges.findIndex((edge, i) => radius <= edge && radius > (edges[i + 1] ?? Number.POSITIVE_INFINITY));
+    if (ring >= 0) {
+      return { index, ratio: (ring + angle - Math.floor(angle)) / (edges.length - 1) };
+    }
+  }
+  return null;
+}
+
+// The turn as it is on the screen, also while the disc is still on its way.
+function turnOf(disc: Element): number {
+  const [a, b] = (getComputedStyle(disc).transform.match(/-?[\d.]+(e-?\d+)?/g) ?? ["1", "0"]).map(Number);
+  return Math.atan2(b, a) / (2 * Math.PI);
+}
+
+function playAt(event: MouseEvent): void {
+  const disc = event.target instanceof Element ? event.target.closest(".cr-turn .cr-disc") : null;
+  const plate = disc?.closest<HTMLElement>(PLATES);
+  if (!disc || !plate || !isPlainClick(event)) {
+    return;
+  }
+  const box = plate.getBoundingClientRect();
+  const unit = 400 / box.width;
+  const x = (event.clientX - box.left - box.width / 2) * unit;
+  const y = (event.clientY - box.top - box.height / 2) * unit;
+  const place = discPosition(ringEdges(plate), x, y, turnOf(disc));
+  const track = place && readTrack(audioIds(plate)[place.index] ?? "");
+  if (place && track) {
+    const { duration } = viewFor(getPlayerState(), track);
+    const seconds = place.ratio * duration;
+    // As in discs.py: a single chapter does not colour the disc, and what comes
+    // before the first of several belongs to it.
+    const starts = new Set(track.chapters.map((chapter) => chapter.start).filter((start) => start < duration));
+    const chapter = track.chapters[Math.max(0, chapterIndexAt(track.chapters, seconds))];
+    void play(track, { startAt: starts.size > 1 ? chapter.start : seconds });
+  }
 }
 
 function audioIds(plate: HTMLElement): string[] {
@@ -56,5 +107,6 @@ export function startNeedles(): void {
     started = true;
     subscribePlayer(placeNeedles);
     document.addEventListener("cr:regions", placeNeedles);
+    document.addEventListener("click", playAt);
   }
 }

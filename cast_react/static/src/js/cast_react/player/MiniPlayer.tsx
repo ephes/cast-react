@@ -8,6 +8,7 @@ import { isPlainClick } from "../navigation";
 import { t } from "../texts";
 import { formatTime } from "../time";
 import type { PlayerPayload } from "../types";
+import { chapterIndexAt } from "./chapterIndex";
 import { SeekControl, fullPlayerOf, useHasPlayerInView } from "./Player";
 import { SKIP_BACK_SECONDS, SKIP_FORWARD_SECONDS, seek, skip, toggle, unloadTrack } from "./store";
 import { usePlayerState } from "./usePlayer";
@@ -66,6 +67,7 @@ export function MiniPlayer() {
   }
   const running = state.status === "playing" || state.status === "loading";
   const duration = state.duration || track.duration || 0;
+  const chapter = track.chapters[Math.max(0, chapterIndexAt(track.chapters, state.currentTime))];
 
   return (
     <aside className="cr-dock" aria-label={t("Now playing")} ref={dock}>
@@ -92,7 +94,7 @@ export function MiniPlayer() {
         <span>
           {state.status === "error"
             ? t("The audio could not be loaded")
-            : `${formatTime(state.currentTime)} / ${formatTime(duration)}`}
+            : `${formatTime(state.currentTime)} ${chapter ? `· ${chapter.title}` : `/ ${formatTime(duration)}`}`}
         </span>
       </div>
       <div className="cr-dock-knobs">

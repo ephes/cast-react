@@ -123,9 +123,10 @@ painted.
   every chapter colours its stretch of the disc and of the seek bar. A
   written post has five rings: year, day of the month, weekday, hour and
   minute, with its date or its cover picture in the middle. While an episode
-  plays, its disc turns under a needle that moves inwards ring by ring. The disc of a blog or podcast has one ring per year,
-  and every month with new posts starts a new colour. The same data always
-  gives the same disc.
+  plays, its disc turns under a needle that moves inwards ring by ring, and a
+  click on a colour plays its chapter. The disc of a blog or podcast has one
+  ring per year, and every month with new posts starts a new colour. The same
+  data always gives the same disc.
 - **Type**: [Imbue](https://fonts.google.com/specimen/Imbue) Black for titles
   and figures, [Besley](https://github.com/indestructible-type/Besley) for
   everything else, controls included.

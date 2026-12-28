@@ -13,8 +13,9 @@
   Filters and subscribe links are sentences. The dark appearance has its own
   palette. See **Design** in the README.
 - The player sits in the middle of the disc. The needle and the bar show the
-  chapters in the colours of the disc, chapters and transcript times play at a
-  click, and the dock keeps an episode playing while you move through the site.
+  chapters in the colours of the disc. Chapters, the colours of the disc and
+  transcript times play at a click. The dock names the current chapter and
+  keeps an episode playing while you move through the site.
 - The cover picture of a post appears in its disc. An episode names the people
   who speak, and links its topics and files.
 - The entry script holds no code that another script imports. With Django's

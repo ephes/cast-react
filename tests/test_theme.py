@@ -2,6 +2,7 @@ import importlib
 import json
 import re
 import sys
+from datetime import datetime
 from html import unescape
 from pathlib import Path
 from types import SimpleNamespace
@@ -27,6 +28,7 @@ from wagtail import urls as wagtail_urls
 from wagtail.models import PageViewRestriction, Site
 
 import cast_react
+from cast_react import discs
 from cast_react.templatetags import cast_react_tags
 from cast_react.templatetags.cast_react_tags import cast_react_subscribe
 
@@ -1341,3 +1343,13 @@ def test_no_script_imports_the_entry():
     entry_files = {manifest[name]["file"] for name in entries}
     for script in STATIC.glob("*.js"):
         assert not [file for file in entry_files if file in script.read_text()]
+
+
+def test_chapters_have_the_colours_they_have_on_the_disc():
+    # Four rings of 900 seconds. The last chapter only shows on rings with the second shade.
+    tracks = [(3600, [0, 300, 1700, 2750])]
+    drawn = set(re.findall(r'class="([a-gA-G])"', discs.post_disc(datetime(2026, 1, 1), "seed", tracks)))
+    hues = discs.chapter_hues("seed", tracks)
+    assert set(hues) <= drawn
+    assert [hue.isupper() for hue in hues] == [False, True, False, True]
+    assert re.findall(r'class="([a-gA-G])"', discs.strip("seed", tracks)) == hues

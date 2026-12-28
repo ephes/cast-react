@@ -1,4 +1,4 @@
-import { needlePosition } from "@/needle";
+import { discPosition, needlePosition } from "@/needle";
 import { chapterIndexAt } from "@/player/chapterIndex";
 import { activeCueIndex, groupCues, isCueArray } from "@/player/Transcript";
 
@@ -21,6 +21,16 @@ describe("chapters", () => {
 describe("needle", () => {
   // Three rings, each a third of the episode, in a drawing with a radius of 200.
   const edges = [200, 160, 120, 60];
+
+  it("finds the moment below a click", () => {
+    // Three o'clock in the second ring, and the same place after a quarter turn back.
+    const second = (edges[1] + edges[2]) / 2;
+    expect(discPosition([edges], second, 0, 0)).toEqual({ index: 0, ratio: (1 + 0.25) / 3 });
+    expect(discPosition([edges], 0, -second, -0.25)).toEqual({ index: 0, ratio: (1 + 0.25) / 3 });
+    expect(discPosition([edges], 0, 10, 0)).toBeNull();
+    expect(discPosition([edges], 190, 190, 0)).toBeNull();
+    expect(discPosition([[200, 160], edges.map((edge) => edge / 2)], 0, -90, 0)).toEqual({ index: 1, ratio: 0 });
+  });
 
   it("turns the disc once per ring and moves the needle inwards", () => {
     expect(needlePosition(edges, 0)).toEqual({ turn: -0, needle: 5 });

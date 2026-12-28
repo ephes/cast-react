@@ -252,13 +252,25 @@ def _audio_part(tracks: Iterable[Track], index: int) -> tuple[float, Sequence[fl
     return *audios[index], _ring_counts([duration for duration, _ in audios])[index]
 
 
+def _chapter_classes(duration: float, starts: Sequence[float], count: int, seed: object) -> list[str]:
+    """The hue of every chapter in the shade that most of it has on the disc."""
+    lap = duration / count
+    classes = []
+    for start, end, hue in zip(
+        starts, [*starts[1:], duration], _chapter_paint(duration, starts, count, seed), strict=True
+    ):
+        shares = [min(end, (ring + 1) * lap) - max(start, ring * lap) for ring in range(count)]
+        classes.append(_shade(hue, shares.index(max(shares))))
+    return classes
+
+
 def chapter_hues(seed: object, tracks: Iterable[Track], index: int = 0) -> list[str]:
     """The class of every chapter of one audio, in the order given; empty strings without chapters."""
     duration, chapters, count = _audio_part(tracks, index)
     starts = _chapter_starts(duration, chapters)
     if len(starts) < 2:
         return ["" for _ in chapters]
-    hues = _chapter_paint(duration, starts, count, f"{seed}/{index}")
+    hues = _chapter_classes(duration, starts, count, f"{seed}/{index}")
     return [hues[max(0, bisect_right(starts, start) - 1)] for start in chapters]
 
 
@@ -270,7 +282,7 @@ def strip(seed: object, tracks: Iterable[Track], index: int = 0) -> str:
         starts = [ring * duration / count for ring in range(count)]
         hues = [ring[0][1] for ring in _audio_rings(duration, (), count, f"{seed}/{index}")]
     else:
-        hues = _chapter_paint(duration, starts, count, f"{seed}/{index}")
+        hues = _chapter_classes(duration, starts, count, f"{seed}/{index}")
     # Every piece reaches to the end and the next one covers it, so no seam shows.
     parts = "".join(
         f'<path class="{hue}" d="M{_number(start / duration * 1000)} 0H1000V1H{_number(start / duration * 1000)}"/>'

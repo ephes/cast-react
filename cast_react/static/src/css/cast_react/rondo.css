@@ -366,19 +366,19 @@ a:hover {
   height: 100%;
 }
 .a { fill: var(--a); background: var(--a); }
-.A { fill: var(--A); }
+.A { fill: var(--A); background: var(--A); }
 .b { fill: var(--b); background: var(--b); }
-.B { fill: var(--B); }
+.B { fill: var(--B); background: var(--B); }
 .c { fill: var(--c); background: var(--c); }
-.C { fill: var(--C); }
+.C { fill: var(--C); background: var(--C); }
 .d { fill: var(--d); background: var(--d); }
-.D { fill: var(--D); }
+.D { fill: var(--D); background: var(--D); }
 .e { fill: var(--e); background: var(--e); }
-.E { fill: var(--E); }
+.E { fill: var(--E); background: var(--E); }
 .f { fill: var(--f); background: var(--f); }
-.F { fill: var(--F); }
+.F { fill: var(--F); background: var(--F); }
 .g { fill: var(--g); background: var(--g); }
-.G { fill: var(--G); }
+.G { fill: var(--G); background: var(--G); }
 .n { fill: var(--quiet); }
 .w { fill: var(--paper); }
 
@@ -551,8 +551,11 @@ a:hover {
     display: flex;
     flex-direction: column;
   }
+  /* Above the date and out of the flow, so that nothing moves below the finger. */
   .cr-post .cr-state {
-    order: -1;
+    position: absolute;
+    inset-block-end: 100%;
+    white-space: nowrap;
   }
 }
 @media (width >= 56rem) {
@@ -1228,6 +1231,9 @@ a:hover {
 
 /* The needle stays at twelve o'clock; the disc turns under it as time goes on and
    the needle moves a ring further in with every round. The script sets --turn and --needle. */
+.cr-turn .cr-disc[data-edges] {
+  cursor: pointer; /* A colour plays its chapter. */
+}
 .cr-turn .cr-disc {
   transform: rotate(var(--turn, 0turn));
   transition: transform 0.7s cubic-bezier(0.3, 0.9, 0.3, 1);
