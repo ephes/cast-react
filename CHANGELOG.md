@@ -17,6 +17,9 @@
   click, and the dock keeps an episode playing while you move through the site.
 - The cover picture of a post appears in its disc. An episode names the people
   who speak, and links its topics and files.
+- The entry script holds no code that another script imports. With Django's
+  hashed static files it has two addresses and would run twice, with two
+  player states.
 - Pages load `appearance.js` instead of an inline script, so a Content Security
   Policy needs no hash or nonce for the theme. The theme has an icon
   (`icon.svg`) of its own.

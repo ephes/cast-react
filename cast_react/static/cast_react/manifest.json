@@ -1,4 +1,11 @@
 {
+  "_app-wPtOo1GA.js": {
+    "file": "app-wPtOo1GA.js",
+    "name": "app",
+    "dynamicImports": [
+      "js/cast_react/islands.tsx"
+    ]
+  },
   "fonts/besley-italic-latin-ext.woff2": {
     "file": "besley-italic-latin-ext-D6TAjrBH.woff2",
     "src": "fonts/besley-italic-latin-ext.woff2"
@@ -24,21 +31,21 @@
     "src": "fonts/imbue-black-latin.woff2"
   },
   "js/cast_react/islands.tsx": {
-    "file": "islands-Bz1wnR93.js",
+    "file": "islands-D87rvcln.js",
     "name": "islands",
     "src": "js/cast_react/islands.tsx",
     "isDynamicEntry": true,
     "imports": [
-      "js/cast_react/main.ts"
+      "_app-wPtOo1GA.js"
     ]
   },
   "js/cast_react/main.ts": {
-    "file": "main-0SE2D8id.js",
+    "file": "main-CGX6_zEw.js",
     "name": "main",
     "src": "js/cast_react/main.ts",
     "isEntry": true,
-    "dynamicImports": [
-      "js/cast_react/islands.tsx"
+    "imports": [
+      "_app-wPtOo1GA.js"
     ],
     "css": [
       "main-CERjwE25.css"

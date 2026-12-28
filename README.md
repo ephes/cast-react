@@ -221,7 +221,8 @@ Node.js service.
 
 In the browser:
 
-- `main.ts` runs on every page: appearance, popups, play buttons, filters and
+- `main.ts` is the entry and only loads `app.ts`, which runs on every page:
+  appearance, popups, play buttons, filters and
   navigation. Links inside the blog fetch the next page and exchange its body,
   so that audio keeps playing. If that fails, the browser follows the link.
 - `islands.tsx` has the React parts. An element with `data-cr-island` names
@@ -346,7 +347,8 @@ cast_react/templates/cast/react/     Django templates (the theme contract)
 cast_react/templatetags/             what the templates need from Python
 cast_react/discs.py                  draws the discs
 cast_react/static/src/js/cast_react/ scripts (TypeScript)
-  main.ts                            entry of every page
+  main.ts                            entry of every page, loads app.ts
+  app.ts                             what runs on every page
   islands.tsx                        entry of the React parts
   player/                            audio store, player, transcript, dock
   components/                        comment form, picture viewer, icons

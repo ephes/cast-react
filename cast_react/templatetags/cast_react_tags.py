@@ -16,7 +16,7 @@ from django.utils.formats import date_format
 from django.utils.html import format_html, format_html_join, json_script
 from django.utils.safestring import SafeString, mark_safe
 from django.utils.translation import gettext, npgettext, pgettext
-from django_vite.templatetags.django_vite import vite_asset_url
+from django_vite.templatetags.django_vite import vite_asset, vite_asset_url
 
 from cast_react import discs
 from cast_react.headline import name_classes
@@ -248,6 +248,17 @@ def cast_react_newsletter_form(context):
 @register.simple_tag(takes_context=True)
 def cast_react_absolute_link(context, value):
     return safe_link(value, context.get("request"))
+
+
+@register.simple_tag
+def cast_react_bundle() -> str:
+    """Stylesheet and script of the theme, without django-vite's hints to preload further scripts.
+
+    Where Django hashes static files, the hints name other addresses than the
+    imports inside of the scripts, and browsers would download everything twice.
+    """
+    tags = vite_asset("js/cast_react/main.ts", app="cast_react").split("\n")
+    return mark_safe("\n".join(tag for tag in tags if 'rel="modulepreload"' not in tag))
 
 
 @register.simple_tag

@@ -33,7 +33,7 @@
       {% cast_react_fonts %}
       {% vite_react_refresh app="cast_react" %}
       {% vite_hmr_client app="cast_react" %}
-      {% vite_asset 'js/cast_react/main.ts' app="cast_react" %}
+      {% cast_react_bundle %}
     {% endblock theme_assets %}
     {% block javascript %}{% endblock javascript %}
   </head>

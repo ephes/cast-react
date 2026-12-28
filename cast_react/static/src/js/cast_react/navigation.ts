@@ -32,6 +32,7 @@ interface Entry {
 const cache = new Map<string, Entry>();
 const scrollPositions = new Map<string, number>();
 let hooks: PageHooks = { leave: () => undefined, enter: () => undefined };
+// The entry of the history whose page is on the screen.
 let entryKey = "initial";
 let entryCounter = 0;
 let ticket = 0;
@@ -429,16 +430,20 @@ export function startNavigation(pageHooks: PageHooks): void {
       return;
     }
     scrollPositions.set(entryKey, window.scrollY);
-    entryKey = key ?? newEntryKey();
-    const top = scrollPositions.get(entryKey);
+    const nextKey = key ?? newEntryKey();
+    const top = scrollPositions.get(nextKey);
     if (top !== undefined) {
       url.hash = "";
     }
+    const arrive = () => {
+      entryKey = nextKey;
+    };
     if (href === shownHref) {
+      arrive();
       scrollToTarget(url.hash, top ?? 0);
       return;
     }
-    void show(url, { restored: true }, () => undefined, top ?? 0).then((outcome) => {
+    void show(url, { restored: true }, arrive, top ?? 0).then((outcome) => {
       if (outcome === "failed") {
         window.location.reload();
       }

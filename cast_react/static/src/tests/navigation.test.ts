@@ -186,8 +186,13 @@ it("leaves the page alone that a reader is already on the way to", async () => {
 });
 
 it("forgets a page on its way when Forward leads back to the one shown", async () => {
-  serve({ "/show/one/": post });
+  serve({ "/show/one/": post, "/show/": list });
   await visit("/show/one/");
+  await visit("/show/");
+  vi.stubGlobal("scrollY", 900);
+  await visit("/show/one/");
+  forgetPages();
+  vi.stubGlobal("scrollY", 40);
   let answer: (response: Response) => void = () => undefined;
   vi.stubGlobal(
     "fetch",
@@ -203,6 +208,12 @@ it("forgets a page on its way when Forward leads back to the one shown", async (
   expect(window.location.pathname).toBe("/show/one/");
   expect(document.title).toBe("One");
   expect(document.documentElement.classList).not.toContain("cr-navigating");
+  // The place in the list is still known.
+  serve({ "/show/": list });
+  window.history.back();
+  await tick(50);
+  expect(document.title).toBe("List");
+  expect(window.scrollTo).toHaveBeenLastCalledWith({ top: 900, behavior: "instant" });
 });
 
 it("takes one part from a fresh copy of the page", async () => {

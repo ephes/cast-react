@@ -3,6 +3,7 @@ import json
 import re
 import sys
 from html import unescape
+from pathlib import Path
 from types import SimpleNamespace
 
 import pytest
@@ -108,6 +109,7 @@ def test_blog_index_is_complete_without_script(client, podcast):
     # The production bundle from the committed manifest.
     assert re.search(r'src="/static/cast_react/main-[\w-]+\.js"', html)
     assert re.search(r'href="/static/cast_react/main-[\w-]+\.css"', html)
+    assert "modulepreload" not in html
 
 
 def test_list_needs_no_query_per_post(client, podcast):
@@ -754,6 +756,7 @@ def rendered_page(response) -> str:
     return html
 
 
+STATIC = Path(cast_react.__file__).parent / "static" / "cast_react"
 PERIOD_FORMS = ("cr-search", "cr-period")
 
 
@@ -1325,3 +1328,15 @@ def test_an_episode_names_its_notes_for_screen_readers(client, podcast):
     _blog, episode, _audio = podcast
     html = client.get(episode.url).content.decode()
     assert html.index("</h1>") < html.index('<h2 class="cr-sr">About this episode</h2>') < html.index("cr-notes")
+
+
+def test_no_script_imports_the_entry():
+    """Hashed static files give the entry a second address, and with it a second player state."""
+    manifest = json.loads((STATIC / "manifest.json").read_text())
+    entries = {name for name, chunk in manifest.items() if chunk.get("isEntry")}
+    assert entries == {"js/cast_react/main.ts"}
+    for chunk in manifest.values():
+        assert not entries & {*chunk.get("imports", ()), *chunk.get("dynamicImports", ())}
+    entry_files = {manifest[name]["file"] for name in entries}
+    for script in STATIC.glob("*.js"):
+        assert not [file for file in entry_files if file in script.read_text()]

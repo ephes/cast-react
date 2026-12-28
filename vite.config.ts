@@ -42,6 +42,10 @@ export default defineConfig({
       input: {
         main: resolve(source, "js/cast_react/main.ts"),
       },
+      output: {
+        // The entry must not hold code that islands.tsx imports; main.ts says why.
+        manualChunks: (id) => (id.endsWith("/js/cast_react/app.ts") || id.includes("preload-helper") ? "app" : undefined),
+      },
     },
   },
   test: {
