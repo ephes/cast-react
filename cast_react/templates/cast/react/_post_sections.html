@@ -1,0 +1,9 @@
+{% load wagtailcore_tags %}
+{# The content blocks of a post. audio.html looks at cr_tracks to know which players the page shows itself. #}
+{% for block in page.body %}
+  {% if block.block_type != "detail" or render_detail %}
+    <section class="block-{{ block.block_type }}">
+      {% include_block block %}
+    </section>
+  {% endif %}
+{% endfor %}

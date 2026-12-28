@@ -1,0 +1,8 @@
+{% load cast_react_tags i18n %}
+{# The people of an episode as a sentence. Transcript.tsx finds the portraits of speakers here. #}
+{% cast_react_people episode_contributors as people %}
+{% if people.hosts and people.guests %}
+  <p class="cr-with">{% blocktranslate trimmed with hosts=people.hosts guests=people.guests context "cast-react" %}With {{ hosts }}, joined by {{ guests }}.{% endblocktranslate %}</p>
+{% elif people.all %}
+  <p class="cr-with">{% blocktranslate trimmed with people=people.all context "cast-react" %}With {{ people }}.{% endblocktranslate %}</p>
+{% endif %}

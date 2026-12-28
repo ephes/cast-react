@@ -1,12 +1,42 @@
 {% extends "./base.html" %}
+{% load cast_react_tags i18n wagtailcore_tags %}
 
 {% block title %}{{ page.seo_title|default:page.title }}{% endblock title %}
 
 {% block description %}
   <meta name="description" content="{{ page.search_description|default:page.title }}">
+  {% if canonical_url %}<link rel="canonical" href="{{ canonical_url }}">{% endif %}
 {% endblock description %}
 
-{% block reactjs-data %}
-  {{ block.super }}
-  data-route-name="PostList"
-{% endblock reactjs-data %}
+{% block page_kind %}list{% endblock page_kind %}
+
+{% block page_header %}{% include "./_page_header.html" with page_kind="list" %}{% endblock page_header %}
+
+{% block main %}{% block content %}
+  {% cast_react_filters filterset as cr_filters %}
+  <header class="cr-hero cr-row">
+    <div class="cr-plate">
+      {% cast_react_site_disc page page.title cr_subscribe.coverUrl %}
+      {% if cr_subscribe.coverUrl %}<img class="cr-hub cr-label" src="{{ cr_subscribe.coverUrl }}" width="512" height="512" alt="">{% endif %}
+    </div>
+    <div class="cr-head">
+      <h1 class="cr-name {{ page.title|cast_react_name_classes }}">{{ page.title }}</h1>
+      {% if page.subtitle %}<p class="cr-motto">{{ page.subtitle }}</p>{% endif %}
+      {% if page.description %}<div class="cr-motto cr-prose">{{ page.description|richtext }}</div>{% endif %}
+    </div>
+    {% include "./_subscribe.html" %}
+  </header>
+
+  {% include "./_filters.html" %}
+
+  {# navigation.ts exchanges this part when a filter changes. #}
+  <section data-cr-region="results" aria-label="{% translate 'Posts' context 'cast-react' %}">
+    {% cast_react_rows posts as cr_rows %}
+    {% for row in cr_rows %}
+      {% include "./_row.html" with post=row.post track=row.track tracks=row.tracks cover=row.cover %}
+    {% empty %}
+      <div class="cr-row"><p class="cr-nothing"><b>{% translate "No post matches." context "cast-react" %}</b> {% translate "Try fewer words or another month." context "cast-react" %}</p></div>
+    {% endfor %}
+    {% include "./pagination.html" %}
+  </section>
+{% endblock content %}{% endblock main %}

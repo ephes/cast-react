@@ -8,35 +8,19 @@
 {% endblock page_header %}
 
 {% block content %}
-  <div class="cr-feed-intro">
-    {% if is_podcast and blog.itunes_artwork.original %}
-      <img class="cr-feed-intro__cover" src="{{ blog.itunes_artwork.original.url }}" alt="" width="96" height="96" decoding="async">
-    {% endif %}
-    <div>
-      <h1>{% if is_podcast %}{% translate "Subscribe" %}{% else %}{% translate "Feeds" %}{% endif %}</h1>
-      <p class="cr-feed-intro__title">{{ blog.title }}</p>
-      {% if blog.description %}<div class="cr-feed-intro__description">{{ blog.description|richtext }}</div>{% endif %}
-    </div>
-  </div>
+  {% translate "or" context "cast-react" as or_word %}
+  <h1>{% if is_podcast %}{% translate "Subscribe" %}{% else %}{% translate "Feeds" %}{% endif %}</h1>
+  {% if blog.description %}<div class="cr-motto">{{ blog.description|richtext }}</div>{% endif %}
 
   {% if is_podcast %}
     {% if cr_subscribe.platformLinks %}
-      <section class="cr-feed-platforms">
-        <h2>{% translate "Listen in your podcast app" %}</h2>
-        <div class="cr-subscribe__links">
-          {% for link in cr_subscribe.platformLinks %}
-            <a class="cr-button cr-subscribe-app" href="{{ link.url }}">
-              {% include "./_subscribe_icon.html" with icon=link.icon only %}
-              {{ link.label }}
-            </a>
-          {% endfor %}
-        </div>
-      </section>
+      {% cast_react_links cr_subscribe.platformLinks or_word as apps %}
+      <p class="cr-say">{% blocktranslate trimmed context "cast-react" %}Listen in {{ apps }}.{% endblocktranslate %}</p>
     {% endif %}
     {% block podlove_subscribe_button %}{% endblock podlove_subscribe_button %}
 
     {% if podcast_feeds and cr_subscribe.availableFormats %}
-      <section class="cr-feed-card">
+      <section class="cr-feed">
         <h2>{% translate "Use the feed in any other app" %}</h2>
         <p>{% translate "Copy the RSS URL into your podcast app to subscribe." %}</p>
         {% for feed in podcast_feeds %}
@@ -79,25 +63,22 @@
 
   {% cast_react_newsletter_form as newsletter_form %}
   {% if newsletter_form %}
-    <section class="cr-feed-card cr-feed-newsletter">
+    <section class="cr-feed cr-feed-newsletter">
       <h2>{% translate "By email" %}</h2>
       {{ newsletter_form }}
     </section>
   {% endif %}
 
   {% if cr_subscribe.followLinks %}
-    <section class="cr-feed-follow">
+    {% cast_react_links cr_subscribe.followLinks or_word as follow %}
+    <section class="cr-feed cr-feed-follow">
       <h2>{% if is_podcast %}{% translate "Follow the show" %}{% else %}{% translate "Follow" %}{% endif %}</h2>
       <p>{% if is_podcast %}{% translate "News, episode announcements and conversation with the hosts." %}{% else %}{% translate "News and conversation beyond the feed." %}{% endif %}</p>
-      <ul class="cr-follow__links">
-        {% for link in cr_subscribe.followLinks %}
-          <li><a href="{{ link.url }}"{% if link.rel %} rel="{{ link.rel }}"{% endif %}>{{ link.label }}</a></li>
-        {% endfor %}
-      </ul>
+      <p class="cr-say">{% blocktranslate trimmed context "cast-react" %}Follow and write: {{ follow }}.{% endblocktranslate %}</p>
     </section>
   {% endif %}
 
-  <section class="cr-feed-card">
+  <section class="cr-feed">
     <h2>{% translate "Blog feeds" %}</h2>
     <p>{% translate "A feed reader collects new posts from the sites you follow." %}</p>
     {% translate "Blog" as blog_feed_name %}

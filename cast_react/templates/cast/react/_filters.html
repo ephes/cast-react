@@ -1,0 +1,23 @@
+{% load i18n %}
+{# Works without script; filterForm.ts exchanges the region and the results in place. #}
+<div class="cr-row">
+  <form class="cr-ask" id="cr-search" data-cr-filters role="search" action="{{ blog_url_for_request }}" method="get" aria-label="{% translate 'Search and filters' context 'cast-react' %}">
+    {% if request.GET.theme %}<input type="hidden" name="theme" value="{{ request.GET.theme }}">{% endif %}
+    <p class="cr-find">
+      <label for="cr-search-field">{% translate "Search for" context "cast-react" %}</label>
+      <input id="cr-search-field" type="search" name="search" value="{{ cr_filters.values.search }}" autocomplete="off" enterkeyhint="search">
+      <button class="cr-knob" type="submit" aria-label="{% translate 'Search' context 'cast-react' %}">{% include "./_icon.html" with icon="search" only %}</button>
+    </p>
+    <div class="cr-line" data-cr-region="filters">
+      {% for name, value in cr_filters.kept %}<input type="hidden" name="{{ name }}" value="{{ value }}">{% endfor %}
+      {{ cr_filters.sentence }}
+      {% if cr_filters.active %}<a class="cr-pick-link" href="{{ cr_filters.clear_href }}" data-cr-results-link>{% translate "Show everything again" context "cast-react" %}</a>{% endif %}
+    </div>
+    <p class="cr-sr" role="status" data-cr-status>{{ cr_filters.amount }}</p>
+  </form>
+  {# The date fields in the sentence belong to this form: a period takes the place of a chosen month. #}
+  <form id="cr-period" data-cr-filters data-cr-region="period" action="{{ blog_url_for_request }}" method="get" hidden>
+    {% if request.GET.theme %}<input type="hidden" name="theme" value="{{ request.GET.theme }}">{% endif %}
+    {% for name, value in cr_filters.kept_with_period %}<input type="hidden" name="{{ name }}" value="{{ value }}">{% endfor %}
+  </form>
+</div>

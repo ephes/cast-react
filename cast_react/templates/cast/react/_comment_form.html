@@ -1,0 +1,10 @@
+{% load i18n %}
+{# What Comments.tsx renders first, so that nothing moves when it takes over. #}
+<form class="cr-form-fields" inert>
+  <p class="cr-field"><label for="cr-comment-name">{% translate "My name is" context "cast-react" %}</label><input id="cr-comment-name" type="text"></p>
+  <p class="cr-field"><label for="cr-comment-email">{% translate "My email (not shown)" context "cast-react" %}</label><input id="cr-comment-email" type="email"></p>
+  <p class="cr-field"><label for="cr-comment-text">{% translate "My comment" context "cast-react" %}</label><textarea id="cr-comment-text" rows="4"></textarea></p>
+  <p class="cr-send"><button type="button" class="cr-button">{% translate "Send" context "cast-react" %}</button></p>
+  <p></p>
+</form>
+<noscript><p>{% translate "Writing a comment needs JavaScript." context "cast-react" %}</p></noscript>

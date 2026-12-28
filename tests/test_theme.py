@@ -10,7 +10,6 @@ from cast import devdata
 from cast.models import Audio, Blog, ChapterMark, Episode, Post, TemplateBaseDirectory
 from cast.models.itunes import ItunesArtWork
 from cast.models.theme import get_required_template_names, get_template_base_dir_choices
-from django import VERSION as DJANGO_VERSION
 from django.apps import apps
 from django.contrib import messages
 from django.core.files.uploadedfile import SimpleUploadedFile
@@ -20,7 +19,7 @@ from django.template import Context, engines
 from django.template.loader import get_template, render_to_string
 from django.test.utils import CaptureQueriesContext
 from django.urls import include, path, reverse
-from django.utils import timezone, translation
+from django.utils import timezone
 from django.utils.html import escape
 from django.utils.safestring import mark_safe
 from wagtail import urls as wagtail_urls
@@ -54,27 +53,18 @@ def podcast(db):
     return podcast, episode, audio
 
 
-def configuration(html: str) -> dict[str, str]:
-    tag = re.search(r'<script id="cast-react-configuration"[^>]*>', html, re.DOTALL)
-    assert tag is not None, "configuration element missing"
-    return dict(re.findall(r'data-([a-z-]+)="([^"]*)"', tag.group(0)))
+def shown_links(html: str, path: str) -> int:
+    return len(re.findall(rf'<a [^>]*href="(?:http://testserver)?{re.escape(path)}"', html))
 
 
-def subscribe_json(html: str) -> dict:
-    script = re.search(r'<script id="cast-react-subscribe" type="application/json">(.*?)</script>', html, re.DOTALL)
-    assert script is not None, "subscription configuration missing"
-    return json.loads(script[1])
-
-
-def assert_prepaint_appearance(html: str, nonce: str | None = None):
+def assert_prepaint_appearance(html: str):
+    """The saved appearance is applied by a file, before any style and without an inline script."""
     head = html.split("</head>", 1)[0]
     assert '<meta name="color-scheme" content="light dark">' in head
-    script = re.search(r"(<script\b[^>]*>)[^<]+cast-color-scheme[^<]+</script>", head)
-    assert script is not None
-    assert script[1] == (f'<script nonce="{nonce}">' if nonce else "<script>")
-    assert 'localStorage.getItem("cast-color-scheme") ?? localStorage.getItem("cast-react-color-scheme")' in script[0]
-    assert "document.documentElement.dataset.colorScheme = scheme" in script[0]
-    assert not re.search(r'<style\b|rel="stylesheet"', head[: script.start()])
+    script = head.index('<script src="/static/cast_react/appearance.js"></script>')
+    assert not re.search(r'<style\b|rel="stylesheet"', head[:script])
+    inline = re.findall(r"<script(?![^>]*(?:src=|application/(?:ld\+)?json))[^>]*>(.*?)</script>", html, re.DOTALL)
+    assert [text for text in inline if "site script" not in text] == []
 
 
 def test_app_config():
@@ -95,78 +85,243 @@ def test_required_templates_exist(name):
 def test_error_pages_render_without_context(name):
     html = render_to_string(f"cast/{THEME}/{name}")
     assert "<h1>" in html
-    assert "cast-react-configuration" not in html
     assert_prepaint_appearance(html)
     assert ':root[data-color-scheme="light"] { color-scheme: light; }' in html
     assert ':root[data-color-scheme="dark"] { color-scheme: dark; }' in html
 
 
-@pytest.mark.skipif(DJANGO_VERSION < (6, 0), reason="Django's CSP middleware requires Django 6.0+")
-def test_prepaint_appearance_uses_the_csp_nonce(rf, settings):
-    from django.middleware.csp import ContentSecurityPolicyMiddleware
-    from django.utils.csp import CSP
-
-    settings.SECURE_CSP = {"script-src": [CSP.SELF, CSP.NONCE]}
-    settings.TEMPLATES = [
-        {
-            **settings.TEMPLATES[0],
-            "OPTIONS": {"context_processors": ["django.template.context_processors.csp"]},
-        }
-    ]
-
-    def render_error(request):
-        return HttpResponse(render_to_string(f"cast/{THEME}/404.html", request=request), status=404)
-
-    middleware = ContentSecurityPolicyMiddleware(render_error)
-    response = middleware(rf.get("/missing/"))
-    nonce = re.fullmatch(r"script-src 'self' 'nonce-([^']+)'", response[CSP.HEADER_ENFORCE])
-    assert nonce is not None
-    assert_prepaint_appearance(response.content.decode(), nonce=nonce[1])
-
-    response = render_error(rf.get("/missing/"))
-    assert_prepaint_appearance(response.content.decode())
-
-
-def test_blog_index_configures_the_app(client, podcast):
-    blog, _episode, _audio = podcast
+def test_blog_index_is_complete_without_script(client, podcast):
+    blog, episode, audio = podcast
     response = client.get(blog.url)
     assert response.status_code == 200
     html = response.content.decode()
     assert response.templates[0].name == f"cast/{THEME}/blog_list_of_posts.html"
-    data = configuration(html)
-    assert data["route-name"] == "PostList"
-    assert data["blog-url"] == blog.url
-    assert data["blog-id"] == str(blog.pk)
-    assert data["blog-title"] == blog.title
-    assert data["wagtail-api-pages-url"] == "/cast/api/wagtail/pages/"
-    assert data["api-facet-counts-url"].startswith("/cast/api/facet_counts/")
-    assert data["csrf-token"]
-    assert int(data["pagination-page-size"]) > 0
-    assert '<div id="app"></div>' in html
+    assert f'<body data-cr-page="list" data-cr-blog="{blog.url}" data-cr-feed-page="' in html
+    assert "<p>About the <b>show</b></p>" in html
+    assert re.search(rf'<h2[^>]*><a href="[^"]*{re.escape(episode.url)}">{re.escape(episode.title)}</a></h2>', html)
+    assert "in_all heading" in html
+    assert "only_in_detail heading" not in html
+    assert f'data-cr-play="{audio.pk}"' in html
+    assert player_payload(html, audio.pk)["sources"]
+    assert shown_links(html, reverse("cast:feed_detail", kwargs={"slug": blog.slug}))
     assert_prepaint_appearance(html)
-    assert '<template id="cast-react-blog-description"><p>About the <b>show</b></p></template>' in html
-    feed_page = reverse("cast:feed_detail", kwargs={"slug": blog.slug})
-    assert data["feed-url"] == feed_page
-    assert subscribe_json(html)["feedPageUrl"] == f"http://testserver{feed_page}"
-    assert subscribe_json(html)["isPodcast"] is True
     # The production bundle from the committed manifest.
     assert re.search(r'src="/static/cast_react/main-[\w-]+\.js"', html)
     assert re.search(r'href="/static/cast_react/main-[\w-]+\.css"', html)
 
 
-def test_episode_page_configures_the_detail_route(client, podcast):
-    _blog, episode, _audio = podcast
+def test_list_needs_no_query_per_post(client, podcast):
+    blog, episode, _audio = podcast
+
+    def queries() -> int:
+        with CaptureQueriesContext(connection) as captured:
+            assert client.get(blog.url).status_code == 200
+        return len(captured)
+
+    queries()  # Fill the caches of content types and sites.
+    before = queries()
+    for num in (2, 3, 4):
+        other = Audio(user=episode.owner, title=f"Audio {num}", mp3=devdata.create_mp3_file(unique_name=True))
+        other.save(duration=False, cache_file_sizes=False)
+        ChapterMark.objects.create(audio=other, start="00:00:10", title="Chapter")
+        devdata.create_episode(blog=blog, podcast_audio=other, num=num)
+        devdata.create_post(blog=blog, num=num + 10)
+    assert queries() <= before + 2
+
+
+def test_a_period_takes_the_place_of_the_month(client, podcast):
+    blog, episode, _audio = podcast
+    html = client.get(blog.url, {"date_facets": f"{episode.visible_date:%Y-%m}", "search": "Episode"}).content.decode()
+    search, period = (re.search(rf'<form[^>]*id="{name}".*?</form>', html, re.DOTALL)[0] for name in PERIOD_FORMS)
+    assert 'name="date_facets"' in search
+    assert 'name="date_facets"' not in period
+    assert '<input type="hidden" name="search" value="Episode">' in period
+    assert html.count('type="date" form="cr-period"') == 2
+    # A search keeps the period.
+    html = client.get(blog.url, {"date_after": "2020-01-01"}).content.decode()
+    assert '<input type="hidden" name="date_after" value="2020-01-01">' in html
+
+
+@pytest.mark.parametrize(
+    ("facets", "sentence"),
+    [
+        (["search", "tag_facets", "o"], "1 episode: all topics, newest first."),
+        (["search"], "1 episode."),
+        (["search", "date_facets", "tag_facets", "o"], "1 episode about all topics from all months, newest first."),
+        (["search", "date", "tag_facets", "o"], "1 episode about all topics from all months, newest first."),
+        (["search", "date_facets", "category_facets"], "0 episodes: tools, all months. Show everything again"),
+    ],
+)
+def test_sentence_without_filters_a_site_leaves_out(client, podcast, settings, facets, sentence):
+    if not HAS_NEWSLETTER:
+        pytest.skip("django-cast 0.2.70 needs all of its filters")
+    settings.CAST_FILTERSET_FACETS = facets
+    blog, _episode, _audio = podcast
+    html = client.get(blog.url, {"category_facets": "tools", "date_after": "2020-01-01"} if facets[-1] != "o" else {})
+    html = html.content.decode()
+    assert ('name="date_after" value=""' in html) == ("date" in facets)
+    line = re.search(r'<div class="cr-line".*?</div>\s*<p class="cr-sr"', html, re.DOTALL)[0]
+    line = re.sub(r'<div class="cr-sheet">.*?</div></details>', "", line, flags=re.DOTALL)
+    assert " ".join(re.sub(r"<[^>]+>|<p.*", "", line).split()).replace(" .", ".").replace(" ,", ",") == sentence
+
+
+def test_numbers_for_scripts_have_no_thousands_separator(client, podcast, settings):
+    settings.USE_THOUSAND_SEPARATOR = True
+    settings.LANGUAGE_CODE = "de"
+    blog, episode, _audio = podcast
+    audio = Audio(pk=12345, user=episode.owner, title="Long", mp3=devdata.create_mp3_file(unique_name=True))
+    audio.save(duration=False, cache_file_sizes=False)
+    ChapterMark.objects.create(audio=audio, start="00:30:10", title="Late")
+    episode.podcast_audio = audio
+    episode.save()
+    html = client.get(episode.url).content.decode()
+    for attribute in ("data-cr-play", "data-cr-disc", "data-cr-chapters", "data-audio"):
+        assert f'{attribute}="12345"' in html
+    assert 'href="?t=1810"' in html
+    assert "12.345" not in html
+
+
+def test_filters_are_a_form_that_works_without_script(client, podcast):
+    from cast.models import PostCategory
+
+    blog, episode, _audio = podcast
+    category = PostCategory.objects.create(name="Tools & <Toys>", slug="tools")
+    episode.categories.add(category)
+    episode.tags.add("audio")
+    episode.save()
+    html = client.get(blog.url).content.decode()
+    form = re.search(r"<form[^>]*data-cr-filters.*?</form>", html, re.DOTALL)[0]
+    assert f'action="{blog.url}" method="get"' in form
+    links = dict(re.findall(r'<a[^>]* href="([^"]+)" data-cr-results-link[^>]*>(.*?)</a>', form))
+    assert links["?category_facets=tools"] == "Tools &amp; &lt;Toys&gt;<small>1</small>"
+    assert links["?tag_facets=audio"] == "audio<small>1</small>"
+    assert f"?date_facets={episode.visible_date:%Y-%m}" in links
+    assert links["?o=visible_date"] == "newest first"
+    assert "Show everything again" not in form
+
+    found = client.get(blog.url, {"category_facets": "tools", "search": "x&y", "theme": THEME}).content.decode()
+    form = re.search(r"<form[^>]*data-cr-filters.*?</form>", found, re.DOTALL)[0]
+    assert 'value="x&amp;y"' in form
+    # Searching again keeps the category and the previewed theme.
+    assert '<input type="hidden" name="category_facets" value="tools">' in form
+    assert '<input type="hidden" name="theme" value="react">' in form
+    assert '<a class="cr-pick-link" href="?theme=react" data-cr-results-link>Show everything again</a>' in form
+    assert "No post matches" in found
+
+
+def test_page_links_keep_the_filters(client, podcast, monkeypatch):
+    from cast import appsettings
+
+    blog, _episode, _audio = podcast
+    monkeypatch.setattr(appsettings, "POST_LIST_PAGINATION", 1)
+    devdata.create_post(blog=blog, num=2)
+    html = client.get(blog.url, {"o": "visible_date", "theme": THEME}).content.decode()
+    assert '<a href="?o=visible_date&amp;theme=react&amp;page=2" rel="next">Newer posts</a>' in html
+    html = client.get(blog.url, {"o": "visible_date", "page": 2}).content.decode()
+    assert '<a href="?o=visible_date&amp;page=1" rel="prev">Older posts</a>' in html
+
+
+def test_episode_page_is_complete_without_script(client, podcast):
+    blog, episode, audio = podcast
     response = client.get(episode.url)
     assert response.status_code == 200
     html = response.content.decode()
-    data = configuration(html)
-    assert data["route-name"] == "PostDetail"
-    assert data["post-slug"] == episode.slug
-    assert data["page-type"] == "cast.Episode"
+    assert f'<body data-cr-page="post" data-cr-blog="{blog.url}" data-cr-feed-page="' in html
     assert f"<title>{episode.title}</title>" in html
-    assert 'rel="canonical"' in html
-    assert subscribe_json(html)["isPodcast"] is True
+    assert len(re.findall(r"<h1", html)) == 1
+    assert html.count('rel="canonical"') == 1
+    assert "only_in_detail heading" in html
+    assert "Second chapter" in html.split("cast-player-data", 1)[1].split("</script>", 1)[1]
+    payload = player_payload(html, audio.pk)
+    assert {"start": 10, "title": "Second chapter"} in payload["chapters"]
+    cues = client.get(payload["transcript"]["url"]).json()["cues"]
+    assert [cue["text"] for cue in cues] == ["Hello."]
+    assert html.count(f'data-cr-play="{audio.pk}"') == 1
+    # Chapters, transcript and the player's place are there before any script runs.
+    assert '<a href="?t=10" data-cr-seek="10' in html
+    assert 'data-cr-island="transcript"' in html
+    assert re.search(rf'data-cr-island="player" data-audio="{audio.pk}">\s*<div class="cr-controls" inert>', html)
     assert_prepaint_appearance(html)
+
+
+def test_people_of_an_episode_are_a_sentence():
+    def person(name, role, href="", avatar=""):
+        return SimpleNamespace(display_name=name, role=role, href=href, get_avatar_rendition_url=lambda: avatar)
+
+    template = engines["django"].from_string('{% include "cast/react/_people.html" %}')
+
+    def sentence(*people):
+        html = template.render({"episode_contributors": people})
+        return " ".join(re.sub(r"<[^>]+>", " ", html).split()), html
+
+    mara = person("Mara <M>", "host", href="/mara/", avatar="/media/mara.jpg")
+    text, html = sentence(mara, person("Tobias", "co_host"), person("Ines", "guest"))
+    assert text == "With Mara &lt;M&gt; and Tobias , joined by Ines ."
+    assert '<a href="/mara/" data-cr-person="Mara &lt;M&gt;"><img src="/media/mara.jpg"' in html
+    assert '<span data-cr-person="Ines"><svg' in html
+    assert sentence(person("Ines", "guest"))[0] == "With Ines ."
+    assert sentence()[0] == ""
+
+
+def test_post_ends_with_its_topics_and_files(client, podcast):
+    blog, episode, audio = podcast
+    episode.tags.add("audio")
+    episode.save()
+    html = client.get(episode.url, {"theme": THEME}).content.decode()
+    assert f'More about <a href="{blog.url}?tag_facets=audio&amp;theme=react">audio</a>.' in html
+    assert re.search(r'Download the audio as <a href="[^"]+" download>MP3</a>\.', html)
+
+
+def test_every_further_audio_has_a_player_in_the_text(client, podcast):
+    _blog, episode, audio = podcast
+    other = Audio(user=audio.user, title="Trailer", mp3=devdata.create_mp3_file(unique_name=True))
+    other.save(duration=False, cache_file_sizes=False)
+    episode.body = json.dumps(
+        [{"type": "overview", "value": [{"type": "audio", "value": other.pk}, {"type": "audio", "value": audio.pk}]}]
+    )
+    episode.save()
+    html = client.get(episode.url).content.decode()
+    assert html.index(f'id="cast-player-data-{audio.pk}"') < html.index(f'id="cast-player-data-{other.pk}"')
+    islands = re.findall(r'data-cr-island="player" data-audio="(\d+)"( data-secondary)?', html)
+    assert islands == [(str(audio.pk), ""), (str(other.pk), " data-secondary")]
+
+
+def comment_on(page, text, parent=None, user_name="Henrik"):
+    from django.contrib.contenttypes.models import ContentType
+    from django_comments import get_model
+
+    return get_model().objects.create(
+        content_type=ContentType.objects.get_for_model(page),
+        object_pk=page.pk,
+        site_id=1,
+        user_name=user_name,
+        comment=text,
+        submit_date=timezone.now(),
+        parent=parent,
+        is_public=True,
+    )
+
+
+def test_comments_and_replies_are_in_the_page(client, podcast):
+    _blog, episode, _audio = podcast
+    first = comment_on(episode, "First <b>one</b>\n\nSecond paragraph")
+    comment_on(episode, "An answer", parent=first, user_name="")
+    html = client.get(episode.url).content.decode()
+    assert "2 comments" in html
+    assert "<p>First &lt;b&gt;one&lt;/b&gt;</p>" in html
+    nested = rf'<li class="cr-note" id="comment-{first.pk}">.*?<ol class="cr-talk">.*?An answer'
+    assert re.search(nested, html, re.DOTALL)
+    config = re.search(r'<script id="cr-comment-config" type="application/json">(.*?)</script>', html)
+    data = json.loads(config[1])
+    assert data["postUrl"] and data["csrfToken"] and data["security"]["security_hash"]
+    assert f'data-cr-reply="{first.pk}"' in html
+
+    episode.comments_enabled = False
+    episode.save()
+    html = client.get(episode.url).content.decode()
+    assert "An answer" in html
+    assert "cr-comment-config" not in html
+    assert "data-cr-reply" not in html
 
 
 @pytest.mark.parametrize("inherited", [False, True])
@@ -185,8 +340,9 @@ def test_restricted_podcast_hides_subscription_links(client, podcast, settings, 
         response = client.get(url)
         assert response.status_code == 200
         html = response.content.decode()
-        assert configuration(html)["feed-url"] == ""
-        data = subscribe_json(html)
+        assert not shown_links(html, reverse("cast:feed_detail", kwargs={"slug": blog.slug}))
+        request = response.wsgi_request
+        data = cast_react_subscribe(Context({"blog": blog, "request": request}))
         assert data["feedPageUrl"] == data["podcastRssUrl"] == data["blogRssUrl"] == ""
         assert data["platformLinks"] == []
         assert data["followLinks"] == [{"label": "Mastodon", "url": "https://social.example/@show", "rel": "me"}]
@@ -295,9 +451,7 @@ def test_subscribe_page_has_no_podcast_feed_for_a_split_catalogue(client, podcas
     )
     alternate.save(duration=False, cache_file_sizes=False)
     devdata.create_episode(blog=blog, podcast_audio=alternate, num=2)
-    response = client.get(blog.url)
-    assert response.status_code == 200
-    assert subscribe_json(response.content.decode())["podcastRssUrl"] == ""
+    assert cast_react_subscribe(Context({"blog": blog}))["podcastRssUrl"] == ""
     html = rendered_page(client.get(reverse("cast:feed_detail", kwargs={"slug": blog.slug})))
     assert "Use the feed in any other app" not in html
     assert "Blog feeds" in html
@@ -365,12 +519,10 @@ def test_api_post_body_renders_overview_and_detail_in_the_right_fields(client, p
     assert "only_in_detail heading" in detail
 
 
-def test_api_overview_html_carries_article_data_and_player_payload(client, podcast):
+def test_api_overview_html_carries_the_player_payload(client, podcast):
     blog, _episode, audio = podcast
     item = api_item(client, blog, fields="html_overview")
     html = item["html_overview"]
-    assert 'class="cast-react-article-data"' in html
-    assert "data-article-date-time=" in html
     payload = player_payload(html, audio.pk)
     assert payload["audioId"] == audio.pk
     assert payload["sources"]
@@ -425,7 +577,7 @@ def test_list_overview_builds_the_player_of_its_audio_block_once(client, podcast
     episode.save()
     with CaptureQueriesContext(connection) as queries:
         item = api_item(client, blog, fields="html_overview")
-    assert item["html_overview"].count("<cast-audio-player ") == 1
+    assert item["html_overview"].count("cast-player-data-") == 1
     # The payload is the only reader of the chapter marks.
     assert sum('FROM "cast_chaptermark"' in query["sql"] for query in queries) == 1
 
@@ -437,16 +589,7 @@ def test_list_overview_puts_the_episode_audio_before_another_one(client, podcast
     episode.body = json.dumps([{"type": "overview", "value": [{"type": "audio", "value": other.pk}]}])
     episode.save()
     html = api_item(client, blog, fields="html_overview")["html_overview"]
-    assert html.index(f'id="cast-player-{audio.pk}"') < html.index(f'id="cast-player-{other.pk}"')
-
-
-def test_episode_audio_tag_needs_no_query_for_written_posts(podcast, django_assert_num_queries):
-    blog, _episode, _audio = podcast
-    created = devdata.create_post(blog=blog, body=json.dumps(devdata.create_python_body()))
-    written = Post.objects.get(pk=created.pk)
-    _ = written.specific_class  # The content type is cached after its first use.
-    with django_assert_num_queries(0):
-        assert cast_react_tags.cast_react_episode_audio(written, False) is None
+    assert html.index(f'id="cast-player-data-{audio.pk}"') < html.index(f'id="cast-player-data-{other.pk}"')
 
 
 def render_social_meta(**context) -> str:
@@ -490,21 +633,22 @@ def test_theme_parameter_selects_this_theme_for_api_html(client, podcast):
     blog, _episode, _audio = podcast
     blog.template_base_dir = "plain"
     blog.save()
-    assert "cast-react-article-data" not in api_item(client, blog, fields="html_overview")["html_overview"]
-    assert "cast-react-article-data" in api_item(client, blog, fields="html_overview", theme=THEME)["html_overview"]
+    ours = f'<script id="cast-player-data-{_audio.pk}" type="application/json">'
+    plain = api_item(client, blog, fields="html_overview")["html_overview"]
+    themed = api_item(client, blog, fields="html_overview", theme=THEME)["html_overview"]
+    assert ours not in plain
+    assert ours in themed
 
 
-def test_preview_renders_the_draft_into_the_page(client, podcast):
+def test_preview_shows_the_draft(client, podcast):
     _blog, episode, _audio = podcast
     episode.title = "Unsaved title"
     response = episode.make_preview_request()
     response.render()
     html = response.content.decode()
-    preview = re.search(r'<template id="cast-react-preview" data-title="Unsaved title">(.*?)</template>', html, re.S)
-    assert preview is not None
-    assert "only_in_detail" in preview.group(1)
-    # The published page carries no draft.
-    assert "cast-react-preview" not in client.get(episode.url).content.decode()
+    assert re.search(r"<h1[^>]*>Unsaved title</h1>", html)
+    assert "only_in_detail" in html
+    assert "Unsaved title" not in client.get(episode.url).content.decode()
 
 
 def unsaved_draft(blog, owner, *, podcast_audio=None, body=None):
@@ -520,73 +664,31 @@ def unsaved_draft(blog, owner, *, podcast_audio=None, body=None):
     draft.path = blog.get_last_child()._inc_path()
     response = draft.make_preview_request()
     response.render()
-    preview = re.search(
-        r'<template id="cast-react-preview" data-title="Brand new">(.*?)</template>', response.content.decode(), re.S
-    )
-    assert preview is not None
-    return preview.group(1)
+    html = response.content.decode()
+    assert re.search(r"<h1[^>]*>Brand new</h1>", html)
+    return html
 
 
 def test_preview_of_a_never_saved_episode_has_its_episode_player(podcast):
     blog, episode, audio = podcast
     html = unsaved_draft(blog, episode.owner, podcast_audio=audio)
-    assert f'id="cast-player-data-{audio.pk}"' in html
-    assert "data-no-transcripts" in html
+    # The transcript endpoint needs the id of a saved post.
+    assert player_payload(html, audio.pk)["transcript"] is None
 
 
 def test_preview_of_a_never_saved_post_has_its_audio_block_player(podcast):
     blog, episode, audio = podcast
     body = devdata.add_audio_to_body(body=devdata.create_python_body(), audio=audio)
     html = unsaved_draft(blog, episode.owner, body=body)
-    assert f'id="cast-player-data-{audio.pk}"' in html
-    assert "data-no-transcripts" in html
+    # The transcript endpoint needs the id of a saved post.
+    assert player_payload(html, audio.pk)["transcript"] is None
 
 
 def test_preview_of_a_saved_episode_keeps_transcripts(podcast):
-    _blog, episode, _audio = podcast
+    _blog, episode, audio = podcast
     saved = episode.make_preview_request()
     saved.render()
-    assert "data-no-transcripts" not in saved.content.decode()
-
-
-def test_api_limit_reaches_the_app(client, podcast, settings):
-    blog, _episode, _audio = podcast
-    assert configuration(client.get(blog.url).content.decode())["api-limit-max"] == "20"
-    settings.WAGTAILAPI_LIMIT_MAX = 5
-    assert configuration(client.get(blog.url).content.decode())["api-limit-max"] == "5"
-    settings.WAGTAILAPI_LIMIT_MAX = None
-    assert configuration(client.get(blog.url).content.decode())["api-limit-max"] == ""
-
-
-def test_django_page_boundaries_use_the_blog_page_size(client, podcast, settings, monkeypatch):
-    from cast import appsettings
-
-    blog, _episode, _audio = podcast
-    monkeypatch.setattr(appsettings, "POST_LIST_PAGINATION", 3)
-    settings.WAGTAILAPI_LIMIT_MAX = 2
-    devdata.create_post(blog=blog, num=2)
-    devdata.create_post(blog=blog, num=3)
-    assert client.get(blog.url + "?page=2").status_code == 404
-
-    devdata.create_post(blog=blog, num=4)
-    response = client.get(blog.url + "?page=2")
-    assert response.status_code == 200
-    config = configuration(response.content.decode())
-    assert config["pagination-page-size"] == "3"
-    assert config["api-limit-max"] == "2"
-    params = {"child_of": blog.pk, "type": "cast.Post", "order": "-visible_date,-id", "use_post_filter": "true"}
-    first = client.get(blog.wagtail_api_pages_url, {**params, "limit": 2, "offset": 0})
-    second = client.get(blog.wagtail_api_pages_url, {**params, "limit": 1, "offset": 2})
-    last = client.get(blog.wagtail_api_pages_url, {**params, "limit": 2, "offset": 3})
-    assert all(batch.status_code == 200 for batch in (first, second, last))
-    assert len({item["id"] for batch in (first, second, last) for item in batch.json()["items"]}) == 4
-
-
-def test_facet_counts_api_shape(client, podcast):
-    blog, _episode, _audio = podcast
-    response = client.get(blog.facet_counts_api_url)
-    assert response.status_code == 200
-    assert {"date_facets", "category_facets", "tag_facets"} <= set(response.json()["facet_counts"])
+    assert player_payload(saved.content.decode(), audio.pk)["transcript"]["url"]
 
 
 def test_example_media_view_answers_range_requests(rf, podcast):
@@ -642,40 +744,31 @@ def test_example_media_stays_inside_the_resolved_root(db, rf, settings, tmp_path
 def rendered_page(response) -> str:
     assert response.status_code == 200
     html = response.content.decode()
-    assert 'class="cr-header"' in html
-    assert 'class="cr-main cr-prose cr-page-content"' in html
-    assert re.search(
-        r'<div class="cr-header__controls">\s*<nav class="cr-header__nav"[^>]*>'
-        r'.*?</nav>\s*<div class="cr-header__actions">.*?<button[^>]*data-appearance-trigger',
-        html,
-        re.DOTALL,
-    )
+    assert '<header class="cr-top cr-top-inner">' in html
+    assert '<div class="cr-row cr-page">' in html
+    assert 'class="cr-foot cr-row"' in html
+    assert re.search(r'</nav>\s*<details class="cr-menu" data-cr-popup>', html)
     assert_prepaint_appearance(html)
-    assert re.search(r'src="/static/cast_react/page-[\w-]+\.js"', html)
-    assert re.search(r'href="/static/cast_react/[\w-]+\.css"', html)
-    assert 'id="app"' not in html
-    assert "cast-react-configuration" not in html
-    assert "cast_react/main-" not in html
+    assert re.search(r'src="/static/cast_react/main-[\w-]+\.js"', html)
+    assert re.search(r'href="/static/cast_react/main-[\w-]+\.css"', html)
     return html
 
 
-@pytest.mark.parametrize("language", ["en", "fr"])
-def test_django_appearance_menu(language):
-    with translation.override(language):
-        html = render_to_string(f"cast/{THEME}/_appearance_menu.html")
-    assert 'class="cr-appearance" data-appearance' in html
-    assert 'aria-label="Appearance: System" title="Appearance: System"' in html
-    assert 'aria-haspopup="menu" aria-expanded="false" aria-controls="cr-appearance-menu" hidden' in html
-    assert 'class="cr-appearance__menu" id="cr-appearance-menu" role="menu" aria-label="Appearance" hidden' in html
-    assert re.findall(r'data-scheme-icon="([^"]+)"', html) == ["light", "dark", "system"]
-    assert html.count('<rect x="3" y="4" width="18" height="13" rx="2" />') == 2
-    assert re.findall(
-        r'data-scheme-choice="([^"]+)" data-appearance-label="Appearance: (\w+)"\s+'
-        r'role="menuitemradio" aria-checked="(true|false)" tabindex="-1"',
-        html,
-    ) == [("light", "Light", "false"), ("dark", "Dark", "false"), ("system", "System", "true")]
-    assert re.findall(r"<span>([^<]+)</span>", html) == ["Light", "Dark", "System"]
-    assert html.count('class="cr-appearance__check"') == 3
+PERIOD_FORMS = ("cr-search", "cr-period")
+
+
+def home_link(html: str) -> tuple[str, str]:
+    return re.search(r'<p class="cr-home"><a href="([^"]*)">(.*?)</a></p>', html).groups()
+
+
+def test_appearance_menu_opens_without_script():
+    html = render_to_string(f"cast/{THEME}/_appearance_menu.html")
+    assert '<span class="cr-sr">Appearance</span></summary>' in html
+    assert re.findall(r'name="cr-scheme" value="(\w+)" autocomplete="off"( checked)?', html) == [
+        ("light", ""),
+        ("dark", ""),
+        ("system", " checked"),
+    ]
 
 
 def test_feed_detail_uses_the_page_layout(client, podcast, settings):
@@ -698,9 +791,9 @@ def test_feed_detail_uses_the_page_layout(client, podcast, settings):
     assert f"<title>Subscribe – {blog.title}</title>" in html
     assert "<h1>Subscribe</h1>" in html
     assert "<p>About the <b>show</b></p>" in html
-    assert f'class="cr-header__title" href="{blog.url}"' in html
-    assert f'class="cr-button cr-header__subscribe" href="http://testserver{url}" aria-current="page"' in html
-    assert "Listen in your podcast app" in html
+    assert home_link(html) == (blog.url, blog.title)
+    assert f'<a href="http://testserver{url}" aria-current="page">Subscribe</a>' in html
+    assert "Listen in <a" in html
     assert 'href="https://example.org/listen"' in html
     assert 'href="https://castro.fm/itunes/1234"' in html
     assert "Use the feed in any other app" in html
@@ -718,21 +811,15 @@ def test_feed_detail_uses_the_page_layout(client, podcast, settings):
             assert (f'value="http://testserver{feed}"' in html) is (audio_format == "mp3")
     assert re.search(r'aria-label="MP3 RSS feed URL"\s+value="http://testserver[^"]+" data-feed-copy-url>', html)
 
-    follow = re.search(r'<section class="cr-feed-follow">(.*?)</section>', html, re.DOTALL)
+    follow = re.search(r'<section class="cr-feed cr-feed-follow">(.*?)</section>', html, re.DOTALL)
     assert follow is not None
     assert "<h2>Follow the show</h2>" in follow[1]
     assert '<a href="https://social.example/@show" rel="me">Mastodon</a>' in follow[1]
-    assert '<a href="https://www.linkedin.com/in/show/">LinkedIn</a>' in follow[1]
-    assert html.index("Use the feed in any other app") < html.index("cr-feed-follow") < html.index("Blog feeds")
-
-    footer = re.search(r'<nav class="cr-footer__links"[^>]*>(.*?)</nav>', html, re.DOTALL)
-    assert footer is not None
-    assert f'<a href="http://testserver{url}">Subscribe</a>' in footer[1]
-    assert '<a href="https://social.example/@show" rel="me">Mastodon</a>' in footer[1]
-    assert '<a href="mailto:host@example.org">E-mail</a>' in footer[1]
+    assert '<a href="mailto:host@example.org">E-mail</a>' in follow[1]
     for key in ("linkedin", "github", "bluesky"):
-        assert f'href="{settings.CAST_FOLLOW_LINKS[key]}"' in footer[1]
-    assert 'href="https://example.org/listen"' not in footer[1]
+        assert f'href="{settings.CAST_FOLLOW_LINKS[key]}"' in follow[1]
+    assert 'href="https://example.org/listen"' not in follow[1]
+    assert html.index("Use the feed in any other app") < html.index("cr-feed-follow") < html.index("Blog feeds")
 
 
 def test_feed_page_keeps_the_podlove_override(podcast, rf):
@@ -751,9 +838,8 @@ def test_written_blog_has_feeds_without_podcast_apps(client, db):
     blog.description = "<p>A collection of articles.</p>"
     blog.save()
 
-    listing = client.get(blog.url)
-    assert listing.status_code == 200
-    data = subscribe_json(listing.content.decode())
+    assert client.get(blog.url).status_code == 200
+    data = cast_react_subscribe(Context({"blog": blog}))
     assert data["isPodcast"] is False
     assert data["platformLinks"] == []
     assert data["podcastRssUrl"] == ""
@@ -763,10 +849,10 @@ def test_written_blog_has_feeds_without_podcast_apps(client, db):
     assert f"<title>Feeds – {blog.title}</title>" in html
     assert "<h1>Feeds</h1>" in html
     assert "<p>A collection of articles.</p>" in html
-    assert f'class="cr-button cr-header__subscribe" href="http://testserver{feed_page}" aria-current="page"' in html
+    assert f'<a href="http://testserver{feed_page}" aria-current="page">Feeds</a>' in html
     assert "A feed reader collects new posts" in html
     assert "MP3" not in html
-    assert "Listen in your podcast app" not in html
+    assert "Listen in" not in html
     assert "<h2>Follow</h2>" in html  # written blogs get follow links too
     assert "Follow the show" not in html
     assert html.count("data-copy-feed hidden") == 2
@@ -776,20 +862,19 @@ def test_written_blog_has_feeds_without_podcast_apps(client, db):
         assert f'href="{feed}"' in html
 
 
-def test_server_footer_theme_select_has_a_label_and_returns_to_the_page(client, podcast):
+def test_theme_select_has_a_label_and_returns_to_the_page(client, podcast):
     blog, _episode, _audio = podcast
     url = reverse("cast:feed_detail", kwargs={"slug": blog.slug})
     response = client.get(url, {"theme": THEME, "template_base_dir": THEME, "keep": ["a", "b"]})
     html = rendered_page(response)
-    footer = re.search(r'<footer class="cr-footer">(.*?)</footer>', html, re.DOTALL)
-    assert footer is not None
-    select_id = re.search(r'<select id="([^"]+)" name="template_base_dir" required>', footer[1])
+    menu = re.search(r'<details class="cr-menu".*?</details>', html, re.DOTALL)[0]
+    select_id = re.search(r'<select class="cr-choose" id="([^"]+)" name="template_base_dir" required>', menu)
     assert select_id is not None
-    assert f'<label for="{select_id[1]}">Site theme</label>' in footer[1]
-    assert f'<option value="{THEME}" selected>' in footer[1]
-    assert '<noscript><button class="cr-button" type="submit">Apply theme</button></noscript>' in footer[1]
+    assert f'<label for="{select_id[1]}">Site theme</label>' in menu
+    assert f'<option value="{THEME}" selected>' in menu
+    assert '<noscript><button type="submit">Apply theme</button></noscript>' in menu
 
-    next_field = re.search(r'<input type="hidden" name="next" value="([^"]+)">', footer[1])
+    next_field = re.search(r'<input type="hidden" name="next" value="([^"]+)">', menu)
     assert next_field is not None
     next_url = unescape(next_field[1])
     assert next_url == f"{url}?keep=a&keep=b"
@@ -808,20 +893,45 @@ def test_transcript_uses_the_page_layout(client, podcast, with_episode):
     else:
         url = reverse("cast:html-transcript-no-post", args=[episode.transcript.pk])
     response = client.get(url, {"theme": THEME})
-    html = rendered_page(response)
+    html = response.content.decode()
     assert response.templates[0].name == "cast/react/transcript.html"
-    assert 'class="cr-transcript-page__segment"' in html
-    assert '<span class="cr-transcript-page__time">00:00:01.000</span>' in html
-    assert "<p>Hello.</p>" in html
+    assert "<span>Hello.</span>" in html
     if with_episode:
         assert f"<title>Transcript: {episode.title}</title>" in html
-        assert f'class="cr-header__title" href="{blog.url}"' in html
+        assert home_link(html) == (blog.url, blog.title)
         assert f'<a href="{episode.url}">Back to episode</a>' in html
+        assert f'<a class="cr-stamp" href="{episode.url}?t=0:01">0:01</a>' in html
         assert re.search(r'<time datetime="\d{4}-\d{2}-\d{2}T[^"]+">', html)
     else:
         assert "<title>Transcript</title>" in html
-        assert 'class="cr-header__title" href="/">Start page</a>' in html
+        # Newer versions of django-cast name the blog whose page opens the transcript.
+        assert home_link(html) in [("/", "Start page"), (blog.url, blog.title)]
+        assert '<span class="cr-stamp">0:01</span>' in html
         assert "Back to episode" not in html
+
+
+@pytest.mark.parametrize(
+    ("start", "clock"), [("00:00:01.000", "0:01"), ("00:12:04.500", "12:04"), ("01:02:03.000", "1:02:03"), ("", "")]
+)
+def test_start_of_a_transcript_line(start, clock):
+    assert cast_react_tags.cast_react_start(start) == clock
+
+
+def test_cover_picture_sits_in_the_disc_of_a_written_post(client, podcast):
+    blog, episode, _audio = podcast
+    post = devdata.create_post(blog=blog, num=2, body=json.dumps([]))
+    html = client.get(post.url).content.decode()
+    assert '<span class="cr-hub cr-day"' in html
+    post.cover_image = devdata.create_image()
+    post.save()
+    for url in (blog.url, post.url):
+        html = client.get(url).content.decode()
+        picture = re.search(r'<img class="cr-hub cr-cover" src="([^"]+\.webp)" srcset="[^"]+ \d+w, [^"]+ \d+w"', html)
+        assert picture is not None
+    # A picture whose file is gone gives way to the day.
+    post.cover_image.renditions.all().delete()
+    post.cover_image.file.storage.delete(post.cover_image.file.name)
+    assert cast_react_tags.cast_react_cover(post) is None
 
 
 @pytest.mark.urls(__name__)
@@ -832,9 +942,8 @@ def test_theme_chooser_uses_the_page_layout(client, db, namespace):
     response = client.get(url)
     html = rendered_page(response)
     assert "<title>Select Theme</title>" in html
-    assert 'class="cr-header__title" href="/">Start page</a>' in html
+    assert home_link(html) == ("/", "Start page")
     assert 'class="cast-select-theme"' in html
-    assert 'class="cr-footer"' in html
     assert 'class="cr-theme-select"' not in html
     assert f'data-current-theme="{THEME}"' in html
     assert f'name="template_base_dir" value="{THEME}"' in html
@@ -894,7 +1003,7 @@ urlpatterns = [
         ("removed-theme", "retired-site-theme", ""),
     ],
 )
-def test_fixed_react_page_footer_uses_the_saved_theme(client, db, saved_theme, site_theme, selected_theme):
+def test_theme_select_of_a_fixed_react_page_shows_the_saved_theme(client, db, saved_theme, site_theme, selected_theme):
     if site_theme is not None:
         site = Site.objects.get(is_default_site=True)
         TemplateBaseDirectory.for_site(site)
@@ -915,9 +1024,9 @@ def test_fixed_react_page_footer_uses_the_saved_theme(client, db, saved_theme, s
         assert all(value for value, _ in options)
 
 
-def test_server_footer_defaults_to_react_without_theme_context(rf, db):
+def test_theme_select_defaults_to_react_without_theme_context(rf, db):
     html = render_to_string(
-        "cast/react/_page_footer.html",
+        "cast/react/_appearance_menu.html",
         {"template_base_dir": ""},
         request=rf.get("/about/"),
     )
@@ -930,8 +1039,8 @@ def test_site_page_content_block_renders_without_a_blog(client, db):
     html = rendered_page(client.get("/about/", SCRIPT_NAME="/subsite"))
     assert "<title>About us</title>" in html
     assert "<h1>About us</h1><p>Our site.</p>" in html
-    assert 'class="cr-header__title" href="/subsite/">Our site</a>' in html
-    assert re.search(r'<nav class="cr-header__nav"[^>]*>\s*<a href="/contact/">Contact</a>\s*</nav>', html)
+    assert home_link(html) == ("/subsite/", "Our site")
+    assert re.search(r'<nav class="cr-ways"[^>]*>\s*<a href="/contact/">Contact</a>\s*</nav>', html)
     assert "<style>/* site styles */</style>" in html
     assert "<script>/* site script */</script>" in html
 
@@ -940,7 +1049,7 @@ def test_site_page_content_block_renders_without_a_blog(client, db):
 def test_page_layout_without_messages_is_unchanged(client, db):
     html = rendered_page(client.get("/about/"))
     assert "cr-message" not in html
-    assert re.search(r'<main id="main-content"[^>]*>\s*<h1>About us</h1>', html)
+    assert re.search(r'<main id="main-content"[^>]*>\s*<div class="cr-row cr-page">', html)
 
 
 @pytest.mark.urls(__name__)
@@ -965,7 +1074,7 @@ def test_page_layout_shows_a_message_after_a_redirect(client, db, level, css_cla
     assert "<b>your</b>" not in html
     assert "<script>alert" not in html
     # The message sits above the page content, inside the main landmark.
-    main = r'<main id="main-content"[^>]*>\s*<div class="cr-messages">.*?</div>\s*<h1>About us</h1>'
+    main = r'<main id="main-content"[^>]*>\s*<div class="cr-messages">.*?</div>\s*<div class="cr-row cr-page">'
     assert re.search(main, html, re.DOTALL)
     # Shown once, then gone.
     assert "cr-message" not in rendered_page(client.get("/about/"))
@@ -982,13 +1091,10 @@ def test_page_layout_shows_every_message_once(client, db):
 
 
 @pytest.mark.urls(__name__)
-def test_react_app_page_leaves_messages_for_the_next_django_page(client, podcast):
+def test_a_list_shows_messages_too(client, podcast):
     blog, _episode, _audio = podcast
     html = client.get("/notify/", {"level": "success", "next": blog.url}, follow=True).content.decode()
-    assert 'id="cast-react-configuration"' in html
-    assert "cr-message" not in html
-    later = rendered_page(client.get("/about/"))
-    assert later.count('class="cr-message cr-message--success"') == 1
+    assert html.count('class="cr-message cr-message--success"') == 1
 
 
 def test_site_page_can_replace_the_messages_block(rf, db):
@@ -1007,23 +1113,12 @@ def test_site_page_can_replace_the_messages_block(rf, db):
     assert "cr-message" not in html
 
 
-@pytest.mark.parametrize(
-    ("title", "long"),
-    [
-        ("Ground Loop", False),
-        ("A Title of Twenty Ch", False),
-        ("A Title of Twenty One", True),
-        # Counted as the reader sees it, not as escaped HTML.
-        ("Tom & Jerry's <Show>", False),
-    ],
-)
-def test_long_site_name_is_marked_for_narrow_headers(title, long):
+def test_site_name_is_escaped():
     template = engines["django"].from_string(
         '{% firstof name as title_text %}{% include "cast/react/_page_header.html" %}'
     )
-    html = template.render({"name": title})
-    classes = "cr-header__title cr-header__title--long" if long else "cr-header__title"
-    assert f'<a class="{classes}" href="/">{escape(title)}</a>' in html
+    name = "Tom & Jerry's <Show>"
+    assert home_link(template.render({"name": name})) == ("/", escape(name))
 
 
 def test_site_page_keeps_theme_assets_when_overriding_css_and_javascript():
@@ -1100,7 +1195,7 @@ def test_feed_page_without_newsletter_is_unchanged(client, podcast, monkeypatch)
     assert "By email" not in html
     assert "cast-newsletter-form" not in html
     for url in (blog.url, episode.url):
-        assert subscribe_json(client.get(url).content.decode())["newsletterUrl"] == ""
+        assert "By email" not in client.get(url).content.decode()
 
 
 def test_feed_page_shows_the_newsletter_form(client, podcast, monkeypatch, settings):
@@ -1114,7 +1209,7 @@ def test_feed_page_shows_the_newsletter_form(client, podcast, monkeypatch, setti
     monkeypatch.setattr(cast_react_tags, "newsletter_signup_form", signup_form)
     blog, _episode, _audio = podcast
     html = rendered_page(client.get(reverse("cast:feed_detail", kwargs={"slug": blog.slug})))
-    section = re.search(r'<section class="cr-feed-card cr-feed-newsletter">(.*?)</section>', html, re.DOTALL)
+    section = re.search(r'<section class="cr-feed cr-feed-newsletter">(.*?)</section>', html, re.DOTALL)
     assert section is not None
     assert "<h2>By email</h2>" in section[1]
     assert '<form class="cast-newsletter-form" method="post"></form>' in section[1]
@@ -1179,14 +1274,14 @@ def test_newsletter_shell_uses_the_page_layout_and_is_never_indexed(rf, podcast,
     html = rendered_page(HttpResponse(render_newsletter_page(rf, blog if with_blog else None)))
     assert re.findall(r'<meta name="robots"[^>]*>', html) == ['<meta name="robots" content="noindex">']
     assert "<title>Newsletter – Ground Loop</title>" in html
-    assert '<a class="cr-skip-link" href="#main-content">' in html
+    assert '<a class="cr-skip" href="#main-content">' in html
     main = re.search(r'<main id="main-content"[^>]*>(.*?)</main>', html, re.DOTALL)
     assert main is not None
     assert re.search(
         r'<div class="cast-newsletter">\s*<h1>Newsletter</h1><form class="cast-newsletter-form"></form>\s*</div>',
         main[1],
     )
-    assert (f'class="cr-header__title" href="{blog.url}"' in html) is with_blog
+    assert home_link(html)[0] == (blog.url if with_blog else "/")
 
 
 @pytest.mark.skipif(not HAS_NEWSLETTER, reason="django-cast without the newsletter (before 0.2.71)")
@@ -1197,17 +1292,17 @@ def test_newsletter_pages_and_form_with_django_cast(client, podcast):
     feed_page = reverse("cast:feed_detail", kwargs={"slug": blog.slug})
     signup = reverse("cast:newsletter-subscribe", kwargs={"slug": blog.slug})
     assert "cr-feed-newsletter" not in rendered_page(client.get(feed_page))
-    assert subscribe_json(client.get(episode.url).content.decode())["newsletterUrl"] == ""
+    assert not shown_links(client.get(episode.url).content.decode(), signup)
 
     newsletter_settings = NewsletterSettings.for_site(blog.get_site())
     newsletter_settings.enabled = True
     newsletter_settings.save()
 
     html = rendered_page(client.get(feed_page))
-    section = re.search(r'<section class="cr-feed-card cr-feed-newsletter">(.*?)</section>', html, re.DOTALL)
+    section = re.search(r'<section class="cr-feed cr-feed-newsletter">(.*?)</section>', html, re.DOTALL)
     assert section is not None
     assert f'<form class="cast-newsletter-form" method="post" action="{signup}">' in section[1]
-    assert subscribe_json(client.get(episode.url).content.decode())["newsletterUrl"] == f"http://testserver{signup}"
+    assert shown_links(client.get(episode.url).content.decode(), signup) == 1
 
     response = client.get(signup)
     html = rendered_page(response)

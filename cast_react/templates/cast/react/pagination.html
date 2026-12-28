@@ -1,24 +1,22 @@
-{# Part of django-cast's theme contract. The React app renders its own paging controls; #}
-{# this server-rendered version works with plain links. #}
-{% load i18n %}
+{% load cast_react_tags i18n %}
 {% if is_paginated %}
-  <nav aria-label="{% translate 'Pages' %}">
-    <ul class="pagination">
-      {% if page_obj.has_previous %}
-        <li><a rel="prev" href="?page={{ page_obj.previous_page_number }}{{ parameters }}">{% translate "Newer" %}</a></li>
-      {% endif %}
-      {% for num in page_range %}
-        {% if num == page_obj.paginator.ELLIPSIS %}
-          <li><span>{{ num }}</span></li>
-        {% elif num == page_obj.number %}
-          <li><span aria-current="page">{{ num }}</span></li>
-        {% else %}
-          <li><a href="?page={{ num }}{{ parameters }}">{{ num }}</a></li>
-        {% endif %}
-      {% endfor %}
-      {% if page_obj.has_next %}
-        <li><a rel="next" href="?page={{ page_obj.next_page_number }}{{ parameters }}">{% translate "Older" %}</a></li>
-      {% endif %}
-    </ul>
-  </nav>
+  <div class="cr-row">
+    <nav class="cr-pages" aria-label="{% translate 'Pages' context 'cast-react' %}">
+      <p class="cr-onward">
+        {% if has_previous %}<a href="{% cast_react_page_href previous_page_number %}" rel="prev">{% if request.GET.o == "visible_date" %}{% translate "Older posts" context "cast-react" %}{% else %}{% translate "Newer posts" context "cast-react" %}{% endif %}</a>{% endif %}
+        {% if has_next %}<a href="{% cast_react_page_href next_page_number %}" rel="next">{% if request.GET.o == "visible_date" %}{% translate "Newer posts" context "cast-react" %}{% else %}{% translate "Older posts" context "cast-react" %}{% endif %}</a>{% endif %}
+      </p>
+      <ol>
+        {% for number in page_range %}
+          {% if number == ellipsis %}
+            <li><span aria-hidden="true">…</span></li>
+          {% elif number == page_number %}
+            <li><span aria-current="page"><span class="cr-sr">{% translate "Page" context "cast-react" %} </span>{{ number }}</span></li>
+          {% else %}
+            <li><a href="{% cast_react_page_href number %}" aria-label="{% blocktranslate context 'cast-react' %}Page {{ number }}{% endblocktranslate %}">{{ number }}</a></li>
+          {% endif %}
+        {% endfor %}
+      </ol>
+    </nav>
+  </div>
 {% endif %}

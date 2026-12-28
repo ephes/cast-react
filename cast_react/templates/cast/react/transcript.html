@@ -1,32 +1,32 @@
 {% extends "./page.html" %}
-{% load i18n %}
+{% load cast_react_tags i18n %}
 
 {% block title %}{% if episode %}{% blocktranslate with title=episode.title %}Transcript: {{ title }}{% endblocktranslate %}{% else %}{% translate "Transcript" %}{% endif %}{% endblock title %}
 
-{% block content %}
-  <article class="cr-transcript-page">
-    <header>
-      <h1>{% if episode %}{% blocktranslate with title=episode.title %}Transcript: {{ title }}{% endblocktranslate %}{% else %}{% translate "Transcript" %}{% endif %}</h1>
-      {% if episode %}
-        <p class="cr-transcript-page__meta">
-          <time datetime="{{ episode.visible_date|date:'c' }}">{{ episode.visible_date|date }}</time>
-          <a href="{{ episode_url|default:episode.url }}">{% translate "Back to episode" %}</a>
-        </p>
-        <p>{% translate "Full episode transcript. Timestamps refer to the audio playback." %}</p>
-      {% endif %}
+{% block main %}
+  <article class="cr-row cr-post cr-written cr-script">
+    <header class="cr-head">
+      <p class="cr-meta">{% if episode %}<time datetime="{{ episode.visible_date|date:'c' }}">{{ episode.visible_date|date }}</time> {% endif %}<span>{% translate "Transcript" %}</span></p>
+      <h1 class="cr-title">{% if episode %}{{ episode.title }}{% else %}{% translate "Transcript" %}{% endif %}</h1>
     </header>
-    {% for segment in transcript.transcripts %}
-      <div class="cr-transcript-page__segment">
-        {% if segment.speaker or segment.start %}
-          <p class="cr-transcript-page__meta">
-            {% if segment.speaker %}<strong>{{ segment.speaker }}</strong>{% endif %}
-            {% if segment.start %}<span class="cr-transcript-page__time">{{ segment.start }}</span>{% endif %}
-          </p>
-        {% endif %}
-        <p>{{ segment.text }}</p>
+    <div class="cr-plate">
+      {% if episode %}{% cast_react_tracks episode as cr_tracks %}{% cast_react_disc episode cr_tracks %}{% else %}{% cast_react_site_disc blog title_text %}{% endif %}
+    </div>
+    <div class="cr-body">
+      {% if episode %}
+        {% firstof episode_url episode.url as back_url %}
+        <p class="cr-say cr-say-small"><a href="{{ back_url }}">{% translate "Back to episode" %}</a></p>
+      {% endif %}
+      <div class="cr-turns">
+        {% for segment in transcript.transcripts %}
+          {% ifchanged segment.speaker %}{% if segment.speaker %}<h2 class="cr-speaker">{% cast_react_name_disc segment.speaker %}{{ segment.speaker }}</h2>{% endif %}{% endifchanged %}
+          {% with start=segment.start|cast_react_start %}
+            <p>{% if start and back_url %}<a class="cr-stamp" href="{{ back_url }}?t={{ start }}">{{ start }}</a>{% else %}<span class="cr-stamp">{{ start }}</span>{% endif %} <span>{{ segment.text }}</span></p>
+          {% endwith %}
+        {% empty %}
+          <p><span></span> <span>{% translate "No transcript segments available." %}</span></p>
+        {% endfor %}
       </div>
-    {% empty %}
-      <p>{% translate "No transcript segments available." %}</p>
-    {% endfor %}
+    </div>
   </article>
-{% endblock content %}
+{% endblock main %}

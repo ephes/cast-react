@@ -2,41 +2,51 @@
 
 ## Unreleased
 
+- Django now renders every page completely, and React only adds the player, the
+  transcript, the comment form and the picture viewer. Before, the server sent
+  an almost empty page that the browser had to build. Posts, filters, paging
+  and comments are now readable without JavaScript and for every search
+  engine. django-cast needs no change for this.
+- New look, called Rondo. Every post has a disc of colour drawn from its data:
+  the chapters of an episode, or the date of a written post. Titles use Imbue
+  Black and everything else Besley, both bundled (SIL Open Font License 1.1).
+  Filters and subscribe links are sentences. The dark appearance has its own
+  palette. See **Design** in the README.
+- The player sits in the middle of the disc. The needle and the bar show the
+  chapters in the colours of the disc, chapters and transcript times play at a
+  click, and the dock keeps an episode playing while you move through the site.
+- The cover picture of a post appears in its disc. An episode names the people
+  who speak, and links its topics and files.
+- Pages load `appearance.js` instead of an inline script, so a Content Security
+  Policy needs no hash or nonce for the theme. The theme has an icon
+  (`icon.svg`) of its own.
+- Django messages (for example "Password changed") appear on every page of the
+  theme, each with a visible Done, Note, Warning or Error label.
+- Error pages use the new look, declare the active language in `<html lang>`
+  and need neither the bundle nor the database.
+- **Sites that override templates** of this theme need to adapt them:
+  `base.html` no longer has the `reactjs-data` block or the
+  `#cast-react-configuration` element, `page.html` is the shell of every page,
+  and the CSS classes and custom properties of the Studio look are gone. The
+  footer has a new block `site_links` for links such as an imprint. The block
+  `detail_link` of `post_body.html` is gone, and so are the includes
+  `_appearance_head.html`, `_appearance_icon.html`, `_appearance_option.html`
+  and `_subscribe_icon.html`.
 - German pages are German throughout: the theme ships a German catalog for its
-  templates and for the React app, which receives its translations as JSON from
-  `{% cast_react_texts %}` in `base.html`. English pages keep
-  their texts, apart from the changes below. Sites with their own copy of
-  `base.html` need to add the tag; tests that assert English theme texts on
-  German pages need the German wording. `just messages` updates the catalog,
+  templates and scripts. Tests that assert English theme texts on German pages
+  need the German wording. `just messages` updates the catalog,
   `just check-messages` checks it.
-- Error pages declare the active language in `<html lang>` instead of always
-  `en`, and comment dates follow the language of the page instead of the
-  browser's.
 - The text field of a reply is labelled "Your reply" instead of "Reply". When
   the server cannot be reached or its answer cannot be read, the page says so
   instead of showing the browser's technical message.
-- An episode no longer appears without its player and comments when neither a
-  list nor the page itself had named its type (for example after a reload on
-  another post, followed by Back). The app now asks the API for the type first
-  instead of reading such a post as `cast.Post`. Comments written on such an
-  episode were saved for the wrong object type.
-- The post list has a play button for episodes whose audio is only in the
-  episode's podcast audio field and not in the text
-  (`cast_react_episode_audio`).
 - The Twitter player card names the media type of its stream
   (`podcast_audio_mime_type`, django-cast 0.2.71 and newer) instead of always
   `audio/mp4`. Without a stream the page has no player card and no empty
   `og:audio`.
 - Newsletter support for django-cast 0.2.71 and newer, when the site has the
-  newsletter turned on. The subscribe page gets a **By email** section with
-  django-cast's signup form, the listening links of a podcast (post list and
-  episodes) get a **By email** link to the signup page (`newsletterUrl` in the
-  `cast-react-subscribe` JSON), and `cast/react/newsletter/base.html` puts the
-  signup, confirmation and unsubscribe pages into the theme's layout with
-  `noindex`. With django-cast 0.2.70 and older nothing changes: the theme only
-  imports the newsletter code when django-cast has it.
-- Component tests for the listening links (`SubscribeLinks.tsx`) and for
-  client-side links and prefetching (`navigation.tsx`).
+  newsletter turned on: a signup form on the subscribe page, a link beside the
+  podcast apps, and the signup, confirmation and unsubscribe pages in the
+  theme's layout with `noindex`. With older versions nothing changes.
 - The comment form also reads django-cast's new `awaiting_approval` answer
   besides the staff-only `is_moderated`. With a django-cast release that
   sends it (after 0.2.70), every commenter whose comment is held sees "Your
@@ -49,50 +59,9 @@
   django-cast 0.2.70 and Soup Sieve 4.1.3 only. The published
   `requires-python` stays `>=3.11`. With django-cast 0.2.70 a saved theme
   that no longer exists falls back to the blog or site default, and the
-  footer's theme choice marks that default as selected.
-- Tests for the gallery lightbox: reading pictures from gallery links, arrow
-  keys and buttons with wrap-around, a single picture without navigation, and
-  closing.
-
+  theme choice marks that default as selected.
 - The development lockfile now selects Django 5.2.20 on Python 3.11 and
   Django 6.1.4 on Python 3.12 and newer.
-
-- Django-rendered pages show Django messages (for example "Password changed")
-  above the content. Each message has a visible Done, Note, Warning or Error
-  label, so its kind is clear without colour or JavaScript. Errors are
-  announced as alerts. Sites can empty `{% block messages %}` in
-  `cast/react/page.html` when a page shows messages itself.
-- On phones the site name in the header wraps instead of being shortened to
-  "Ground …" beside **Subscribe**. A name longer than 20 characters gets a row
-  of its own on screens up to 384 px wide.
-- With forced colours (Windows High Contrast) the header's **Subscribe** link
-  keeps a frame, and a thicker one on the subscribe page itself.
-- New look, called Studio, so that the theme no longer resembles cast-vue.
-  Mona Sans is the only typeface, wide and heavy for headings. The show is a
-  cobalt blue block that stays in view at the left on wide screens. Orange is
-  reserved for playback. Buttons and filter choices are pills, and sections are
-  tinted blocks with large corner radii instead of bordered cards.
-- The post list is a track list. Each episode row starts with a round play
-  button, written posts with a text icon. The row of the episode in the player
-  is highlighted and says **Loading**, **Playing** or **Paused**. The duration
-  moved from the play button to the line with the date, and the play button's
-  accessible name is now "Play", "Pause" or "Continue" followed by the episode
-  title. **Read more** lost its arrow.
-- On large screens search and filters are a third column that is always open.
-  On medium screens they sit above the list behind the **Filters** button.
-- The player is a dark deck with the episode cover, in light and dark
-  appearance. Without the title line it still shows the current chapter. The
-  mini player is a floating dock; its position slider comes after its buttons.
-- On wide screens, where the show block stays in view, it scrolls inside
-  itself when it does not fit the window. It is then a keyboard tab stop.
-- The subscribe page, transcript page, theme chooser, static pages, error pages
-  and footer use the same look.
-- Mona Sans is bundled (variable WOFF2, upright and italic, SIL Open Font
-  License 1.1). The pages load no fonts from other sites. Sites with static
-  files on another origin need CORS for the font files, and a Content Security
-  Policy needs the static origin in `font-src`. See **Fonts** in the README.
-- Fix a gap below the teaser of episodes in the post list, left by the empty
-  audio block.
 - `seed_demo` gives the demo podcast square artwork, so the example shows a
   show cover.
 

@@ -1,8 +1,7 @@
-// One audio element for the whole app. Because the element lives outside the
-// page components, an episode keeps playing while the reader moves between the
-// list and other posts.
+// One audio element for the whole page. It lives outside the page's content, so an
+// episode keeps playing while `navigation.ts` swaps one page for the next. No React
+// here: the play buttons of the post list work without it (hooks: usePlayer.ts).
 
-import { useSyncExternalStore } from "react";
 import type { PlayerPayload } from "../types";
 
 export type PlayerStatus = "idle" | "loading" | "playing" | "paused" | "error";
@@ -77,7 +76,7 @@ function setState(patch: Partial<PlayerState>): void {
   }
 }
 
-function subscribe(listener: () => void): () => void {
+export function subscribePlayer(listener: () => void): () => void {
   listeners.add(listener);
   return () => listeners.delete(listener);
 }
@@ -88,19 +87,6 @@ export function getPlayerState(): PlayerState {
     state = { ...state, rate: initialRate() };
   }
   return state;
-}
-
-export function usePlayerState(): PlayerState {
-  return useSyncExternalStore(subscribe, getPlayerState);
-}
-
-// Subscribe to one value derived from the player state. The selector must
-// return a primitive, so components that do not show the clock (list cards)
-// are not rendered again on every time update.
-export function usePlayerSelector<T extends string | number | boolean | null>(
-  selector: (state: PlayerState) => T,
-): T {
-  return useSyncExternalStore(subscribe, () => selector(getPlayerState()));
 }
 
 function knownDuration(): number {

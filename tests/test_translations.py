@@ -59,8 +59,8 @@ def test_a_german_page_hands_its_texts_to_the_app():
     with translation.override("de"):
         html = render_texts()
     texts = json.loads(re.fullmatch(r'<script id="cast-react-texts" type="application/json">(.*)</script>', html)[1])
-    assert texts["Read more"] == "Weiterlesen"
-    assert "System" not in texts  # the same in both languages
+    assert texts["Mute"] == "Ton ausschalten"
+    assert set(texts) <= set(TEXTS)
 
 
 @pytest.fixture
@@ -75,8 +75,8 @@ def blog(db):
 @pytest.mark.parametrize(
     ("language", "expected", "absent"),
     [
-        ("de", ['id="cast-react-texts"', "braucht JavaScript"], ["needs JavaScript"]),
-        ("en", ["needs JavaScript"], ["cast-react-texts", "braucht JavaScript"]),
+        ("de", ['id="cast-react-texts"', "Suche nach", "neueste zuerst"], [">Search for<", "newest first"]),
+        ("en", ["Search for", "newest first"], ["cast-react-texts", "Suche nach"]),
     ],
 )
 def test_blog_page_in_the_language_of_the_site(client, blog, settings, language, expected, absent):
@@ -111,7 +111,6 @@ def test_error_pages_are_translated(template, german, english):
 def test_appearance_menu_is_translated():
     with translation.override("de"):
         html = render_to_string("cast/react/_appearance_menu.html")
-    assert 'aria-label="Darstellung: System"' in html
-    assert 'data-appearance-label="Darstellung: Dunkel"' in html
-    assert "<span>Hell</span>" in html
+    assert '<span class="cr-sr">Darstellung</span>' in html
+    assert "</i>Hell</label>" in html
     assert "Appearance" not in html

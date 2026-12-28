@@ -1,0 +1,18 @@
+{% load cast_react_tags i18n l10n %}
+{# What Player.tsx renders first, with the same size, so that nothing moves when it takes over. #}
+{% firstof track.chapters.0.title track.subtitle as now_text %}
+<div data-cr-island="player" data-audio="{{ track.audioId|unlocalize }}"{% if secondary %} data-secondary{% endif %}>
+  <div class="cr-controls" inert>
+    <p class="cr-clock" aria-hidden="true">{% cast_react_clock_face track.duration %} {% if track.duration %}<span>{% blocktranslate with duration=track.duration|cast_react_clock context "cast-react" %}of {{ duration }}{% endblocktranslate %}</span>{% endif %}</p>
+    <div class="cr-seek"><span class="cr-seek-track">{% cast_react_strip cr_tracks track.audioId %}</span><input type="range" min="0" max="{{ track.duration|default:1|floatformat:'0u' }}" value="0" aria-label="{% translate 'Position in the episode' context 'cast-react' %}"></div>
+    {% if now_text %}<p class="cr-now"><span>{{ now_text }}</span>{% if track.chapters %}<span>{% blocktranslate with total=track.chapters|length context "cast-react" %}Chapter 1 of {{ total }}{% endblocktranslate %}</span>{% endif %}</p>{% endif %}
+    <div class="cr-knobs">
+      <button class="cr-knob" type="button">−15</button>
+      <button class="cr-knob" type="button">+30</button>
+      <button class="cr-knob" type="button">1×</button>
+      <button class="cr-knob" type="button" disabled aria-label="{% translate 'Mute' context 'cast-react' %}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9.5v5h3.5L12 19V5L7.5 9.5zM15.5 9a4.5 4.5 0 010 6M18 6.5a8 8 0 010 11"/></svg></button>
+      <button class="cr-textknob" type="button">{% translate "Link to this moment" context "cast-react" %}</button>
+    </div>
+  </div>
+</div>
+<noscript><p><a href="{{ track.sources.0.src }}">{% translate "Listen to the audio file" context "cast-react" %}</a></p></noscript>

@@ -1,9 +1,9 @@
 // Full-window view of gallery pictures, built on <dialog> so that focus
 // handling and the Escape key come from the browser.
 
-import { useEffect, useRef } from "react";
+import { type CSSProperties, useEffect, useRef } from "react";
 import { t } from "../texts";
-import { ChevronLeftIcon, ChevronRightIcon, CloseIcon } from "./icons";
+import { BackIcon, CloseIcon, ForwardIcon } from "./icons";
 
 export interface LightboxImage {
   src: string;
@@ -35,11 +35,14 @@ export function imageFromLink(link: HTMLAnchorElement): LightboxImage {
 export function Lightbox({
   images,
   index,
+  origin,
   onChange,
   onClose,
 }: {
   images: LightboxImage[];
   index: number;
+  // Where the thumbnail is on the screen (--x, --y, --r): the view opens like an iris from there.
+  origin?: Record<string, string>;
   onChange: (index: number) => void;
   onClose: () => void;
 }) {
@@ -73,12 +76,13 @@ export function Lightbox({
   return (
     <dialog
       ref={dialog}
-      className="cr-lightbox"
+      className="cr-viewer"
       aria-label={many ? t("Picture %(number)s of %(total)s", { number: index + 1, total: images.length }) : t("Picture")}
+      style={origin as CSSProperties}
       onClose={onClose}
       onClick={(event) => {
-        // A click on the dimmed area around the picture closes the view.
-        if (event.target === event.currentTarget) {
+        // A click beside the picture closes the view.
+        if (event.target instanceof Element && !event.target.closest("img, button, figcaption")) {
           close();
         }
       }}
@@ -90,12 +94,11 @@ export function Lightbox({
         }
       }}
     >
-      <figure className="cr-lightbox__figure">
+      <figure>
         <picture>
           {image.avifSrcset && <source srcSet={image.avifSrcset} sizes={image.sizes || undefined} type="image/avif" />}
           <img
             key={image.src}
-            className="cr-lightbox__image"
             src={image.src}
             srcSet={image.srcset || undefined}
             sizes={image.sizes || undefined}
@@ -104,34 +107,24 @@ export function Lightbox({
             alt={image.alt}
           />
         </picture>
-        <figcaption className="cr-lightbox__caption">
-          {many && (
-            <span className="cr-lightbox__count">
+        {image.caption && <figcaption>{image.caption}</figcaption>}
+      </figure>
+      <div className="cr-viewer-tools">
+        {many && (
+          <>
+            <span className="cr-viewer-count">
               {t("%(number)s of %(total)s", { number: index + 1, total: images.length })}
             </span>
-          )}
-          {image.caption && <span>{image.caption}</span>}
-        </figcaption>
-      </figure>
-      <div className="cr-lightbox__controls">
-        {many && (
-          <button type="button" className="cr-lightbox__button" onClick={previous} aria-label={t("Previous picture")}>
-            <ChevronLeftIcon size={24} />
-          </button>
+            <button type="button" className="cr-knob" onClick={previous} aria-label={t("Previous picture")}>
+              <BackIcon />
+            </button>
+            <button type="button" className="cr-knob" onClick={next} aria-label={t("Next picture")}>
+              <ForwardIcon />
+            </button>
+          </>
         )}
-        {many && (
-          <button type="button" className="cr-lightbox__button" onClick={next} aria-label={t("Next picture")}>
-            <ChevronRightIcon size={24} />
-          </button>
-        )}
-        <button
-          type="button"
-          className="cr-lightbox__button"
-          onClick={close}
-          aria-label={t("Close the picture view")}
-          autoFocus
-        >
-          <CloseIcon size={24} />
+        <button type="button" className="cr-knob" onClick={close} aria-label={t("Close the picture view")} autoFocus>
+          <CloseIcon />
         </button>
       </div>
     </dialog>

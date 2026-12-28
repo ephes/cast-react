@@ -1,10 +1,14 @@
 import { act } from "react";
-import { clearJsonCache } from "@/api";
+import { createRoot } from "react-dom/client";
+import { startChapters } from "@/chapters";
+import { startNeedles } from "@/needle";
 import { MiniPlayer } from "@/player/MiniPlayer";
-import { PlayerPanels } from "@/player/Panels";
 import { Player } from "@/player/Player";
+import { Transcript } from "@/player/Transcript";
 import { getPlayerState, play, resetPlayerForTests, seek, unloadTrack } from "@/player/store";
+import { forgetTracks } from "@/tracks";
 import { FakeAudio, TRACK, cleanup, click, jsonResponse, render, settle } from "./helpers";
+import { pageHtml, showPage } from "./page";
 
 const CUES = [
   { start: 1, end: 4, speaker: "Mara", text: "Welcome back to the show." },
@@ -20,7 +24,6 @@ beforeEach(() => {
     vi.fn(async () => jsonResponse({ cues: CUES })),
   );
   window.localStorage.clear();
-  clearJsonCache();
   resetPlayerForTests();
 });
 
@@ -30,114 +33,170 @@ afterEach(async () => {
 });
 
 describe("Player", () => {
-  it("shows the episode length before anything is loaded", async () => {
-    const view = await render(<Player track={TRACK} />);
-    expect(view.querySelector(".cr-player__clock")?.textContent).toBe("0:00-10:00");
-    expect(view.querySelectorAll(".cr-seek__segment")).toHaveLength(3);
+  const clock = (view: HTMLElement) => view.querySelector(".cr-time")?.textContent;
+  const button = (view: HTMLElement, name: string) => view.querySelector(`[aria-label^="${name}"]`);
+
+  it("shows the length and the first chapter before anything is loaded", async () => {
+    const view = await render(<Player track={TRACK} strip={'<svg class="cr-strip"></svg>'} />);
+    expect(clock(view)).toBe("00:00");
+    expect(view.querySelector(".cr-clock")?.textContent).toBe("00:00 of 10:00");
+    expect(view.querySelector(".cr-now")?.textContent).toBe(`${TRACK.chapters[0].title}Chapter 1 of 3`);
+    expect(view.querySelector(".cr-seek .cr-strip")).not.toBeNull();
     expect(FakeAudio.instances).toHaveLength(0);
   });
 
-  it("shows the cover and what the episode is about, with or without the title line", async () => {
-    const view = await render(<Player track={{ ...TRACK, poster: "/media/cover.jpg" }} heading={false} />);
-    expect(view.querySelector(".cr-player > .cr-player__cover")?.getAttribute("src")).toBe("/media/cover.jpg");
-    expect(view.querySelector(".cr-player__cover")?.getAttribute("alt")).toBe("");
-    expect(view.querySelector(".cr-player__title")).toBeNull();
-    expect(view.querySelector(".cr-player__chapter")?.textContent).toBe(TRACK.chapters[0].title);
+  it("says what an episode without chapters is about, if anything", async () => {
+    const about = await render(<Player track={{ ...TRACK, chapters: [], subtitle: "Cables" }} />);
+    expect(about.querySelector(".cr-now")?.textContent).toBe("Cables");
     await cleanup();
-
-    const bare = await render(<Player track={{ ...TRACK, chapters: [], subtitle: "" }} heading={false} />);
-    expect(bare.querySelector(".cr-player__cover")).toBeNull();
-    expect(bare.querySelector(".cr-player__now")).toBeNull();
+    const bare = await render(<Player track={{ ...TRACK, chapters: [], subtitle: "" }} />);
+    expect(bare.querySelector(".cr-now")).toBeNull();
   });
 
-  it("plays and pauses, choosing a source the browser can play", async () => {
-    const view = await render(<Player track={TRACK} />);
-    await click(view.querySelector(".cr-player__play"));
+  it("listens to the keys of the whole player, also on the play button in the disc", async () => {
+    showPage(pageHtml({ kind: "post", main: '<section class="cr-player"><button id="play"></button><div id="island"></div></section>' }), "/show/one/");
+    const island = document.getElementById("island")!;
+    const root = createRoot(island);
+    await act(async () => root.render(<Player track={TRACK} />));
+    await play(TRACK);
+    FakeAudio.instances[0].ready(600);
+    await act(async () => {
+      document.getElementById("play")!.dispatchEvent(new KeyboardEvent("keydown", { key: "l", bubbles: true }));
+    });
+    expect(getPlayerState().currentTime).toBe(30);
+    await act(async () => root.unmount());
+  });
+
+  it("chooses a source the browser can play", async () => {
+    await play(TRACK);
     expect(FakeAudio.instances[0].src).toBe("/media/episode.mp3");
-    expect(getPlayerState().status).toBe("playing");
-    expect(view.querySelector(".cr-player__play")?.getAttribute("aria-label")).toBe("Pause");
-    await click(view.querySelector(".cr-player__play"));
-    expect(getPlayerState().status).toBe("paused");
   });
 
   it("skips and shows the current chapter", async () => {
     const view = await render(<Player track={TRACK} />);
-    await click(view.querySelector(".cr-player__play"));
-    await act(async () => FakeAudio.instances[0].ready(600));
-    await click(view.querySelector('[aria-label="Forward 30 seconds"]'));
+    await act(async () => {
+      await play(TRACK);
+      FakeAudio.instances[0].ready(600);
+    });
+    await click(button(view, "Forward 30 seconds"));
     expect(FakeAudio.instances[0].currentTime).toBe(30);
     await act(async () => seek(130));
-    expect(view.querySelector(".cr-player__chapter")?.textContent).toBe("The main story");
-    expect(view.querySelector(".cr-seek__input")?.getAttribute("aria-valuetext")).toBe(
-      "2:10 of 10:00, The main story",
-    );
+    expect(view.querySelector(".cr-now")?.textContent).toBe("The main storyChapter 2 of 3");
+    expect(view.querySelector(".cr-seek input")?.getAttribute("aria-valuetext")).toBe("2:10 of 10:00, The main story");
+  });
+
+  it("plays and seeks with the keyboard", async () => {
+    const view = await render(<Player track={TRACK} />);
+    const press = (key: string) =>
+      act(async () => {
+        button(view, "Back")?.dispatchEvent(new KeyboardEvent("keydown", { key, bubbles: true, cancelable: true }));
+      });
+    await press("k");
+    await act(async () => FakeAudio.instances[0].ready(600));
+    expect(getPlayerState().status).toBe("playing");
+    await press("l");
+    expect(FakeAudio.instances[0].currentTime).toBe(30);
+    await press("j");
+    expect(FakeAudio.instances[0].currentTime).toBe(15);
   });
 
   it("changes the speed and remembers it", async () => {
     const view = await render(<Player track={TRACK} />);
-    await click(view.querySelector(".cr-player__rate"));
-    expect(view.querySelector(".cr-player__rate")?.textContent).toBe("1.25×");
+    await click(button(view, "Playback speed"));
+    expect(button(view, "Playback speed")?.textContent).toBe("1.25×");
     expect(window.localStorage.getItem("cast-react-rate")).toBe("1.25");
   });
 
   it("keeps the remembered position when the episode is closed before it loaded", async () => {
     window.localStorage.setItem("cast-react-position-7", "200");
-    const view = await render(<Player track={TRACK} />);
-    await click(view.querySelector(".cr-player__play"));
-    await act(async () => unloadTrack());
+    await act(async () => {
+      await play(TRACK);
+      unloadTrack();
+    });
     expect(window.localStorage.getItem("cast-react-position-7")).toBe("200");
   });
 
   it("resumes where the listener stopped", async () => {
     window.localStorage.setItem("cast-react-position-7", "200");
     const view = await render(<Player track={TRACK} />);
-    expect(view.querySelector(".cr-player__clock")?.textContent).toBe("3:20-6:40");
-    await click(view.querySelector(".cr-player__play"));
-    await act(async () => FakeAudio.instances[0].ready(600));
+    expect(clock(view)).toBe("03:20");
+    await act(async () => {
+      await play(TRACK);
+      FakeAudio.instances[0].ready(600);
+    });
     expect(FakeAudio.instances[0].currentTime).toBe(200);
   });
 });
 
-describe("PlayerPanels", () => {
-  it("lists chapters and starts playback at the chosen one", async () => {
-    const view = await render(<PlayerPanels track={TRACK} />);
-    const chapters = view.querySelectorAll(".cr-chapters__item");
-    expect(chapters).toHaveLength(3);
-    await click(chapters[1]);
-    await act(async () => FakeAudio.instances[0].ready(600));
-    expect(FakeAudio.instances[0].currentTime).toBe(120);
-    expect(view.querySelectorAll(".cr-chapters__item")[1].getAttribute("aria-current")).toBe("true");
+describe("disc and chapters", () => {
+  beforeEach(() => {
+    showPage(
+      pageHtml({
+        kind: "post",
+        main: `<script type="application/json" id="cast-player-data-7">${JSON.stringify(TRACK)}</script>
+          <div class="cr-plate cr-turn" data-cr-disc="7"><svg data-edges="200 160 120 60"></svg></div>
+          <ol data-cr-chapters="7">${TRACK.chapters
+            .map((chapter) => `<li><a href="?t=${chapter.start}" data-cr-seek="${chapter.start}">${chapter.title}</a></li>`)
+            .join("")}</ol>`,
+      }),
+      "/show/one/",
+    );
+    forgetTracks();
+    startNeedles();
+    startChapters();
   });
 
-  it("loads the transcript only when its tab is opened", async () => {
-    const view = await render(<PlayerPanels track={TRACK} />);
-    expect(fetch).not.toHaveBeenCalled();
-    await click(view.querySelectorAll('[role="tab"]')[1]);
+  it("turn and mark with the playing episode", async () => {
+    const plate = document.querySelector<HTMLElement>(".cr-turn")!;
+    const links = document.querySelectorAll<HTMLElement>("[data-cr-seek]");
+    expect(plate.style.getPropertyValue("--needle")).toBe("5.00%");
+    await click(links[1]);
+    FakeAudio.instances[0].ready(600);
+    expect(FakeAudio.instances[0].currentTime).toBe(120);
+    expect(Array.from(links, (link) => link.getAttribute("aria-current"))).toEqual([null, "true", null]);
+    // 120 of 600 seconds are three fifths of the first of three rings.
+    expect(plate.style.getPropertyValue("--turn")).toBe("-0.6000turn");
+  });
+});
+
+describe("Transcript", () => {
+  const open = async (track = TRACK) => {
+    const view = await render(<Transcript track={track} />);
     await settle();
-    expect(fetch).toHaveBeenCalledTimes(1);
-    const blocks = view.querySelectorAll(".cr-transcript__block");
-    expect(blocks).toHaveLength(2);
-    expect(blocks[0].querySelector(".cr-transcript__speaker")?.textContent).toBe("Mara");
-    expect(blocks[0].querySelectorAll(".cr-transcript__cue")).toHaveLength(2);
+    return view;
+  };
+
+  it("shows who says what", async () => {
+    const view = await open();
+    const turns = view.querySelectorAll(".cr-turn-of");
+    expect(turns).toHaveLength(2);
+    expect(turns[0].querySelector(".cr-who")?.textContent).toBe("Mara 0:01");
+    expect(turns[0].querySelector(".cr-initial")?.textContent).toBe("M");
+    expect(turns[0].querySelectorAll(".cr-cue")).toHaveLength(2);
+  });
+
+  it("takes the portrait of a speaker from the people of the episode", async () => {
+    const people = document.createElement("p");
+    people.innerHTML = '<a data-cr-person="Mara Lindqvist"><img src="/media/mara.jpg" alt="">Mara Lindqvist</a>';
+    document.body.append(people);
+    const view = await open();
+    expect(view.querySelector<HTMLImageElement>("img.cr-face")?.getAttribute("src")).toContain("/media/mara.jpg");
+    people.remove();
   });
 
   it("marks the line being spoken", async () => {
-    const view = await render(<PlayerPanels track={TRACK} />);
-    await click(view.querySelectorAll('[role="tab"]')[1]);
-    await settle();
+    const view = await open();
     await act(async () => {
       await play(TRACK);
       FakeAudio.instances[0].ready(600);
       seek(6);
     });
-    expect(view.querySelector("[data-active]")?.textContent?.trim()).toBe("Today we talk about chapter marks.");
+    expect(view.querySelector(".cr-cue[aria-current]")?.textContent?.trim()).toBe("Today we talk about chapter marks.");
   });
 
   it("lets the keyboard walk through the lines and play from one", async () => {
-    const view = await render(<PlayerPanels track={TRACK} />);
-    await click(view.querySelectorAll('[role="tab"]')[1]);
-    await settle();
-    const scroller = view.querySelector<HTMLElement>(".cr-transcript__scroll");
+    const view = await open();
+    const scroller = view.querySelector<HTMLElement>(".cr-lines");
     const press = async (target: Element | null, key: string) => {
       await act(async () => {
         target?.dispatchEvent(new KeyboardEvent("keydown", { key, bubbles: true, cancelable: true }));
@@ -157,43 +216,38 @@ describe("PlayerPanels", () => {
       "fetch",
       vi.fn(async () => jsonResponse({}, 500)),
     );
-    const view = await render(<PlayerPanels track={{ ...TRACK, chapters: [] }} />);
-    await settle();
+    const view = await open();
     expect(view.querySelector('[role="alert"]')?.textContent).toContain("could not be loaded");
-  });
-
-  it("renders nothing without chapters and transcript", async () => {
-    const view = await render(<PlayerPanels track={{ ...TRACK, chapters: [], transcript: null }} />);
-    expect(view.innerHTML).toBe("");
   });
 });
 
 describe("MiniPlayer", () => {
   it("appears only when the episode has no full player on the page", async () => {
-    const view = await render(<MiniPlayer blogUrl="/show/" />);
-    expect(view.querySelector(".cr-mini")).toBeNull();
+    showPage(pageHtml({ kind: "list", main: '<div data-cr-tracks="7 "><svg class="cr-disc"></svg></div>' }), "/show/");
+    const view = await render(<MiniPlayer />);
+    expect(view.querySelector(".cr-dock")).toBeNull();
     await act(async () => {
       await play(TRACK);
     });
-    expect(view.querySelector(".cr-mini__title")?.textContent).toBe(TRACK.title);
-    // The position slider is drawn below the buttons, so it also comes after them for the keyboard.
-    const controls = Array.from(view.querySelectorAll(".cr-mini button, .cr-mini input"), (control) => control.className);
-    expect(controls.at(0)).toBe("cr-mini__play");
-    expect(controls.at(-1)).toBe("cr-mini__seek");
-    expect(document.body.classList.contains("cr-has-mini-player")).toBe(true);
+    expect(view.querySelector(".cr-dock-text a")?.textContent).toBe(TRACK.title);
+    // The disc comes from the page and stays when that page is gone.
+    showPage(pageHtml({ kind: "page", main: "" }), "/about/");
+    await act(async () => seek(3));
+    expect(view.querySelector(".cr-dock .cr-disc")).not.toBeNull();
+    expect(view.querySelectorAll(".cr-dock .cr-strip path")).toHaveLength(TRACK.chapters.length + 1);
 
     await render(<Player track={TRACK} />);
-    expect(view.querySelector(".cr-mini")).toBeNull();
+    expect(view.querySelector(".cr-dock")).toBeNull();
   });
 
   it("closes and stops playback", async () => {
-    const view = await render(<MiniPlayer blogUrl="/show/" />);
+    const view = await render(<MiniPlayer />);
     await act(async () => {
       await play(TRACK);
     });
     await click(view.querySelector('[aria-label="Stop and close the player"]'));
     expect(getPlayerState().track).toBeNull();
     expect(FakeAudio.instances[0].paused).toBe(true);
-    expect(view.querySelector(".cr-mini")).toBeNull();
+    expect(view.querySelector(".cr-dock")).toBeNull();
   });
 });

@@ -1,13 +1,5 @@
-// Shapes of the django-cast API responses and of the player payload
-// (`cast.player.build_player_payload`) this theme consumes.
-
-export interface Comment {
-  id: number;
-  parent: number | null;
-  user: string;
-  date: string;
-  comment: string;
-}
+// Shapes of the data Django writes into the page: the player payload
+// (`cast.player.build_player_payload`), and the signature of the comment form.
 
 export interface CommentSecurityData {
   content_type: string;
@@ -16,53 +8,9 @@ export interface CommentSecurityData {
   security_hash: string;
 }
 
-export interface Post {
-  id: number;
-  title: string;
-  visible_date?: string;
-  html_overview?: string;
-  html_detail?: string;
-  cover_image_poster_url?: string;
-  comments_are_enabled?: boolean;
-  comments?: Comment[];
-  comments_security_data?: CommentSecurityData;
-  meta: {
-    type: string;
-    detail_url: string;
-    html_url: string;
-    slug: string;
-    first_published_at: string;
-  };
-}
-
-export interface PostsFromApi {
-  meta: { total_count: number };
-  items: Post[];
-}
-
-export interface Facet {
-  slug: string;
-  name: string;
-  count: number;
-}
-
-export interface FacetCounts {
-  date_facets?: Facet[];
-  category_facets?: Facet[];
-  tag_facets?: Facet[];
-}
-
-export interface FacetCountsFromApi {
-  facet_counts: FacetCounts;
-}
-
-export interface Theme {
-  slug: string;
-  name: string;
-  selected: boolean;
-}
-
 export interface Chapter {
+  // The colour class of its stretch on the disc.
+  hue?: string;
   start: number;
   title: string;
 }
@@ -90,24 +38,3 @@ export interface PlayerPayload {
   chapters: Chapter[];
   transcript: { url: string } | null;
 }
-
-export interface ArticleMeta {
-  date: string;
-  dateTime: string;
-  author: string;
-  transcriptUrl: string;
-}
-
-// The filter values kept in the address bar of the post list.
-export const FILTER_KEYS = [
-  "search",
-  "date_after",
-  "date_before",
-  "date_facets",
-  "category_facets",
-  "tag_facets",
-  "o",
-] as const;
-
-export type FilterKey = (typeof FILTER_KEYS)[number];
-export type Filters = Partial<Record<FilterKey, string>>;

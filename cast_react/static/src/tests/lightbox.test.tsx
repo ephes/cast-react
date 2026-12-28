@@ -33,7 +33,7 @@ async function press(element: Element, key: string): Promise<void> {
   });
 }
 
-const shown = (view: HTMLElement) => view.querySelector<HTMLImageElement>(".cr-lightbox__image")?.getAttribute("src");
+const shown = (view: HTMLElement) => view.querySelector<HTMLImageElement>(".cr-viewer img")?.getAttribute("src");
 
 afterEach(async () => {
   await cleanup();
@@ -91,7 +91,7 @@ describe("Lightbox", () => {
     const view = await render(<Gallery images={images} onClose={() => undefined} />);
     const dialog = view.querySelector("dialog")!;
     expect(dialog.getAttribute("aria-label")).toBe("Picture 1 of 2");
-    const img = view.querySelector<HTMLImageElement>(".cr-lightbox__image")!;
+    const img = view.querySelector<HTMLImageElement>(".cr-viewer img")!;
     expect(img.getAttribute("src")).toBe("/media/one.jpg");
     expect(img.getAttribute("srcset")).toBe("/media/one-800.jpg 800w");
     expect(img.getAttribute("sizes")).toBe("90vw");
@@ -100,7 +100,8 @@ describe("Lightbox", () => {
     const avif = view.querySelector("source")!;
     expect(avif.getAttribute("type")).toBe("image/avif");
     expect(avif.getAttribute("srcset")).toBe("/media/one.avif");
-    expect(view.querySelector(".cr-lightbox__caption")?.textContent).toBe("1 of 2First");
+    expect(view.querySelector("figcaption")?.textContent).toBe("First");
+    expect(view.querySelector(".cr-viewer-count")?.textContent).toBe("1 of 2");
   });
 
   it("moves with the arrow keys and wraps around at both ends", async () => {
@@ -132,7 +133,7 @@ describe("Lightbox", () => {
     expect(dialog.getAttribute("aria-label")).toBe("Picture");
     expect(view.querySelector('[aria-label="Previous picture"]')).toBeNull();
     expect(view.querySelector('[aria-label="Next picture"]')).toBeNull();
-    expect(view.querySelector(".cr-lightbox__count")).toBeNull();
+    expect(view.querySelector(".cr-viewer-count")).toBeNull();
     await press(dialog, "ArrowRight");
     await press(dialog, "ArrowLeft");
     expect(shown(view)).toBe("/media/only.jpg");
@@ -148,7 +149,7 @@ describe("Lightbox", () => {
   it("closes on a click beside the picture but not on the picture", async () => {
     const onClose = vi.fn();
     const view = await render(<Gallery images={pictures} onClose={onClose} />);
-    await click(view.querySelector(".cr-lightbox__image"));
+    await click(view.querySelector(".cr-viewer img"));
     expect(onClose).not.toHaveBeenCalled();
     await click(view.querySelector("dialog"));
     expect(onClose).toHaveBeenCalledTimes(1);

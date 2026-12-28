@@ -73,31 +73,105 @@ msgstr ""
 "Die Seite konnte wegen eines Problems auf unserer Seite nicht geladen "
 "werden. Versuche es gleich noch einmal."
 
-#: templates/cast/react/_appearance_menu.html texts.py
+#: templates/cast/react/_appearance_menu.html
+msgid "Appearance"
+msgstr "Darstellung"
+
+#: templates/cast/react/_appearance_menu.html
 msgctxt "cast-react"
+msgid "Brightness"
+msgstr "Helligkeit"
+
+#: templates/cast/react/_appearance_menu.html
 msgid "Light"
 msgstr "Hell"
 
-#: templates/cast/react/_appearance_menu.html texts.py
-msgctxt "cast-react"
+#: templates/cast/react/_appearance_menu.html
 msgid "Dark"
 msgstr "Dunkel"
 
-#: templates/cast/react/_appearance_menu.html texts.py
-msgctxt "cast-react"
+#: templates/cast/react/_appearance_menu.html
 msgid "System"
 msgstr "System"
 
-#: templates/cast/react/_appearance_menu.html texts.py
+#: templates/cast/react/_appearance_menu.html
+msgid "Site theme"
+msgstr "Theme der Website"
+
+#: templates/cast/react/_appearance_menu.html
+msgid "Choose…"
+msgstr "Auswählen …"
+
+#: templates/cast/react/_appearance_menu.html
+msgid "Apply theme"
+msgstr "Theme anwenden"
+
+#: templates/cast/react/_chapters.html
 #, python-format
 msgctxt "cast-react"
-msgid "Appearance: %(scheme)s"
-msgstr "Darstellung: %(scheme)s"
+msgid "%(count)s chapter"
+msgid_plural "%(count)s chapters"
+msgstr[0] "%(count)s Kapitel"
+msgstr[1] "%(count)s Kapitel"
 
-#: templates/cast/react/_appearance_menu.html texts.py
+#: templates/cast/react/_comment.html
 msgctxt "cast-react"
-msgid "Appearance"
-msgstr "Darstellung"
+msgid "Anonymous"
+msgstr "Anonym"
+
+#: templates/cast/react/_comment.html
+#, python-format
+msgctxt "cast-react"
+msgid "Reply to %(name)s"
+msgstr "%(name)s antworten"
+
+#: templates/cast/react/_comment.html
+msgctxt "cast-react"
+msgid "Reply"
+msgstr "Antworten"
+
+#: templates/cast/react/_comment_form.html texts.py
+msgctxt "cast-react"
+msgid "My name is"
+msgstr "Ich heiße"
+
+#: templates/cast/react/_comment_form.html texts.py
+msgctxt "cast-react"
+msgid "My email (not shown)"
+msgstr "Meine E-Mail (wird nicht gezeigt)"
+
+#: templates/cast/react/_comment_form.html texts.py
+msgctxt "cast-react"
+msgid "My comment"
+msgstr "Mein Kommentar"
+
+#: templates/cast/react/_comment_form.html texts.py
+msgctxt "cast-react"
+msgid "Send"
+msgstr "Abschicken"
+
+#: templates/cast/react/_comment_form.html
+msgctxt "cast-react"
+msgid "Writing a comment needs JavaScript."
+msgstr "Zum Kommentieren braucht es JavaScript."
+
+#: templates/cast/react/_comments.html
+msgctxt "cast-react"
+msgid "Comments"
+msgstr "Kommentare"
+
+#: templates/cast/react/_comments.html
+#, python-format
+msgctxt "cast-react"
+msgid "%(count)s comment"
+msgid_plural "%(count)s comments"
+msgstr[0] "%(count)s Kommentar"
+msgstr[1] "%(count)s Kommentare"
+
+#: templates/cast/react/_comments.html
+msgctxt "cast-react"
+msgid "And what do you say?"
+msgstr "Und was sagst du?"
 
 #: templates/cast/react/_error.html
 msgid "Something went wrong"
@@ -129,6 +203,64 @@ msgstr "Adresse ausgewählt. Kopiere sie mit deinem Gerät."
 msgid "Copy"
 msgstr "Kopieren"
 
+#: templates/cast/react/_filter_pick.html
+msgctxt "cast-react"
+msgid "Show the newest first"
+msgstr "Die neuesten zuerst zeigen"
+
+#: templates/cast/react/_filter_pick.html
+msgctxt "cast-react"
+msgid "Show the oldest first"
+msgstr "Die ältesten zuerst zeigen"
+
+#: templates/cast/react/_filter_pick.html
+msgctxt "cast-react"
+msgid "Topic"
+msgstr "Thema"
+
+#: templates/cast/react/_filter_pick.html
+#, python-format
+msgctxt "cast-react"
+msgid "%(name)s, %(count)s post"
+msgid_plural "%(name)s, %(count)s posts"
+msgstr[0] "%(name)s, %(count)s Beitrag"
+msgstr[1] "%(name)s, %(count)s Beiträge"
+
+#: templates/cast/react/_filter_pick.html
+msgctxt "cast-react"
+msgid "Or from"
+msgstr "Oder von"
+
+#: templates/cast/react/_filter_pick.html
+msgctxt "cast-react"
+msgid "until"
+msgstr "bis"
+
+#: templates/cast/react/_filter_pick.html
+msgctxt "cast-react"
+msgid "Show this period"
+msgstr "Diesen Zeitraum zeigen"
+
+#: templates/cast/react/_filters.html
+msgctxt "cast-react"
+msgid "Search and filters"
+msgstr "Suche und Filter"
+
+#: templates/cast/react/_filters.html texts.py
+msgctxt "cast-react"
+msgid "Search for"
+msgstr "Suche nach"
+
+#: templates/cast/react/_filters.html templates/cast/react/_page_header.html
+msgctxt "cast-react"
+msgid "Search"
+msgstr "Suche"
+
+#: templates/cast/react/_filters.html
+msgctxt "cast-react"
+msgid "Show everything again"
+msgstr "Wieder alles zeigen"
+
 #: templates/cast/react/_messages.html
 msgid "Error:"
 msgstr "Fehler:"
@@ -145,53 +277,176 @@ msgstr "Erledigt:"
 msgid "Note:"
 msgstr "Hinweis:"
 
-#: templates/cast/react/_page_footer.html templates/cast/react/feed_detail.html
-msgid "Follow"
-msgstr "Folgen"
+#: templates/cast/react/_onward.html
+msgctxt "cast-react"
+msgid "What next"
+msgstr "Und weiter"
+
+#: templates/cast/react/_onward.html
+#, python-format
+msgctxt "cast-react"
+msgid "More about %(topics)s."
+msgstr "Mehr zu %(topics)s."
+
+#: templates/cast/react/_onward.html
+#, python-format
+msgctxt "cast-react"
+msgid "Download the audio as %(downloads)s."
+msgstr "Herunterladen als %(downloads)s."
 
 #: templates/cast/react/_page_footer.html
-#: templates/cast/react/_page_header.html templates/cast/react/feed_detail.html
-msgid "Subscribe"
-msgstr "Abonnieren"
+msgctxt "cast-react"
+msgid ""
+"built with <a href=\"https://github.com/ephes/django-cast\">django-cast</a>"
+msgstr ""
+"gebaut mit <a href=\"https://github.com/ephes/django-cast\">django-cast</a>"
 
-#: templates/cast/react/_page_footer.html
-#: templates/cast/react/_page_header.html templates/cast/react/feed_detail.html
-msgid "Feeds"
-msgstr "Feeds"
-
-#: templates/cast/react/_page_footer.html
-msgid "Site theme"
-msgstr "Theme der Website"
-
-#: templates/cast/react/_page_footer.html
-msgid "Choose…"
-msgstr "Auswählen …"
-
-#: templates/cast/react/_page_footer.html
-msgid "Apply theme"
-msgstr "Theme anwenden"
-
-#: templates/cast/react/_page_header.html texts.py
+#: templates/cast/react/_page_header.html
 msgctxt "cast-react"
 msgid "Site"
 msgstr "Website"
 
-#: templates/cast/react/base.html
-#, python-format
-msgid "<strong>%(title)s</strong> needs JavaScript to show its posts."
-msgstr ""
-"<strong>%(title)s</strong> braucht JavaScript, um die Beiträge zu zeigen."
+#: templates/cast/react/_page_header.html templates/cast/react/feed_detail.html
+msgid "Subscribe"
+msgstr "Abonnieren"
 
-#: templates/cast/react/base.html
-#, python-format
-msgid "You can also read it in a <a href=\"%(url)s\">feed reader</a>."
-msgstr ""
-"Du kannst die Beiträge auch in einem <a href=\"%(url)s\">Feedreader</a> "
-"lesen."
+#: templates/cast/react/_page_header.html templates/cast/react/feed_detail.html
+msgid "Feeds"
+msgstr "Feeds"
 
-#: templates/cast/react/feed_detail.html
-msgid "Listen in your podcast app"
-msgstr "In deiner Podcast-App hören"
+#: templates/cast/react/_people.html
+#, python-format
+msgctxt "cast-react"
+msgid "With %(hosts)s, joined by %(guests)s."
+msgstr "Mit %(hosts)s, zu Gast %(guests)s."
+
+#: templates/cast/react/_people.html
+#, python-format
+msgctxt "cast-react"
+msgid "With %(people)s."
+msgstr "Mit %(people)s."
+
+#: templates/cast/react/_play_button.html texts.py
+#, python-format
+msgctxt "cast-react"
+msgid "Play %(title)s"
+msgstr "%(title)s abspielen"
+
+#: templates/cast/react/_player.html texts.py
+#, python-format
+msgctxt "cast-react"
+msgid "of %(duration)s"
+msgstr "von %(duration)s"
+
+#: templates/cast/react/_player.html texts.py
+msgctxt "cast-react"
+msgid "Position in the episode"
+msgstr "Position in der Episode"
+
+#: templates/cast/react/_player.html
+#, python-format
+msgctxt "cast-react"
+msgid "Chapter 1 of %(total)s"
+msgstr "Kapitel 1 von %(total)s"
+
+#: templates/cast/react/_player.html texts.py
+msgctxt "cast-react"
+msgid "Mute"
+msgstr "Ton ausschalten"
+
+#: templates/cast/react/_player.html texts.py
+msgctxt "cast-react"
+msgid "Link to this moment"
+msgstr "Link zu dieser Stelle"
+
+#: templates/cast/react/_player.html
+msgctxt "cast-react"
+msgid "Listen to the audio file"
+msgstr "Audiodatei anhören"
+
+#: templates/cast/react/_row.html
+msgctxt "cast-react"
+msgid "The whole episode"
+msgstr "Zur ganzen Folge"
+
+#: templates/cast/react/_row.html
+msgctxt "cast-react"
+msgid "The whole post"
+msgstr "Zum ganzen Beitrag"
+
+#: templates/cast/react/_subscribe.html templates/cast/react/feed_detail.html
+#: templatetags/cast_react_tags.py
+msgctxt "cast-react"
+msgid "or"
+msgstr "oder"
+
+#: templates/cast/react/_subscribe.html templates/cast/react/feed_detail.html
+#, python-format
+msgctxt "cast-react"
+msgid "Listen in %(apps)s."
+msgstr "Hören mit %(apps)s."
+
+#: templates/cast/react/_subscribe.html
+#, python-format
+msgctxt "cast-react"
+msgid "Everywhere else, use the <a href=\"%(feed_url)s\">feed</a>."
+msgstr "Überall sonst mit dem <a href=\"%(feed_url)s\">Feed</a>."
+
+#: templates/cast/react/_subscribe.html
+#, python-format
+msgctxt "cast-react"
+msgid "Listen in any podcast app with the <a href=\"%(feed_url)s\">feed</a>."
+msgstr ""
+"Hören mit jeder Podcast-App über den <a href=\"%(feed_url)s\">Feed</a>."
+
+#: templates/cast/react/_subscribe.html
+#, python-format
+msgctxt "cast-react"
+msgid "New episodes also come <a href=\"%(url)s\">by email</a>."
+msgstr "Neue Folgen kommen auch <a href=\"%(url)s\">per E-Mail</a>."
+
+#: templates/cast/react/_subscribe.html
+#, python-format
+msgctxt "cast-react"
+msgid "Read along with the <a href=\"%(feed_url)s\">feed</a>."
+msgstr "Mitlesen mit dem <a href=\"%(feed_url)s\">Feed</a>."
+
+#: templates/cast/react/_subscribe.html
+#, python-format
+msgctxt "cast-react"
+msgid "New posts also come <a href=\"%(url)s\">by email</a>."
+msgstr "Neue Beiträge kommen auch <a href=\"%(url)s\">per E-Mail</a>."
+
+#: templates/cast/react/_subscribe.html templates/cast/react/feed_detail.html
+#, python-format
+msgctxt "cast-react"
+msgid "Follow and write: %(follow)s."
+msgstr "Folgen und schreiben: %(follow)s."
+
+#: templates/cast/react/_transcript.html
+msgctxt "cast-react"
+msgid "Transcript"
+msgstr "Transkript"
+
+#: templates/cast/react/_transcript.html
+msgctxt "cast-react"
+msgid "The transcript as a page of its own"
+msgstr "Das Transkript als eigene Seite"
+
+#: templates/cast/react/blog_list_of_posts.html
+msgctxt "cast-react"
+msgid "Posts"
+msgstr "Beiträge"
+
+#: templates/cast/react/blog_list_of_posts.html
+msgctxt "cast-react"
+msgid "No post matches."
+msgstr "Nichts gefunden."
+
+#: templates/cast/react/blog_list_of_posts.html
+msgctxt "cast-react"
+msgid "Try fewer words or another month."
+msgstr "Versuch es mit weniger Wörtern oder einem anderen Monat."
 
 #: templates/cast/react/feed_detail.html
 msgid "Use the feed in any other app"
@@ -247,6 +502,10 @@ msgid "Follow the show"
 msgstr "Dem Podcast folgen"
 
 #: templates/cast/react/feed_detail.html
+msgid "Follow"
+msgstr "Folgen"
+
+#: templates/cast/react/feed_detail.html
 msgid "News, episode announcements and conversation with the hosts."
 msgstr "Neuigkeiten, Ankündigungen neuer Episoden und Gespräche mit den Hosts."
 
@@ -283,16 +542,41 @@ msgid "Current theme"
 msgstr "Aktuelles Theme"
 
 #: templates/cast/react/pagination.html
+msgctxt "cast-react"
 msgid "Pages"
 msgstr "Seiten"
 
 #: templates/cast/react/pagination.html
-msgid "Newer"
-msgstr "Neuere"
+msgctxt "cast-react"
+msgid "Older posts"
+msgstr "Ältere Beiträge"
 
 #: templates/cast/react/pagination.html
-msgid "Older"
-msgstr "Ältere"
+msgctxt "cast-react"
+msgid "Newer posts"
+msgstr "Neuere Beiträge"
+
+#: templates/cast/react/pagination.html
+msgctxt "cast-react"
+msgid "Page"
+msgstr "Seite"
+
+#: templates/cast/react/pagination.html
+#, python-format
+msgctxt "cast-react"
+msgid "Page %(number)s"
+msgstr "Seite %(number)s"
+
+#: templates/cast/react/post.html
+msgctxt "cast-react"
+msgid "Listen"
+msgstr "Anhören"
+
+#: templates/cast/react/post.html
+#, python-format
+msgctxt "cast-react"
+msgid "There is more: %(jumps)s."
+msgstr "Dazu gibt es %(jumps)s."
 
 #: templates/cast/react/select_theme.html
 msgid "Select Theme"
@@ -312,12 +596,6 @@ msgid "Back to episode"
 msgstr "Zurück zur Episode"
 
 #: templates/cast/react/transcript.html
-msgid "Full episode transcript. Timestamps refer to the audio playback."
-msgstr ""
-"Vollständiges Transkript der Episode. Zeitstempel beziehen sich auf die "
-"Audiowiedergabe."
-
-#: templates/cast/react/transcript.html
 msgid "No transcript segments available."
 msgstr "Keine Transkript-Abschnitte verfügbar."
 
@@ -325,42 +603,117 @@ msgstr "Keine Transkript-Abschnitte verfügbar."
 msgid "E-mail"
 msgstr "E-Mail"
 
-#: texts.py
+#: templatetags/cast_react_tags.py
 msgctxt "cast-react"
-msgid "The server could not be reached."
-msgstr "Der Server ist nicht erreichbar."
+msgid "and"
+msgstr "und"
 
-#: texts.py
+#: templatetags/cast_react_tags.py
 #, python-format
-msgctxt "cast-react"
-msgid "The server answered with status %(status)s."
-msgstr "Der Server hat mit dem Status %(status)s geantwortet."
+msgctxt "cast-react jump"
+msgid "%(count)s chapter"
+msgid_plural "%(count)s chapters"
+msgstr[0] "%(count)s Kapitel"
+msgstr[1] "%(count)s Kapitel"
 
-#: texts.py
-msgctxt "cast-react"
-msgid "The server's answer could not be read."
-msgstr "Die Antwort des Servers ist nicht lesbar."
+#: templatetags/cast_react_tags.py
+msgctxt "cast-react jump"
+msgid "a transcript"
+msgstr "ein Transkript"
 
-#: texts.py
-msgctxt "cast-react"
-msgid "Skip to content"
-msgstr "Zum Inhalt springen"
-
-#: texts.py
-msgctxt "cast-react"
-msgid "Page not found"
-msgstr "Seite nicht gefunden"
-
-#: texts.py
-msgctxt "cast-react"
-msgid "There is nothing at this address."
-msgstr "Unter dieser Adresse gibt es nichts."
-
-#: texts.py
+#: templatetags/cast_react_tags.py
 #, python-format
-msgctxt "cast-react"
-msgid "Go to %(title)s"
-msgstr "Zu %(title)s"
+msgctxt "cast-react jump"
+msgid "%(count)s comment"
+msgid_plural "%(count)s comments"
+msgstr[0] "%(count)s Kommentar"
+msgstr[1] "%(count)s Kommentare"
+
+#: templatetags/cast_react_tags.py
+msgctxt "cast-react jump"
+msgid "room for your comment"
+msgstr "Platz für deinen Kommentar"
+
+#: templatetags/cast_react_tags.py
+#, python-format
+msgctxt "cast-react filter sentence"
+msgid "%(after)s to %(before)s"
+msgstr "der Zeit vom %(after)s bis %(before)s"
+
+#: templatetags/cast_react_tags.py
+#, python-format
+msgctxt "cast-react filter sentence"
+msgid "the time since %(after)s"
+msgstr "der Zeit seit %(after)s"
+
+#: templatetags/cast_react_tags.py
+#, python-format
+msgctxt "cast-react filter sentence"
+msgid "the time until %(before)s"
+msgstr "der Zeit bis %(before)s"
+
+#: templatetags/cast_react_tags.py
+msgctxt "cast-react filter sentence"
+msgid "all months"
+msgstr "allen Monaten"
+
+#: templatetags/cast_react_tags.py
+msgctxt "cast-react filter sentence"
+msgid "all topics"
+msgstr "allen Themen"
+
+#: templatetags/cast_react_tags.py
+msgctxt "cast-react filter sentence"
+msgid "oldest first"
+msgstr "älteste zuerst"
+
+#: templatetags/cast_react_tags.py
+msgctxt "cast-react filter sentence"
+msgid "newest first"
+msgstr "neueste zuerst"
+
+#: templatetags/cast_react_tags.py
+msgctxt "cast-react filter sentence"
+msgid "Episodes"
+msgstr "Folgen"
+
+#: templatetags/cast_react_tags.py
+msgctxt "cast-react filter sentence"
+msgid "Posts"
+msgstr "Beiträge"
+
+#: templatetags/cast_react_tags.py
+#, python-format
+msgctxt "cast-react filter sentence"
+msgid "%(total)s episode"
+msgid_plural "%(total)s episodes"
+msgstr[0] "%(total)s Folge"
+msgstr[1] "%(total)s Folgen"
+
+#: templatetags/cast_react_tags.py
+#, python-format
+msgctxt "cast-react filter sentence"
+msgid "%(total)s post"
+msgid_plural "%(total)s posts"
+msgstr[0] "%(total)s Beitrag"
+msgstr[1] "%(total)s Beiträge"
+
+#: templatetags/cast_react_tags.py
+msgctxt "cast-react filter sentence"
+msgid "all categories"
+msgstr "allen Kategorien"
+
+#: templatetags/cast_react_tags.py
+#, python-format
+msgctxt "cast-react filter sentence"
+msgid "%(amount)s in %(category)s about %(tag)s from %(month)s, %(order)s."
+msgstr "%(amount)s in %(category)s zu %(tag)s aus %(month)s, %(order)s."
+
+#: templatetags/cast_react_tags.py
+#, python-format
+msgctxt "cast-react filter sentence"
+msgid "%(amount)s about %(tag)s from %(month)s, %(order)s."
+msgstr "%(amount)s zu %(tag)s aus %(month)s, %(order)s."
 
 #: texts.py
 #, python-format
@@ -386,43 +739,13 @@ msgstr ""
 
 #: texts.py
 msgctxt "cast-react"
-msgid "Name"
-msgstr "Name"
-
-#: texts.py
-msgctxt "cast-react"
-msgid "Email (not shown)"
-msgstr "E-Mail (wird nicht angezeigt)"
-
-#: texts.py
-msgctxt "cast-react"
-msgid "Comment"
-msgstr "Kommentar"
-
-#: texts.py
-msgctxt "cast-react"
-msgid "Reply"
-msgstr "Antworten"
-
-#: texts.py
-msgctxt "cast-react"
-msgid "Your reply"
-msgstr "Deine Antwort"
+msgid "My reply"
+msgstr "Meine Antwort"
 
 #: texts.py
 msgctxt "cast-react"
 msgid "Sending…"
 msgstr "Wird gesendet …"
-
-#: texts.py
-msgctxt "cast-react"
-msgid "Post comment"
-msgstr "Kommentar senden"
-
-#: texts.py
-msgctxt "cast-react"
-msgid "Post reply"
-msgstr "Antwort senden"
 
 #: texts.py
 msgctxt "cast-react"
@@ -433,188 +756,6 @@ msgstr "Abbrechen"
 msgctxt "cast-react"
 msgid "Thank you. Your comment appears once it has been approved."
 msgstr "Danke! Dein Kommentar erscheint, sobald er freigegeben ist."
-
-#: texts.py
-msgctxt "cast-react"
-msgid "Anonymous"
-msgstr "Anonym"
-
-#: texts.py
-msgctxt "cast-react"
-msgid "1 comment"
-msgstr "1 Kommentar"
-
-#: texts.py
-#, python-format
-msgctxt "cast-react"
-msgid "%(count)s comments"
-msgstr "%(count)s Kommentare"
-
-#: texts.py
-msgctxt "cast-react"
-msgid "Write a comment"
-msgstr "Schreib einen Kommentar"
-
-#: texts.py
-msgctxt "cast-react"
-msgid "Categories"
-msgstr "Kategorien"
-
-#: texts.py
-#, python-format
-msgctxt "cast-react"
-msgid "All %(count)s categories"
-msgstr "Alle %(count)s Kategorien"
-
-#: texts.py
-msgctxt "cast-react"
-msgid "Filter categories"
-msgstr "Kategorien filtern"
-
-#: texts.py
-msgctxt "cast-react"
-msgid "All categories"
-msgstr "Alle Kategorien"
-
-#: texts.py
-msgctxt "cast-react"
-msgid "No category matches"
-msgstr "Keine passende Kategorie"
-
-#: texts.py
-msgctxt "cast-react"
-msgid "Tags"
-msgstr "Schlagwörter"
-
-#: texts.py
-#, python-format
-msgctxt "cast-react"
-msgid "All %(count)s tags"
-msgstr "Alle %(count)s Schlagwörter"
-
-#: texts.py
-msgctxt "cast-react"
-msgid "Filter tags"
-msgstr "Schlagwörter filtern"
-
-#: texts.py
-msgctxt "cast-react"
-msgid "All tags"
-msgstr "Alle Schlagwörter"
-
-#: texts.py
-msgctxt "cast-react"
-msgid "No tag matches"
-msgstr "Kein passendes Schlagwort"
-
-#: texts.py
-#, python-format
-msgctxt "cast-react"
-msgid "%(count)s posts"
-msgstr "%(count)s Beiträge"
-
-#: texts.py
-msgctxt "cast-react"
-msgid "Hide list"
-msgstr "Liste ausblenden"
-
-#: texts.py
-msgctxt "cast-react"
-msgid "Month"
-msgstr "Monat"
-
-#: texts.py
-msgctxt "cast-react"
-msgid "Any month"
-msgstr "Alle Monate"
-
-#: texts.py
-msgctxt "cast-react"
-msgid "Search and filters"
-msgstr "Suche und Filter"
-
-#: texts.py
-msgctxt "cast-react"
-msgid "Search posts"
-msgstr "Beiträge durchsuchen"
-
-#: texts.py
-#, python-format
-msgctxt "cast-react"
-msgid "Filters (%(count)s)"
-msgstr "Filter (%(count)s)"
-
-#: texts.py
-msgctxt "cast-react"
-msgid "Filters"
-msgstr "Filter"
-
-#: texts.py
-msgctxt "cast-react"
-msgid "Custom date range"
-msgstr "Eigener Zeitraum"
-
-#: texts.py
-msgctxt "cast-react"
-msgid "Published"
-msgstr "Veröffentlicht"
-
-#: texts.py
-msgctxt "cast-react"
-msgid "From"
-msgstr "Von"
-
-#: texts.py
-msgctxt "cast-react"
-msgid "Until"
-msgstr "Bis"
-
-#: texts.py
-msgctxt "cast-react"
-msgid "Order"
-msgstr "Reihenfolge"
-
-#: texts.py
-msgctxt "cast-react"
-msgid "Newest first"
-msgstr "Neueste zuerst"
-
-#: texts.py
-msgctxt "cast-react"
-msgid "Oldest first"
-msgstr "Älteste zuerst"
-
-#: texts.py
-msgctxt "cast-react"
-msgid "Follow"
-msgstr "Folgen"
-
-#: texts.py
-msgctxt "cast-react"
-msgid "Subscribe"
-msgstr "Abonnieren"
-
-#: texts.py
-msgctxt "cast-react"
-msgid "Feeds"
-msgstr "Feeds"
-
-#: texts.py
-msgctxt "cast-react"
-msgid "The theme could not be changed. Reload the page and choose again."
-msgstr ""
-"Das Theme konnte nicht gewechselt werden. Lade die Seite neu und wähle noch "
-"einmal."
-
-#: texts.py
-msgctxt "cast-react"
-msgid "Site theme"
-msgstr "Theme der Website"
-
-#: texts.py
-msgctxt "cast-react"
-msgid "Choose…"
-msgstr "Auswählen …"
 
 #: texts.py
 #, python-format
@@ -650,95 +791,6 @@ msgstr "Bildansicht schließen"
 
 #: texts.py
 msgctxt "cast-react"
-msgid "Pages"
-msgstr "Seiten"
-
-#: texts.py
-msgctxt "cast-react"
-msgid "Previous"
-msgstr "Zurück"
-
-#: texts.py
-#, python-format
-msgctxt "cast-react"
-msgid "Page %(page)s, this page"
-msgstr "Seite %(page)s, diese Seite"
-
-#: texts.py
-#, python-format
-msgctxt "cast-react"
-msgid "Page %(page)s"
-msgstr "Seite %(page)s"
-
-#: texts.py
-msgctxt "cast-react"
-msgid "Next"
-msgstr "Weiter"
-
-#: texts.py
-msgctxt "cast-react"
-msgid "All posts"
-msgstr "Alle Beiträge"
-
-#: texts.py
-msgctxt "cast-react"
-msgid "This post could not be loaded."
-msgstr "Dieser Beitrag konnte nicht geladen werden."
-
-#: texts.py
-msgctxt "cast-react"
-msgid "Load the post again"
-msgstr "Beitrag noch einmal laden"
-
-#: texts.py
-msgctxt "cast-react"
-msgid "Loading…"
-msgstr "Wird geladen …"
-
-#: texts.py
-msgctxt "cast-react"
-msgid "Post not found"
-msgstr "Beitrag nicht gefunden"
-
-#: texts.py
-msgctxt "cast-react"
-msgid ""
-"There is no post at this address. It may have been moved or unpublished."
-msgstr ""
-"Unter dieser Adresse gibt es keinen Beitrag. Vielleicht wurde er verschoben "
-"oder zurückgezogen."
-
-#: texts.py
-#, python-format
-msgctxt "cast-react"
-msgid "by %(author)s"
-msgstr "von %(author)s"
-
-#: texts.py
-msgctxt "cast-react"
-msgid "Chapters and transcript"
-msgstr "Kapitel und Transkript"
-
-#: texts.py
-#, python-format
-msgctxt "cast-react"
-msgid "Pause %(title)s"
-msgstr "%(title)s pausieren"
-
-#: texts.py
-#, python-format
-msgctxt "cast-react"
-msgid "Continue %(title)s"
-msgstr "%(title)s weiter abspielen"
-
-#: texts.py
-#, python-format
-msgctxt "cast-react"
-msgid "Play %(title)s"
-msgstr "%(title)s abspielen"
-
-#: texts.py
-msgctxt "cast-react"
 msgid "Loading"
 msgstr "Wird geladen"
 
@@ -760,86 +812,14 @@ msgstr "Konnte nicht geladen werden"
 #: texts.py
 #, python-format
 msgctxt "cast-react"
-msgid "Read more about %(title)s"
-msgstr "Weiterlesen: %(title)s"
-
-#: texts.py
-msgctxt "cast-react"
-msgid "Read more"
-msgstr "Weiterlesen"
-
-#: texts.py
-msgctxt "cast-react"
-msgid "No post matches this search and these filters."
-msgstr "Kein Beitrag passt zu dieser Suche und diesen Filtern."
-
-#: texts.py
-msgctxt "cast-react"
-msgid "Nothing has been published here yet."
-msgstr "Hier wurde noch nichts veröffentlicht."
+msgid "Pause %(title)s"
+msgstr "%(title)s pausieren"
 
 #: texts.py
 #, python-format
 msgctxt "cast-react"
-msgid "About %(title)s"
-msgstr "Über %(title)s"
-
-#: texts.py
-msgctxt "cast-react"
-msgid "Posts"
-msgstr "Beiträge"
-
-#: texts.py
-msgctxt "cast-react"
-msgid "1 post found."
-msgstr "1 Beitrag gefunden."
-
-#: texts.py
-#, python-format
-msgctxt "cast-react"
-msgid "%(count)s posts found."
-msgstr "%(count)s Beiträge gefunden."
-
-#: texts.py
-msgctxt "cast-react"
-msgid "Clear search and filters"
-msgstr "Suche und Filter zurücksetzen"
-
-#: texts.py
-msgctxt "cast-react"
-msgid "The posts could not be loaded."
-msgstr "Die Beiträge konnten nicht geladen werden."
-
-#: texts.py
-msgctxt "cast-react"
-msgid "Load posts again"
-msgstr "Beiträge noch einmal laden"
-
-#: texts.py
-msgctxt "cast-react"
-msgid "Listen in your podcast app"
-msgstr "In deiner Podcast-App hören"
-
-#: texts.py
-#, python-format
-msgctxt "cast-react"
-msgid "Subscribe to %(title)s"
-msgstr "%(title)s abonnieren"
-
-#: texts.py
-msgctxt "cast-react"
-msgid "Subscribe to the podcast"
-msgstr "Den Podcast abonnieren"
-
-#: texts.py
-msgctxt "cast-react"
-msgid "More options"
-msgstr "Weitere Möglichkeiten"
-
-#: texts.py
-msgctxt "cast-react"
-msgid "By email"
-msgstr "Per E-Mail"
+msgid "Continue %(title)s"
+msgstr "%(title)s weiter abspielen"
 
 #: texts.py
 msgctxt "cast-react"
@@ -879,15 +859,52 @@ msgid "Stop and close the player"
 msgstr "Wiedergabe beenden und Player schließen"
 
 #: texts.py
-msgctxt "cast-react"
-msgid "Position in the episode"
-msgstr "Position in der Episode"
-
-#: texts.py
 #, python-format
 msgctxt "cast-react"
 msgid "%(time)s of %(duration)s"
 msgstr "%(time)s von %(duration)s"
+
+#: texts.py
+msgctxt "cast-react"
+msgid "Link copied"
+msgstr "Link kopiert"
+
+#: texts.py
+msgctxt "cast-react"
+msgid "Copying is blocked here"
+msgstr "Kopieren ist hier gesperrt"
+
+#: texts.py
+#, python-format
+msgctxt "cast-react"
+msgid "Audio player: %(title)s"
+msgstr "Audio-Player: %(title)s"
+
+#: texts.py
+#, python-format
+msgctxt "cast-react"
+msgid "Chapter %(number)s of %(total)s"
+msgstr "Kapitel %(number)s von %(total)s"
+
+#: texts.py
+#, python-format
+msgctxt "cast-react"
+msgid "Playback speed %(rate)s×. Change to %(next)s×"
+msgstr "Wiedergabe mit %(rate)s×. Auf %(next)s× ändern"
+
+#: texts.py
+msgctxt "cast-react"
+msgid "Turn sound on"
+msgstr "Ton einschalten"
+
+#: texts.py
+msgctxt "cast-react"
+msgid ""
+"This audio file could not be loaded. Check your connection and press play "
+"again."
+msgstr ""
+"Diese Audiodatei konnte nicht geladen werden. Prüfe deine Verbindung und "
+"starte die Wiedergabe noch einmal."
 
 #: texts.py
 #, python-format
@@ -917,13 +934,8 @@ msgstr "Zu dieser Episode gibt es noch keinen Transkripttext."
 
 #: texts.py
 msgctxt "cast-react"
-msgid "Search the transcript"
-msgstr "Transkript durchsuchen"
-
-#: texts.py
-msgctxt "cast-react"
-msgid "Follow playback"
-msgstr "Wiedergabe folgen"
+msgid "Follow while listening"
+msgstr "Beim Hören mitlaufen"
 
 #: texts.py
 msgctxt "cast-react"
@@ -950,70 +962,3 @@ msgstr ""
 msgctxt "cast-react"
 msgid "No line contains “%(query)s”."
 msgstr "Keine Zeile enthält „%(query)s“."
-
-#: texts.py
-#, python-format
-msgctxt "cast-react"
-msgid "Chapters (%(count)s)"
-msgstr "Kapitel (%(count)s)"
-
-#: texts.py
-msgctxt "cast-react"
-msgid "Transcript"
-msgstr "Transkript"
-
-#: texts.py
-msgctxt "cast-react"
-msgid "Episode contents"
-msgstr "Inhalt der Episode"
-
-#: texts.py
-msgctxt "cast-react"
-msgid "Open the transcript as a page"
-msgstr "Transkript als Seite öffnen"
-
-#: texts.py
-msgctxt "cast-react"
-msgid "Link copied"
-msgstr "Link kopiert"
-
-#: texts.py
-msgctxt "cast-react"
-msgid "Copying is blocked here"
-msgstr "Kopieren ist hier gesperrt"
-
-#: texts.py
-msgctxt "cast-react"
-msgid "Copy link to this moment"
-msgstr "Link zu dieser Stelle kopieren"
-
-#: texts.py
-#, python-format
-msgctxt "cast-react"
-msgid "Audio player: %(title)s"
-msgstr "Audio-Player: %(title)s"
-
-#: texts.py
-#, python-format
-msgctxt "cast-react"
-msgid "Playback speed %(rate)s×. Change to %(next)s×"
-msgstr "Wiedergabe mit %(rate)s×. Auf %(next)s× ändern"
-
-#: texts.py
-msgctxt "cast-react"
-msgid "Turn sound on"
-msgstr "Ton einschalten"
-
-#: texts.py
-msgctxt "cast-react"
-msgid "Mute"
-msgstr "Ton ausschalten"
-
-#: texts.py
-msgctxt "cast-react"
-msgid ""
-"This audio file could not be loaded. Check your connection and press play "
-"again."
-msgstr ""
-"Diese Audiodatei konnte nicht geladen werden. Prüfe deine Verbindung und "
-"starte die Wiedergabe noch einmal."

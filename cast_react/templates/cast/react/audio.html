@@ -1,8 +1,12 @@
-{% load cast_audio_player %}
-{# The React player reads django-cast's player payload (sources, chapters, lazy transcript URL) #}
-{# from the JSON script this tag renders; the custom elements next to it stay inert and are removed. #}
-{% if not render_for_feed %}
-  {% if page.pk or request.is_preview %}
-    {% cast_custom_player value page %}
+{% load cast_react_tags %}
+{# The first audio of a post is played by its disc (post.html, _row.html); further ones have a player in the text. #}
+{% if cr_tracks and render_detail and not render_for_feed %}
+  {% cast_react_further_track cr_tracks value as track %}
+  {% if track %}
+    <section class="cr-player cr-player-inline" aria-label="{{ track.title }}">
+      {% include "./_play_button.html" with title=track.title class="cr-knob cr-play" %}
+      <p class="cr-now-title">{{ track.title }}</p>
+      {% include "./_player.html" with secondary=True %}
+    </section>
   {% endif %}
 {% endif %}

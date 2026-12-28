@@ -1,0 +1,11 @@
+{% load cast_react_tags i18n l10n %}
+{# Works without script through `?t=`; chapters.ts plays at once and marks the current one. #}
+<section class="cr-part cr-chapters" id="chapters">
+  <h2>{% blocktranslate count count=track.chapters|length trimmed context "cast-react" %}{{ count }} chapter{% plural %}{{ count }} chapters{% endblocktranslate %}</h2>
+  <ol data-cr-chapters="{{ track.audioId|unlocalize }}">
+    {% cast_react_chapter_rows track as chapters %}
+    {% for chapter in chapters %}
+      <li><a href="?t={{ chapter.seconds|unlocalize }}" data-cr-seek="{{ chapter.start|unlocalize }}"><time>{{ chapter.start|cast_react_clock }}</time> <b>{{ chapter.title }}<i class="{{ chapter.hue }}" style="--long:{{ chapter.size|unlocalize }}rem"></i></b></a></li>
+    {% endfor %}
+  </ol>
+</section>

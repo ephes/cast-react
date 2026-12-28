@@ -2,9 +2,7 @@
 // Readers who prefer reduced motion, and browsers without the API, get the
 // change immediately.
 
-import { flushSync } from "react-dom";
-
-type StartViewTransition = (update: () => void) => { finished: Promise<void> };
+type StartViewTransition = (update: () => void) => { ready: Promise<void>; finished: Promise<void> };
 
 export function withViewTransition(update: () => void): void {
   const start = (document as unknown as { startViewTransition?: StartViewTransition }).startViewTransition;
@@ -14,8 +12,8 @@ export function withViewTransition(update: () => void): void {
     update();
     return;
   }
-  // flushSync makes React apply the change inside the callback, so the browser
-  // captures the new state as soon as the callback returns.
-  const transition = start.call(document, () => flushSync(update));
+  const transition = start.call(document, update);
+  // A window that changes its size ends the crossfade early; the page is there all the same.
+  transition.ready.catch(() => undefined);
   transition.finished.catch(() => undefined);
 }

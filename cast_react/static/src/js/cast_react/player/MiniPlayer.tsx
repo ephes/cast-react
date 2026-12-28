@@ -1,105 +1,108 @@
-// A slim bar at the bottom of the window. It appears while an episode is
-// loaded whose full player is not on the current page, so playback can be
-// controlled from the list or from another post.
+// The dock at the bottom of the window. It appears while an episode is loaded
+// whose full player is not on the current page, so playback can be controlled
+// from the list or from another post. The disc of the episode turns in it.
 
-import { useEffect } from "react";
-import type { CSSProperties, MouseEvent } from "react";
-import { BackIcon, CloseIcon, ForwardIcon, PauseIcon, PlayIcon } from "../components/icons";
-import { isPlainClick, navigate, parseRoute } from "../router";
+import { useEffect, useMemo, useRef, useState } from "react";
+import { CloseIcon, PlayPauseIcon } from "../components/icons";
 import { t } from "../texts";
 import { formatTime } from "../time";
-import { useHasMountedPlayer } from "./Player";
-import { SKIP_BACK_SECONDS, SKIP_FORWARD_SECONDS, seek, skip, toggle, unloadTrack, usePlayerState } from "./store";
+import type { PlayerPayload } from "../types";
+import { SeekControl, useHasMountedPlayer } from "./Player";
+import { SKIP_BACK_SECONDS, SKIP_FORWARD_SECONDS, seek, skip, toggle, unloadTrack } from "./store";
+import { usePlayerState } from "./usePlayer";
 
-export function MiniPlayer({ blogUrl }: { blogUrl: string }) {
+// The strip of a track, for pages without one: the same drawing as `strip` in discs.py.
+function drawStrip(track: PlayerPayload): string {
+  const parts = track.chapters.map((chapter) => {
+    const x = Math.max(0, Math.round((chapter.start / (track.duration || 1)) * 10000) / 10);
+    return `<path class="${/^[a-gA-G]$/.test(chapter.hue ?? "") ? chapter.hue : "g"}" d="M${x} 0H1000V1H${x}"/>`;
+  });
+  return `<svg class="cr-strip" viewBox="0 0 1000 1" preserveAspectRatio="none" aria-hidden="true"><path class="c" d="M0 0H1000V1H0"/>${parts.join("")}</svg>`;
+}
+
+// The page an episode was started from has its disc. The dock keeps a copy,
+// because that page is gone when the dock shows it.
+function useDisc(audioId: number | null): string {
+  const [kept, keep] = useState({ audioId, disc: "" });
+  if (audioId === null || (kept.audioId === audioId && kept.disc)) {
+    return kept.disc;
+  }
+  const disc = document.querySelector(`main [data-cr-tracks~="${audioId}"] svg`)?.outerHTML ?? "";
+  if (disc || kept.audioId !== audioId) {
+    keep({ audioId, disc });
+  }
+  return disc;
+}
+
+export function MiniPlayer() {
   const state = usePlayerState();
   const track = state.track;
   const hasFullPlayer = useHasMountedPlayer(track?.audioId ?? null);
+  const disc = useDisc(track?.audioId ?? null);
+  const strip = useMemo(() => (track ? drawStrip(track) : ""), [track]);
   const visible = track !== null && !hasFullPlayer;
+  const dock = useRef<HTMLElement>(null);
 
+  // The disc in a list turns with its own button; the dock is outside of the page's content.
   useEffect(() => {
-    // Leave room at the end of the page so the bar never covers the last lines.
-    document.body.classList.toggle("cr-has-mini-player", visible);
-    return () => document.body.classList.remove("cr-has-mini-player");
-  }, [visible]);
+    dock.current?.querySelector(".cr-plate")?.toggleAttribute("data-playing", state.status === "playing");
+  }, [state.status, visible]);
 
   if (!track || !visible) {
     return null;
   }
-  const playing = state.status === "playing" || state.status === "loading";
+  const running = state.status === "playing" || state.status === "loading";
   const duration = state.duration || track.duration || 0;
-  const permalink = track.permalink ?? "";
-  const route = permalink ? parseRoute(permalink, blogUrl) : null;
-
-  const openEpisode = (event: MouseEvent<HTMLAnchorElement>) => {
-    if (route?.name === "PostDetail" && isPlainClick(event)) {
-      event.preventDefault();
-      const url = new URL(permalink, window.location.origin);
-      navigate(url.pathname);
-    }
-  };
 
   return (
-    <aside className="cr-mini" aria-label={t("Now playing")}>
-      <div className="cr-mini__row">
+    <aside className="cr-dock" aria-label={t("Now playing")} ref={dock}>
+      <div className="cr-plate">
+        <span className="cr-plate-disc" dangerouslySetInnerHTML={{ __html: disc }} />
         <button
           type="button"
-          className="cr-mini__play"
-          data-loading={state.status === "loading" || undefined}
+          className="cr-hub cr-play"
+          data-state={state.status}
           onClick={() => toggle()}
-          aria-label={playing ? t("Pause") : t("Play")}
+          aria-label={running ? t("Pause") : t("Play")}
         >
-          {playing ? <PauseIcon size={22} /> : <PlayIcon size={22} />}
+          <PlayPauseIcon />
         </button>
-        <div className="cr-mini__text">
-          {permalink ? (
-            <a className="cr-mini__title" href={permalink} onClick={openEpisode}>
-              {track.title}
-            </a>
-          ) : (
-            <span className="cr-mini__title">{track.title}</span>
-          )}
-          <span className="cr-mini__time">
-            {state.status === "error"
-              ? t("The audio could not be loaded")
-              : `${formatTime(state.currentTime)} / ${formatTime(duration)}`}
-          </span>
-        </div>
+      </div>
+      <div className="cr-dock-text">
+        {track.permalink ? <a href={track.permalink}>{track.title}</a> : <b>{track.title}</b>}
+        <span>
+          {state.status === "error"
+            ? t("The audio could not be loaded")
+            : `${formatTime(state.currentTime)} / ${formatTime(duration)}`}
+        </span>
+      </div>
+      <div className="cr-dock-knobs">
         <button
           type="button"
-          className="cr-mini__button cr-mini__button--wide"
+          className="cr-knob"
           onClick={() => skip(-SKIP_BACK_SECONDS)}
           aria-label={t("Back %(count)s seconds", { count: SKIP_BACK_SECONDS })}
         >
-          <BackIcon size={22} />
+          −{SKIP_BACK_SECONDS}
         </button>
         <button
           type="button"
-          className="cr-mini__button cr-mini__button--wide"
+          className="cr-knob"
           onClick={() => skip(SKIP_FORWARD_SECONDS)}
           aria-label={t("Forward %(count)s seconds", { count: SKIP_FORWARD_SECONDS })}
         >
-          <ForwardIcon size={22} />
-        </button>
-        <button type="button" className="cr-mini__button" onClick={unloadTrack} aria-label={t("Stop and close the player")}>
-          <CloseIcon size={20} />
+          +{SKIP_FORWARD_SECONDS}
         </button>
       </div>
-      <input
-        className="cr-mini__seek"
-        type="range"
-        min={0}
-        max={Math.max(1, Math.floor(duration))}
-        step={5}
-        value={Math.floor(state.currentTime)}
-        disabled={duration <= 0}
-        aria-label={t("Position in the episode")}
-        aria-valuetext={t("%(time)s of %(duration)s", {
-          time: formatTime(state.currentTime),
-          duration: formatTime(duration),
-        })}
-        style={{ "--cr-progress": duration > 0 ? `${(state.currentTime / duration) * 100}%` : "0%" } as CSSProperties}
-        onChange={(event) => seek(Number(event.target.value))}
+      <button type="button" className="cr-knob" onClick={unloadTrack} aria-label={t("Stop and close the player")}>
+        <CloseIcon />
+      </button>
+      <SeekControl
+        track={track}
+        strip={strip}
+        currentTime={state.currentTime}
+        duration={duration}
+        onSeek={seek}
       />
     </aside>
   );

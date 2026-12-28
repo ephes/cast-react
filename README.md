@@ -1,69 +1,46 @@
 # React Theme for Django-Cast
 
-`cast-react` is a theme for [`django-cast`](https://github.com/ephes/django-cast)
-with a small React application for the post list and posts. Django serves the
-page shell and the django-cast API, and renders the feed and transcript pages.
-It is the React counterpart of [`cast-vue`](https://github.com/ephes/cast-vue).
+`cast-react` is a theme for [`django-cast`](https://github.com/ephes/django-cast).
+Django renders every page completely; React adds the parts that move: the
+player, the transcript, the comment form and the picture viewer. It is the
+React counterpart of [`cast-vue`](https://github.com/ephes/cast-vue).
 
 What you get:
 
-- A look of its own, called Studio: one typeface (Mona Sans, wide and heavy
-  for headings), a cobalt blue block for the show, an orange play button and
-  large rounded shapes. See [Design](#design).
-- A podcast-app layout: the show (cover art, title, description, podcast app
-  buttons and **Follow** links such as Mastodon and LinkedIn) is a blue block
-  that stays in view at the left on wide screens. The episodes are a track
-  list beside it; every episode row starts with a round play button and every
-  written post with a text icon. Search and filters form a third column on
-  large screens and fold behind a **Filters** button on smaller ones. Phones
-  show the block on top, with the cover beside the title.
-- Post list with search, category, tag and month filters, a date range, sort
-  order and paging. Filters live in the address (`?search=…&tag_facets=…`).
-  Categories and tags show the 10 most common choices, plus the selected or
-  focused choice. **All N tags** or **All N categories** opens a compact
-  alphabetical index with post counts beneath those choices. Type in the
-  index field to find a name regardless of case, accents or Greek sigma form.
-  Press Escape in the field to clear it. If selecting a choice removes the
-  index, focus moves to that choice in the top row. The month menu lists post
-  counts by Gregorian year, newest first, with localized month names.
-  **Custom date range** folds away the From and Until fields and opens when
-  a range is set. **Clear search and filters** also discards search text and
-  filter changes that are still waiting to be applied.
-- Each list row shows the post's overview with a **Read more** link. The row
-  of the episode in the player is highlighted and says **Loading**,
-  **Playing** or **Paused**. Post and episode pages show the overview and
-  detail, with comments (including replies) and a lightbox for galleries. Comment and reply text stays read-only while
-  the form is sending. When the server reports that a comment or reply waits
-  for approval, its form says that it appears once approved and a reply form
-  stays open. django-cast reports this to staff with `is_moderated`, and to
-  every commenter with `awaiting_approval` from the release after 0.2.70.
-- Podcasts have a **Subscribe** link in the header and listening links on the
-  post list and on episodes. The subscribe page has podcast apps, a copyable
-  RSS URL for the recommended format, alternative audio formats, and RSS and Atom feeds for written
-  posts. Configured follow links (Mastodon, LinkedIn, GitHub, Bluesky, e-mail)
-  appear below the podcast apps on the post list, in a **Follow the show**
-  section on the subscribe page and in the footer. Written blogs use **Feeds**
-  and show the same follow links (the feeds page section is called **Follow**).
+- A look of its own, called Rondo. Every post has a disc of colour drawn from
+  its data: for an episode the rings are its time and the colours its
+  chapters, for a written post they are its date. See [Design](#design).
+- Pages that are readable before any script runs, and without scripts: posts,
+  search, filters, paging, transcripts, comments and the comment form are HTML
+  from Django. The start script has about 8 kB (gzip). React loads only on
+  pages that need it.
+- A post list with search, category, topic and month filters and sort order,
+  written as one sentence: "86 episodes in **all categories** about
+  **all topics** from **all months**, **newest first**." Each bold part opens
+  its choices with post counts. Filters live in the address
+  (`?search=…&tag_facets=…`).
+- A player in the middle of the disc. The needle runs along the chapters, the
+  bar below shows the same colours unrolled, and there are buttons for −15 and
+  +30 seconds, speed, mute and a link to the current moment (`?t=754`). Keys:
+  `j`, `k`, `l` and `m`. The position is remembered.
+- Chapters that play at a click, and a transcript that follows playback and
+  can be searched. The transcript also has its own page.
+- An episode keeps playing while you move through the site. It then sits as a
+  small disc in a dock at the bottom of the window.
+- Comments with replies. When a comment waits for approval, the form says so.
+  django-cast reports this to staff with `is_moderated`, and to every
+  commenter with `awaiting_approval` from the release after 0.2.70.
+- Galleries of round previews that open into the whole picture.
+- A **Subscribe** page with podcast apps, a copyable feed address for the
+  recommended format, alternative audio formats and feeds for written posts.
+  Written blogs call it **Feeds**.
 - With django-cast 0.2.71 or newer and the newsletter turned on for the site,
-  the subscribe page has a **By email** section with the signup form, podcasts
-  get a **By email** link beside the podcast apps, and the newsletter's
-  signup, confirmation and unsubscribe pages use the theme's page layout.
-- An audio player made for this theme: the seek bar is divided into chapters,
-  with a chapter list, a transcript you can search and that follows playback,
-  playback speed, resume, and links that start at a given time (`?t=754`).
-  The player shows the episode cover. An episode keeps playing in a mini
-  player, a dock at the bottom of the window, while you move through the site.
-- Light and dark appearance, from phone to large desktop, without a CSS
-  framework or UI kit. The one web font is bundled, so pages load nothing
-  from other sites.
-- The **Site theme** menu in the footer switches between installed themes on
-  both React and Django-rendered pages when more than one theme is available.
-  On Django-rendered pages it reflects the active theme choice, including on
-  pages that always use the React layout. The full theme chooser has its own
-  list of themes.
-- The Month, Order, and Site theme menus open on solid surfaces that match the
-  reader's appearance setting in browsers that support customizable selects.
-  Older browsers use their built-in menus.
+  the subscribe page has a signup form, podcasts name the newsletter beside
+  the podcast apps, and the newsletter's own pages use the theme's layout.
+- Light and dark appearance, from 320 px phones to large screens, in English
+  and German. Fonts and scripts are bundled, so pages load nothing from other
+  sites.
+- A choice of the site's installed themes in the **Appearance** menu.
 
 ## Installation
 
@@ -123,62 +100,59 @@ That's it. The blog index and its posts are now rendered by the React theme.
 
 ## Appearance
 
-Open **Appearance** at the end of the header and choose **Light**, **Dark** or
-**System**. The header icon shows the current choice. **System** is the
-default and follows your device's appearance as it changes.
+Open **Appearance** (the half-filled circle at the top) and choose **Light**,
+**Dark** or **System**. **System** is the default and follows your device as
+it changes. When more than one theme is installed, the same menu has
+**Site theme**.
 
-Use the arrow keys to move through the menu, Enter or Space to choose, and
-Escape to close it. The menu works in the React app and on Django-rendered
-pages. Pages apply the saved choice before loading styles. Light and Dark
-are shared with cast-vue on the same origin, and appearance changes sync
-across open tabs running the theme bundle. Error pages pick up the saved choice
-on their next load. Choosing any option in the React theme clears both themes'
-legacy settings. Choosing System also clears the shared setting.
-
-With Django 6's CSP middleware and `django.template.context_processors.csp`,
-the inline appearance script renders the request's nonce. Add `CSP.NONCE` to
-`script-src` in `SECURE_CSP` to include the same nonce in the response policy.
+`appearance.js` applies the saved choice before the page is drawn. It is a
+file of its own, not an inline script, so a Content Security Policy with
+`script-src 'self'` needs no hash or nonce for it. Light and Dark are shared
+with cast-vue on the same origin, and changes sync across open tabs. Error
+pages use the saved choice too.
 
 ## Design
 
-The theme's look is called Studio. Its parts:
+The look is called Rondo, after the discs that Sonia and Robert Delaunay
+painted.
 
-- **Type**: [Mona Sans](https://github.com/github/mona-sans) for everything.
-  Headings are wide and heavy, text is regular width. Time codes in the player,
-  chapters and transcripts use figures of equal width.
-- **Colour**: cobalt blue (`#2438e6`) for the show block, links and primary
-  buttons. Orange (`#f2560f`, `#ff7a3d` in dark appearance) only for playback:
-  play buttons, progress and the current chapter or transcript line. The player
-  is dark navy in both appearances. Surfaces are white or tinted blue-grey in
-  light appearance and blue-black in dark appearance.
-- **Shape**: round play buttons, pill-shaped buttons and filter choices, and
-  blocks with large corner radii (14 to 24 px). Sections are set apart by
-  tinted blocks, not by lines or shadows.
+- **Discs**: `cast_react/discs.py` draws them on the server as small SVGs
+  without scripts. On an episode, time runs clockwise from twelve o'clock and
+  from the outer ring inwards; one ring is about a quarter of an hour, and
+  every chapter colours its stretch. On a written post the rings are year,
+  month, day and time. The disc of a blog or podcast has one ring per year,
+  and every month with new posts starts a new colour. The same data always
+  gives the same disc.
+- **Type**: [Imbue](https://fonts.google.com/specimen/Imbue) Black for titles
+  and figures, [Besley](https://github.com/indestructible-type/Besley) for
+  everything else, controls included.
+- **Colour**: white and near-black for the page; seven hues in two shades,
+  almost only on the discs. The dark appearance is aubergine with its own
+  palette.
+- **Shape**: whatever is a picture or a button is round. There are no cards,
+  boxes or dividing lines; filters and subscribe links are sentences.
 
-The colours and sizes are CSS custom properties (`--cr-*`) at the top of
-`cast_react/static/src/css/cast_react/shared.css`.
+The colours and sizes are CSS custom properties at the top of
+`cast_react/static/src/css/cast_react/rondo.css`.
 
 ### Fonts
 
-Mona Sans is bundled as four variable WOFF2 files (upright and italic, Latin
-and Latin Extended, about 270 kB together). Browsers fetch only the files a
-page needs, usually the upright Latin one (98 kB). The files are served with
-the theme's other static files. Text shows in a system font with matching
-metrics until the font has loaded.
-
-The font is licensed under the SIL Open Font License 1.1. The licence is in
-`cast_react/static/src/fonts/mona-sans/LICENSE` and ships with the package.
+Besley (upright and italic) and Imbue are bundled as WOFF2 files, Latin and
+Latin Extended, about 130 kB together. Browsers fetch only what a page needs,
+usually the two upright Latin files (49 kB). Both are licensed under the SIL
+Open Font License 1.1; the licences are in `cast_react/static/src/fonts/` and
+ship with the package.
 
 Two things to check on your site:
 
 - **Static files on another origin** (a CDN or a separate static host):
   browsers load fonts from another origin only with CORS. The static host must
   send `Access-Control-Allow-Origin` with your site's origin (or `*`) for the
-  `.woff2` files. Without it the theme falls back to the system font.
+  `.woff2` files. Without it the theme falls back to a system font.
 - **Content Security Policy**: allow the origin of your static files in
-  `font-src`, for example `"font-src": [CSP.SELF]` in `SECURE_CSP` when Django
-  serves the static files. A policy with `default-src 'self'` and no
-  `font-src` already covers that case.
+  `script-src`, `style-src` and `font-src`. Discs and progress set custom
+  properties in `style` attributes, so `style-src` also needs
+  `'unsafe-inline'`.
 
 ## Languages
 
@@ -186,12 +160,12 @@ Pages follow Django's active language. The theme ships a German catalog
 (`cast_react/locale/de/`), so a site with `LANGUAGE_CODE = "de"` shows the whole theme in German.
 The texts are English and German; for other languages Django falls back to the
 site's `LANGUAGE_CODE`, else to English. To change a text, override it in a
-catalog under `LOCALE_PATHS`; the texts of the React app have the message
+catalog under `LOCALE_PATHS`; most of the theme's texts have the message
 context `cast-react`.
 
-The React app carries its English texts itself. On pages in another language
-`base.html` hands the translations over as JSON (`{% cast_react_texts %}`, element
-`#cast-react-texts`). A site with its own copy of `base.html` needs that tag too.
+The scripts carry their English texts themselves. On pages in another language
+`page.html` hands the translations over as JSON (`{% cast_react_texts %}`,
+element `#cast-react-texts`).
 
 ## Subscription and follow links
 
@@ -210,9 +184,8 @@ podcast app links. To add a Podlove subscribe button, override the `podlove_subs
 
 The newsletter needs django-cast 0.2.71 or newer and is turned on per site in
 django-cast's newsletter settings. The theme then adds django-cast's signup
-form as a **By email** section on the subscribe page (`cast_react_newsletter_form`,
-before the follow links) and a **By email** link to the signup page on the post
-list and on episodes of a podcast. `cast/react/newsletter/base.html` extends
+form to the subscribe page (`cast_react_newsletter_form`) and a link to the
+signup page beside the podcast apps. `cast/react/newsletter/base.html` extends
 `page.html` for the newsletter pages and always sets `noindex`. With older
 django-cast releases, or with the newsletter turned off, the theme shows none
 of this; it imports django-cast's newsletter code only when it exists.
@@ -220,78 +193,54 @@ of this; it imports django-cast's newsletter code only when it exists.
 ## How it plugs into django-cast
 
 The theme is a set of templates in `cast_react/templates/cast/react/`, which
-is how django-cast discovers themes.
+is how django-cast discovers themes. It needs no change to django-cast and no
+Node.js service.
 
-- `base.html` loads the bundle through django-vite and passes the blog's
-  settings to the app as `data-` attributes of one element
-  (`#cast-react-configuration`): blog URL and id, slash setting, page size,
-  the API cap (`WAGTAILAPI_LIMIT_MAX`), the API URLs and the CSRF token. The
-  router accepts both trailing-slash variants and builds links that follow
-  Wagtail's URLs. `blog_list_of_posts.html`, `post.html` and `episode.html`
-  add the route (`PostList` or `PostDetail`), the post slug and the page type,
-  and set title, description, canonical URL and social meta tags on the server.
-  The `cast-react-subscribe` JSON script supplies feed, podcast app, follow
-  and newsletter (`newsletterUrl`) links. For the React header and footer, a non-empty `data-feed-url` in the
-  `reactjs-data` block takes precedence over the JSON feed page URL.
-- `post_body.html` is what the pages API returns as `html_overview` and
-  `html_detail`. The app shows that HTML and reads date and author from the
-  `data-` attributes the template adds.
-- `audio.html` renders django-cast's player payload (sources, chapters, lazy
-  transcript URL) with the `cast_custom_player` tag. The app reads the JSON and
-  shows its own player; django-cast's player script is not loaded. This works
-  with either value of `CAST_AUDIO_PLAYER`.
-- `gallery.html` renders plain links to the large pictures, which the app
-  opens in a lightbox.
-- `page.html` provides the header, prose layout and a small `page.ts` Vite
-  entry for Django-rendered pages. It shares styles and the saved appearance
-  choice with the app. On phones, header links in custom `<ul>` lists scroll
-  horizontally in a single row, and the site name wraps instead of being cut
-  off. A site name longer than 20 characters gets a row of its own on screens
-  up to 384 px wide, with Subscribe and Appearance below it. The layout shows
-  Django messages above the page content, each with a visible label (Done,
-  Note, Warning or Error) so that the kind of message does not depend on
-  colour. Errors use `role="alert"`, the others `role="status"`. Message text
-  is escaped. A page that shows messages itself can empty
-  `{% block messages %}`. `feed_detail.html` shows listening services and copyable feed links,
-  `transcript.html` renders the full transcript, and `select_theme.html`
-  renders the theme chooser partial for htmx.
-- A page that extends `cast/react/base.html` without a `blog` in its context
-  (django-cast's theme chooser, an imprint or an account page) uses this
-  layout with its `{% block content %}`. The `title` block takes plain text,
-  and `css` and `javascript` can add site assets. The theme's Vite entry
-  loads independently of those blocks.
-- The error pages (`400.html` … `500.html`) use the saved appearance and
-  render without loading the theme bundle.
+- `page.html` is the shell of every page: head, header, messages, main part,
+  footer. `base.html` extends it, because django-cast and sites expect that
+  name. A page without a `blog` in its context (the theme chooser, an imprint,
+  an account page) uses the same shell with its `{% block content %}`. The
+  `title` block takes plain text, and `css` and `javascript` can add site
+  assets.
+- `blog_list_of_posts.html` renders the list from the context of django-cast's
+  blog page, `post.html` and `episode.html` one post. `post_body.html` is what
+  the pages API returns as `html_overview` and `html_detail`.
+- Audio data comes from django-cast's player payload
+  (`cast.player.build_player_payload`: sources, chapters, lazy transcript URL)
+  and is part of the page as JSON. django-cast's own player script is not
+  loaded. This works with either value of `CAST_AUDIO_PLAYER`.
+- `gallery.html` renders links to the large pictures, which the viewer opens.
+- `feed_detail.html` is the subscribe page, `transcript.html` the page of a
+  transcript, and `select_theme.html` renders the theme chooser.
+- The error pages (`400.html` … `500.html`) load neither the bundle nor the
+  database.
 
-API endpoints used: the Wagtail pages API (`cast:api:wagtail:pages:listing`,
-with `use_post_filter=true` and `render_for_feed=false`), facet counts
-(`cast:api:facet-counts-detail`), the player transcript
-(`cast:api:audio_player_transcript`), the theme list and update endpoints, and
-the comment post URL (`comments-post-comment-ajax`).
+In the browser:
 
-The list uses django-cast's page size for both navigation and direct loads.
-If Wagtail caps API requests below that size, React assembles the page from
-several smaller requests. Set `WAGTAILAPI_LIMIT_MAX` to `None` or `0` to lift
-the cap.
+- `main.ts` runs on every page: appearance, popups, play buttons, filters and
+  navigation. Links inside the blog fetch the next page and exchange its body,
+  so that audio keeps playing. If that fails, the browser follows the link.
+- `islands.tsx` has the React parts. An element with `data-cr-island` names
+  the part (`player`, `transcript` or `comment-form`) that takes its place.
+  The transcript loads when it is opened, the dock with the first playback and
+  the picture viewer with the first click on a picture.
 
-A post opened without its type being known (not listed before, and not the post
-the page was loaded for) takes one more request: the app first asks for the page
-type, since the API returns an episode's player and comments only for
-`cast.Episode`.
+API endpoints used: the player transcript (`cast:api:audio_player_transcript`)
+and the comment post URL (`comments-post-comment-ajax`).
+
+A site that overrides templates of cast-react 0.0.13 has to look at them
+again: `base.html` has no `reactjs-data` block and no
+`#cast-react-configuration` element any more. Links of the site, such as an
+imprint, go into the `site_links` block in the footer.
 
 ### Known limits
 
-- Posts are rendered in the browser. Without JavaScript the page shows the
-  blog title and a link to the feed; search engines that do not run
-  JavaScript see title, description and social meta tags only.
-- A post preview in the Wagtail admin shows the draft's body and player, but
-  no comments. For an episode that has never been saved, the player has no
-  transcript yet.
-- Addresses directly below the blog (`<blog>/<slug>/`) are treated as posts.
+- Without JavaScript, audio, the comment form and the picture viewer fall back
+  to what the browser offers: a plain audio element, no way to send a comment,
+  and links to the pictures.
+- For an episode that has never been saved, the player in a Wagtail preview
+  has no transcript yet.
 - django-cast's styleguide (`/cast/styleguide/`) has no React version.
-- Django messages (for example "Password changed") appear only on
-  Django-rendered pages. A blog page rendered by the React app leaves them
-  waiting for the next Django-rendered page.
 - The interface texts exist in English and German.
 
 ## Development
@@ -325,15 +274,11 @@ serves files whose resolved paths are inside `MEDIA_ROOT`.
 
 ### Checking narrow screens and forced colours
 
-The header has to fit phones down to 320 px. With the example site running,
-open `/ground-loop/` (React app) and `/cast/ground-loop/feed/` (Django layout)
-in Chrome's device toolbar at 320 and 390 px wide. In DevTools, **Rendering**
-emulates `prefers-color-scheme: dark` and `forced-colors: active`; check both
-schemes with forced colours on. At 320 px "Ground Loop" takes two lines beside
-**Subscribe**; at 390 px the header is one line. Neither width may scroll
-sideways. To see a long site name, rename the demo podcast in Wagtail
-(`/cms/`) to something over 20 characters: on 320 px it then takes the first
-row and the buttons move below it.
+Pages have to fit phones down to 320 px. With the example site running, open
+`/ground-loop/`, an episode and `/cast/ground-loop/feed/` in Chrome's device
+toolbar at 320 and 390 px wide; none may scroll sideways. In DevTools,
+**Rendering** emulates `prefers-color-scheme: dark`,
+`prefers-reduced-motion: reduce` and `forced-colors: active`.
 
 ### Vite development server
 
@@ -359,7 +304,7 @@ just test           # pytest
 ### Translations
 
 Mark new texts with `{% translate %}` in templates and `t("…")` (`texts.ts`)
-in the app, always with a literal text, and list the app's texts in
+in the scripts, always with a literal text, and list those of the scripts in
 `cast_react/texts.py`. Then update and compile the German catalog; it needs
 [GNU gettext](https://www.gnu.org/software/gettext/). Commit `django.po` and
 `django.mo` together.
@@ -375,32 +320,37 @@ just check-messages  # fail if the committed catalog is stale
 just js-build
 ```
 
-This writes the `main` and `page` entries, shared assets, the fonts and
-`manifest.json` to `cast_react/static/cast_react/`. The stylesheet refers to
+This writes the `main` entry, the React part (`islands`), the fonts,
+`appearance.js`, `icon.svg` and `manifest.json` to
+`cast_react/static/cast_react/`. The stylesheet refers to
 the fonts by relative address, so they load below any `STATIC_URL`. Commit those files with the source change,
 so that the package and `collectstatic` contain the current bundle.
 
 ### Dependencies
 
-Runtime: `react` and `react-dom`, nothing else. Routing (two routes), data
-fetching, the player, the lightbox and the styles are written for this theme,
-because each of them is smaller than the library it would replace.
-The Mona Sans font files are copied into the source tree, not installed from
-npm. Development: Vite with the official React plugin, TypeScript, Vitest and
-jsdom. Install with `npm install --ignore-scripts`; no dependency needs an
-install script.
+Runtime: `react` and `react-dom`, nothing else. Navigation, the player, the
+picture viewer and the styles are written for this theme, because each of them
+is smaller than the library it would replace. The fonts are copied into the
+source tree, not installed from npm. Development: Vite with the official React
+plugin, TypeScript, Vitest and jsdom. Install with
+`npm install --ignore-scripts`; no dependency needs an install script.
 
 ### Source layout
 
 ```text
 cast_react/templates/cast/react/     Django templates (the theme contract)
-cast_react/static/src/js/cast_react/ React app (TypeScript)
-  player/                            audio store, player, chapters, transcript, mini player
-  components/                        pages, filters, comments, lightbox, header
+cast_react/templatetags/             what the templates need from Python
+cast_react/discs.py                  draws the discs
+cast_react/static/src/js/cast_react/ scripts (TypeScript)
+  main.ts                            entry of every page
+  islands.tsx                        entry of the React parts
+  player/                            audio store, player, transcript, dock
+  components/                        comment form, picture viewer, icons
 cast_react/static/src/css/cast_react/ styles
-cast_react/static/src/fonts/         Mona Sans (variable WOFF2) and its licence
+cast_react/static/src/fonts/         Besley and Imbue (WOFF2) and their licences
+cast_react/static/src/public/        copied as they are: appearance.js, icon.svg
 cast_react/static/src/tests/         Vitest tests
 cast_react/static/cast_react/        built bundle (committed)
 example/                             example site and `seed_demo` command
-tests/                               pytest tests of the templates and the API contract
+tests/                               pytest tests of the templates
 ```

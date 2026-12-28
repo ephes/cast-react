@@ -1,7 +1,9 @@
 {% extends "./_error.html" %}
-{% load i18n %}
+{% load cast_react_tags i18n %}
 
 {% block title %}{% translate "Bad request" %}{% endblock title %}
+
+{% block disc %}{% cast_react_name_disc "400" %}{% endblock disc %}
 
 {% block heading %}{% translate "Bad request" %}{% endblock heading %}
 

@@ -1,4 +1,4 @@
-{% load cast_react_tags django_vite i18n wagtailcore_tags %}
+{% load cast_react_tags django_vite i18n static wagtailcore_tags %}
 {% get_current_language as current_language %}
 {% if blog %}{% pageurl blog as blog_url_for_request %}{% endif %}
 {% cast_react_subscribe as cr_subscribe %}
@@ -21,7 +21,8 @@
         <meta name="description" content="{% firstof blog.search_description blog.title %}">
       {% endblock description %}
     {% endblock meta %}
-    {% include "./_appearance_head.html" %}
+    {% block icon %}<link rel="icon" href="{% static 'cast_react/icon.svg' %}" type="image/svg+xml">{% endblock icon %}
+    <script src="{% static 'cast_react/appearance.js' %}"></script>
     {% block feeds %}
       {% if cr_subscribe.blogRssUrl %}
         <link rel="alternate" type="application/rss+xml" title="{{ blog.title }}" href="{{ cr_subscribe.blogRssUrl }}">
@@ -29,24 +30,43 @@
     {% endblock feeds %}
     {% block css %}{% endblock css %}
     {% block theme_assets %}
+      {% cast_react_fonts %}
+      {% vite_react_refresh app="cast_react" %}
       {% vite_hmr_client app="cast_react" %}
-      {% vite_asset 'js/cast_react/page.ts' app="cast_react" %}
+      {% vite_asset 'js/cast_react/main.ts' app="cast_react" %}
     {% endblock theme_assets %}
     {% block javascript %}{% endblock javascript %}
   </head>
-  <body>
+  {# These attributes tell navigation.ts what this page is and which addresses belong to it. #}
+  <body data-cr-page="{% block page_kind %}page{% endblock page_kind %}"{% if blog %} data-cr-blog="{{ blog_url_for_request }}"{% if cr_subscribe.feedPageUrl %} data-cr-feed-page="{% cast_react_path cr_subscribe.feedPageUrl %}"{% endif %}{% endif %}>
+    {% if request and not blog %}{% wagtail_site as current_site %}{% endif %}
+    {% translate "Start page" as start_page %}
+    {% firstof blog.title current_site.site_name start_page as title_text %}
     {% block layout %}
-      {% if request and not blog %}{% wagtail_site as current_site %}{% endif %}
-      {% translate "Start page" as start_page %}
-      {% firstof blog.title current_site.site_name start_page as title_text %}
-      <a class="cr-skip-link" href="#main-content">{% translate "Skip to content" %}</a>
+      <a class="cr-skip" href="#main-content">{% translate "Skip to content" %}</a>
       {% block page_header %}{% include "./_page_header.html" %}{% endblock page_header %}
-      <main id="main-content" class="cr-main cr-prose cr-page-content" tabindex="-1"
-            {% if theme_form %}data-current-theme="{{ template_base_dir }}" data-current-label="{% translate 'Current theme' %}"{% endif %}>
+      <main id="main-content"{% if theme_form %} data-current-theme="{{ template_base_dir }}" data-current-label="{% translate 'Current theme' %}"{% endif %} tabindex="-1">
         {% block messages %}{% include "./_messages.html" %}{% endblock messages %}
-        {% block content %}{% endblock content %}
+        {% block main %}
+          <div class="cr-row cr-page">
+            <div class="cr-plate">
+              {% cast_react_site_disc blog title_text cr_subscribe.coverUrl %}
+              {% if cr_subscribe.coverUrl %}<img class="cr-hub cr-label" src="{{ cr_subscribe.coverUrl }}" width="512" height="512" alt="">{% endif %}
+            </div>
+            <div class="cr-prose">
+              {% block content %}{% endblock content %}
+            </div>
+          </div>
+        {% endblock main %}
       </main>
-      {% include "./_page_footer.html" %}
+      {% block page_footer %}
+        <footer class="cr-foot cr-row">
+          {% include "./_page_footer.html" %}
+          {% block site_links %}{% endblock site_links %}
+        </footer>
+      {% endblock page_footer %}
     {% endblock layout %}
+    {% cast_react_texts %}
+    <div id="cr-dock"></div>
   </body>
 </html>

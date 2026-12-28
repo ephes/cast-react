@@ -16,7 +16,7 @@ export function initFeedCopy(root: ParentNode = document): void {
       button.textContent = buttonLabel || copy;
       button.setAttribute("aria-label", buttonLabel || copyLabel);
       if (status) {
-        status.classList.toggle("cr-visually-hidden", !selected);
+        status.classList.toggle("cr-sr", !selected);
         status.textContent = message;
       }
     };

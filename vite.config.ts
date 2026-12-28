@@ -8,6 +8,8 @@ export default defineConfig({
   plugins: [react()],
   root: source,
   base: "/static/",
+  // Copied as they are, under fixed names: the appearance script and the icon.
+  publicDir: resolve(source, "public"),
   server: {
     host: "localhost",
     port: 5173,
@@ -38,15 +40,13 @@ export default defineConfig({
     emptyOutDir: true,
     rollupOptions: {
       input: {
-        main: resolve(source, "js/cast_react/main.tsx"),
-        page: resolve(source, "js/cast_react/page.ts"),
+        main: resolve(source, "js/cast_react/main.ts"),
       },
     },
   },
   test: {
     globals: true,
     environment: "jsdom",
-    css: { include: [/\/shared\.css\?inline$/] },
     include: ["tests/**/*.test.{ts,tsx}"],
   },
 });

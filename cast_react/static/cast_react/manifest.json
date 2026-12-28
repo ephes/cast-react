@@ -1,56 +1,55 @@
 {
-  "_appearanceMenu-CeR81t_3.css": {
-    "file": "appearanceMenu-CeR81t_3.css",
-    "src": "_appearanceMenu-CeR81t_3.css"
+  "fonts/besley-italic-latin-ext.woff2": {
+    "file": "besley-italic-latin-ext-D6TAjrBH.woff2",
+    "src": "fonts/besley-italic-latin-ext.woff2"
   },
-  "_appearanceMenu-DxEWP0ux.js": {
-    "file": "appearanceMenu-DxEWP0ux.js",
-    "name": "appearanceMenu",
+  "fonts/besley-italic-latin.woff2": {
+    "file": "besley-italic-latin-CFvmpNzh.woff2",
+    "src": "fonts/besley-italic-latin.woff2"
+  },
+  "fonts/besley-latin-ext.woff2": {
+    "file": "besley-latin-ext-De-MUv6M.woff2",
+    "src": "fonts/besley-latin-ext.woff2"
+  },
+  "fonts/besley-latin.woff2": {
+    "file": "besley-latin-DZhS8arB.woff2",
+    "src": "fonts/besley-latin.woff2"
+  },
+  "fonts/imbue-black-latin-ext.woff2": {
+    "file": "imbue-black-latin-ext-Dl0V0oTd.woff2",
+    "src": "fonts/imbue-black-latin-ext.woff2"
+  },
+  "fonts/imbue-black-latin.woff2": {
+    "file": "imbue-black-latin-DaBbpsIV.woff2",
+    "src": "fonts/imbue-black-latin.woff2"
+  },
+  "js/cast_react/islands.tsx": {
+    "file": "islands-ghRGnUB0.js",
+    "name": "islands",
+    "src": "js/cast_react/islands.tsx",
+    "isDynamicEntry": true,
+    "imports": [
+      "js/cast_react/main.ts"
+    ]
+  },
+  "js/cast_react/main.ts": {
+    "file": "main-BTXQqM7A.js",
+    "name": "main",
+    "src": "js/cast_react/main.ts",
+    "isEntry": true,
+    "dynamicImports": [
+      "js/cast_react/islands.tsx"
+    ],
     "css": [
-      "appearanceMenu-CeR81t_3.css"
+      "main-DvpZsjNL.css"
     ],
     "assets": [
-      "mona-sans-latin-ext-wdth-normal-CQ1tG6In.woff2",
-      "mona-sans-latin-wdth-normal-BMVx8nn_.woff2",
-      "mona-sans-latin-ext-wdth-italic-ClEi4KPQ.woff2",
-      "mona-sans-latin-wdth-italic-CRH5m36E.woff2"
-    ]
-  },
-  "fonts/mona-sans/mona-sans-latin-ext-wdth-italic.woff2": {
-    "file": "mona-sans-latin-ext-wdth-italic-ClEi4KPQ.woff2",
-    "src": "fonts/mona-sans/mona-sans-latin-ext-wdth-italic.woff2"
-  },
-  "fonts/mona-sans/mona-sans-latin-ext-wdth-normal.woff2": {
-    "file": "mona-sans-latin-ext-wdth-normal-CQ1tG6In.woff2",
-    "src": "fonts/mona-sans/mona-sans-latin-ext-wdth-normal.woff2"
-  },
-  "fonts/mona-sans/mona-sans-latin-wdth-italic.woff2": {
-    "file": "mona-sans-latin-wdth-italic-CRH5m36E.woff2",
-    "src": "fonts/mona-sans/mona-sans-latin-wdth-italic.woff2"
-  },
-  "fonts/mona-sans/mona-sans-latin-wdth-normal.woff2": {
-    "file": "mona-sans-latin-wdth-normal-BMVx8nn_.woff2",
-    "src": "fonts/mona-sans/mona-sans-latin-wdth-normal.woff2"
-  },
-  "js/cast_react/main.tsx": {
-    "file": "main-DO1vxyBX.js",
-    "name": "main",
-    "src": "js/cast_react/main.tsx",
-    "isEntry": true,
-    "imports": [
-      "_appearanceMenu-DxEWP0ux.js"
-    ],
-    "css": [
-      "main-CXwxPCPm.css"
-    ]
-  },
-  "js/cast_react/page.ts": {
-    "file": "page-CctM1oaS.js",
-    "name": "page",
-    "src": "js/cast_react/page.ts",
-    "isEntry": true,
-    "imports": [
-      "_appearanceMenu-DxEWP0ux.js"
+      "imbue-black-latin-DaBbpsIV.woff2",
+      "imbue-black-latin-ext-Dl0V0oTd.woff2",
+      "besley-latin-DZhS8arB.woff2",
+      "besley-latin-ext-De-MUv6M.woff2",
+      "besley-italic-latin-CFvmpNzh.woff2",
+      "besley-italic-latin-ext-D6TAjrBH.woff2"
     ]
   }
 }

@@ -1,0 +1,19 @@
+{% load cast_react_tags i18n l10n %}
+<li class="cr-note" id="comment-{{ comment.id|unlocalize }}">
+  {% firstof comment.user|default:"" as comment_user %}
+  {% cast_react_name_disc comment_user %}
+  <div>
+    <h3>{% if comment_user %}{{ comment_user }}{% else %}{% translate "Anonymous" context "cast-react" %}{% endif %} <time datetime="{{ comment.date|date:'c' }}">{{ comment.date|date }}</time></h3>
+    <div class="cr-prose">{{ comment.comment|linebreaks }}</div>
+    {% if comment_form %}
+      <p><button type="button" class="cr-textknob" data-cr-reply="{{ comment.id|unlocalize }}"
+              aria-label="{% blocktranslate with name=comment_user|default:'…' context 'cast-react' %}Reply to {{ name }}{% endblocktranslate %}">{% translate "Reply" context "cast-react" %}</button></p>
+      <div id="cr-reply-{{ comment.id|unlocalize }}"></div>
+    {% endif %}
+  </div>
+  {% if comment.replies %}
+    <ol class="cr-talk">
+      {% for reply in comment.replies %}{% include "./_comment.html" with comment=reply %}{% endfor %}
+    </ol>
+  {% endif %}
+</li>

@@ -1,34 +1,14 @@
-{% load wagtailcore_tags %}
-{% load cast_audio_player cast_react_tags %}
-{# Rendered by the pages API (html_overview / html_detail); the React app places this markup in the page. #}
+{% load cast_react_tags %}
+{# A post for feeds, newsletters and the pages API (html_overview, html_detail). The pages of the theme use _post_sections.html. #}
 <article>
-  <div class="cast-react-article-data" hidden
-       data-article-date="{{ page.visible_date|date }}"
-       data-article-date-time="{{ page.visible_date|date:"c" }}"
-       data-article-author="{{ page.owner.username|title }}"
-       {% if render_detail and episode_transcript_url %}data-transcript-url="{{ episode_transcript_url }}"{% endif %}
-       {# A preview of a never saved post has no id, and the transcript endpoint needs one. #}
-       {% if not page.pk %}data-no-transcripts{% endif %}
-  ></div>
-  {# An episode's own audio comes first, also when the body has no audio block. #}
-  {# The app shows each audio once, however often its data appears. #}
   {% if not render_for_feed %}
-    {% cast_react_episode_audio page render_detail as episode_audio %}
-    {% if episode_audio and page.pk or episode_audio and request.is_preview %}
-      {% cast_custom_player episode_audio page %}
-    {% endif %}
+    {% cast_react_tracks page render_detail as cr_tracks %}
+    {% for track in cr_tracks %}{{ track|cast_react_track_json }}{% endfor %}
   {% endif %}
   {% block episode_contributors %}
     {% if render_detail and not render_for_feed and episode_contributors %}
       {% include "cast/contributors.html" %}
     {% endif %}
   {% endblock episode_contributors %}
-  {% for block in page.body %}
-    {% if block.block_type != "detail" or render_detail %}
-      <section class="block-{{ block.block_type }}">
-        {% include_block block %}
-      </section>
-      {% block detail_link %}{% endblock %}
-    {% endif %}
-  {% endfor %}
+  {% include "./_post_sections.html" %}
 </article>

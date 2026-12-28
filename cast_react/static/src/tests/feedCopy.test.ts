@@ -6,7 +6,7 @@ function addControl(primary = true) {
       <a href="/show/feed/rss.xml">RSS</a>
       <input type="text" value="https://podcast.example.org/show/feed/rss.xml" data-feed-copy-url readonly ${primary ? "" : "hidden"}>
       <button data-copy-feed data-copied="Copied" data-selected="URL selected." aria-label="Copy RSS link" hidden>Copy</button>
-      <span role="status" class="cr-visually-hidden" data-feed-copy-status></span>
+      <span role="status" class="cr-sr" data-feed-copy-status></span>
     </div>`;
   return {
     button: document.querySelector("button")!,
@@ -58,6 +58,6 @@ it.each([false, true])("reveals and selects the URL when the clipboard is unavai
   expect(field.hidden).toBe(false);
   expect(document.activeElement).toBe(field);
   expect([field.selectionStart, field.selectionEnd]).toEqual([0, field.value.length]);
-  expect(status.classList.contains("cr-visually-hidden")).toBe(false);
+  expect(status.classList.contains("cr-sr")).toBe(false);
   expect(status.textContent).toBe("URL selected.");
 });

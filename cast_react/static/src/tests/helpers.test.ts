@@ -1,17 +1,8 @@
-import { pageNumbers } from "@/components/Pagination";
-import { activeCueIndex, groupCues, isCueArray } from "@/player/Panels";
-import { buildSegments, chapterIndexAt } from "@/player/Player";
+import { needlePosition } from "@/needle";
+import { chapterIndexAt } from "@/player/chapterIndex";
+import { activeCueIndex, groupCues, isCueArray } from "@/player/Transcript";
 
 const cue = (start: number, speaker: string, text = "text") => ({ start, end: start + 2, speaker, text });
-
-describe("pageNumbers", () => {
-  it("shows first, last and neighbours with gaps", () => {
-    expect(pageNumbers(1, 1)).toEqual([1]);
-    expect(pageNumbers(2, 3)).toEqual([1, 2, 3]);
-    expect(pageNumbers(5, 10)).toEqual([1, 0, 4, 5, 6, 0, 10]);
-    expect(pageNumbers(1, 10)).toEqual([1, 2, 0, 10]);
-  });
-});
 
 describe("chapters", () => {
   const chapters = [
@@ -25,16 +16,16 @@ describe("chapters", () => {
     expect(chapterIndexAt(chapters, 100)).toBe(1);
     expect(chapterIndexAt([{ start: 10, title: "Late" }], 5)).toBe(-1);
   });
+});
 
-  it("builds one seek bar segment per chapter", () => {
-    expect(buildSegments(chapters, 300)).toEqual([
-      { start: 0, end: 100, title: "A" },
-      { start: 100, end: 300, title: "B" },
-    ]);
-    expect(buildSegments([], 300)).toEqual([{ start: 0, end: 300, title: "" }]);
-    expect(buildSegments([{ start: 50, title: "Late" }], 300)[0]).toEqual({ start: 0, end: 50, title: "" });
-    expect(buildSegments([{ start: 500, title: "Beyond the end" }], 300)).toEqual([{ start: 0, end: 300, title: "" }]);
-    expect(buildSegments(chapters, 0)).toEqual([]);
+describe("needle", () => {
+  // Three rings, each a third of the episode, in a drawing with a radius of 200.
+  const edges = [200, 160, 120, 60];
+
+  it("turns the disc once per ring and moves the needle inwards", () => {
+    expect(needlePosition(edges, 0)).toEqual({ turn: -0, needle: 5 });
+    expect(needlePosition(edges, 0.5)).toEqual({ turn: -1.5, needle: 15 });
+    expect(needlePosition(edges, 1)).toEqual({ turn: -3, needle: 27.5 });
   });
 });
 

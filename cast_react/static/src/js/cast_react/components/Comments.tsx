@@ -1,10 +1,36 @@
-// Threaded comments of a post, with a form to write one or to reply.
+// The forms to comment and to reply. Django renders the comments themselves
+// (`#cr-comment-list`); after a new one the list is taken from a fresh page.
 
-import { useId, useState } from "react";
-import type { FormEvent, ReactNode } from "react";
-import type { Config } from "../config";
-import { pageLocale, t } from "../texts";
-import type { Comment, CommentSecurityData } from "../types";
+import { useEffect, useId, useRef, useState } from "react";
+import type { FormEvent } from "react";
+import { createPortal } from "react-dom";
+import { refreshElement } from "../navigation";
+import { t } from "../texts";
+import type { CommentSecurityData } from "../types";
+
+interface CommentConfig {
+  postUrl: string;
+  csrfToken: string;
+  security: CommentSecurityData;
+}
+
+const CONFIG_ID = "cr-comment-config";
+const LIST_ID = "cr-comment-list";
+
+export function readCommentConfig(doc: Document = document): CommentConfig | null {
+  try {
+    const value = JSON.parse(doc.getElementById(CONFIG_ID)?.textContent ?? "null") as Partial<CommentConfig> | null;
+    return value?.postUrl && value.security?.security_hash ? (value as CommentConfig) : null;
+  } catch {
+    return null;
+  }
+}
+
+// The signature that lets a comment through is only valid for a while.
+async function renewConfig(): Promise<CommentConfig | null> {
+  await refreshElement(CONFIG_ID);
+  return readCommentConfig();
+}
 
 interface CommentResponse {
   success?: boolean;
@@ -34,34 +60,14 @@ function errorText(errors: CommentResponse["errors"]): string {
     .join(" ");
 }
 
-function formatCommentDate(value: string): string {
-  const date = new Date(value);
-  if (Number.isNaN(date.getTime())) {
-    return value;
-  }
-  const options: Intl.DateTimeFormatOptions = { dateStyle: "medium", timeStyle: "short" };
-  try {
-    return new Intl.DateTimeFormat(pageLocale(), options).format(date);
-  } catch (error) {
-    if (!(error instanceof RangeError)) throw error;
-    return new Intl.DateTimeFormat(undefined, options).format(date);
-  }
-}
-
 function CommentForm({
-  config,
-  security,
   parent,
   onPosted,
   onCancel,
-  refreshSecurity,
 }: {
-  config: Config;
-  security: CommentSecurityData;
   parent: number | null;
   onPosted: (held: boolean) => void;
   onCancel?: () => void;
-  refreshSecurity?: () => Promise<CommentSecurityData | undefined>;
 }) {
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
@@ -74,24 +80,28 @@ function CommentForm({
     if (outcome.kind === "sending") {
       return;
     }
+    let config = readCommentConfig();
+    if (!config) {
+      return;
+    }
     setOutcome({ kind: "sending" });
-    let signature = security;
-    const age = Date.now() / 1000 - Number(security.timestamp);
-    if (refreshSecurity && (!Number.isFinite(age) || age > SECURITY_MAX_AGE_SECONDS)) {
+    const age = Date.now() / 1000 - Number(config.security.timestamp);
+    if (!Number.isFinite(age) || age > SECURITY_MAX_AGE_SECONDS) {
       try {
-        const fresh = await refreshSecurity();
+        const { content_type, object_pk } = config.security;
+        const fresh = await renewConfig();
         // Only a signature for the same post may replace the one of this form.
         if (
-          fresh &&
-          fresh.content_type === security.content_type &&
-          String(fresh.object_pk) === String(security.object_pk)
+          fresh?.security.content_type === content_type &&
+          String(fresh.security.object_pk) === String(object_pk)
         ) {
-          signature = fresh;
+          config = fresh;
         }
       } catch {
         // Send with the signature at hand; the server decides.
       }
     }
+    const signature = config.security;
     const body = new URLSearchParams({
       content_type: signature.content_type,
       object_pk: String(signature.object_pk),
@@ -104,7 +114,7 @@ function CommentForm({
       parent: parent === null ? "" : String(parent),
     });
     try {
-      const response = await fetch(config.postCommentUrl, {
+      const response = await fetch(config.postUrl, {
         method: "POST",
         credentials: "same-origin",
         headers: {
@@ -138,32 +148,30 @@ function CommentForm({
   };
 
   return (
-    <form className="cr-comment-form" onSubmit={(event) => void submit(event)}>
-      <div className="cr-comment-form__row">
-        <label className="cr-field" htmlFor={`${id}-name`}>
-          <span>{t("Name")}</span>
-          <input
-            id={`${id}-name`}
-            type="text"
-            autoComplete="name"
-            required
-            value={name}
-            onChange={(event) => setName(event.target.value)}
-          />
-        </label>
-        <label className="cr-field" htmlFor={`${id}-email`}>
-          <span>{t("Email (not shown)")}</span>
-          <input
-            id={`${id}-email`}
-            type="email"
-            autoComplete="email"
-            value={email}
-            onChange={(event) => setEmail(event.target.value)}
-          />
-        </label>
-      </div>
-      <label className="cr-field" htmlFor={`${id}-text`}>
-        <span>{parent === null ? t("Comment") : t("Your reply")}</span>
+    <form className="cr-form-fields" onSubmit={(event) => void submit(event)}>
+      <p className="cr-field">
+        <label htmlFor={`${id}-name`}>{t("My name is")}</label>
+        <input
+          id={`${id}-name`}
+          type="text"
+          autoComplete="name"
+          required
+          value={name}
+          onChange={(event) => setName(event.target.value)}
+        />
+      </p>
+      <p className="cr-field">
+        <label htmlFor={`${id}-email`}>{t("My email (not shown)")}</label>
+        <input
+          id={`${id}-email`}
+          type="email"
+          autoComplete="email"
+          value={email}
+          onChange={(event) => setEmail(event.target.value)}
+        />
+      </p>
+      <p className="cr-field">
+        <label htmlFor={`${id}-text`}>{parent === null ? t("My comment") : t("My reply")}</label>
         <textarea
           id={`${id}-text`}
           rows={4}
@@ -172,18 +180,18 @@ function CommentForm({
           value={text}
           onChange={(event) => setText(event.target.value)}
         />
-      </label>
-      <div className="cr-comment-form__actions">
-        <button type="submit" className="cr-button cr-button--primary" disabled={outcome.kind === "sending"}>
-          {outcome.kind === "sending" ? t("Sending…") : parent === null ? t("Post comment") : t("Post reply")}
+      </p>
+      <p className="cr-send">
+        <button type="submit" className="cr-button" disabled={outcome.kind === "sending"}>
+          {outcome.kind === "sending" ? t("Sending…") : t("Send")}
         </button>
         {onCancel && (
-          <button type="button" className="cr-button cr-button--quiet" onClick={onCancel}>
+          <button type="button" className="cr-textknob" onClick={onCancel}>
             {t("Cancel")}
           </button>
         )}
-      </div>
-      <p className="cr-comment-form__message" role="status">
+      </p>
+      <p role="status" className={outcome.kind === "held" ? "cr-said" : outcome.kind === "failed" ? "cr-trouble" : ""}>
         {outcome.kind === "held" && t("Thank you. Your comment appears once it has been approved.")}
         {outcome.kind === "failed" && outcome.message}
       </p>
@@ -191,123 +199,57 @@ function CommentForm({
   );
 }
 
-function CommentItem({
-  comment,
-  comments,
-  replyTo,
-  onReply,
-  form,
-}: {
-  comment: Comment;
-  comments: Comment[];
-  replyTo: number | null;
-  onReply: ((id: number | null) => void) | null;
-  form: (parent: number) => ReactNode;
-}) {
-  const children = comments.filter((candidate) => candidate.parent === comment.id);
-  return (
-    <li className="cr-comment">
-      <p className="cr-comment__meta">
-        <span className="cr-comment__author">{comment.user || t("Anonymous")}</span>
-        <time dateTime={comment.date}>{formatCommentDate(comment.date)}</time>
-      </p>
-      <p className="cr-comment__text">{comment.comment}</p>
-      {onReply && replyTo !== comment.id && (
-        <button type="button" className="cr-button cr-button--quiet" onClick={() => onReply(comment.id)}>
-          {t("Reply")}
-        </button>
-      )}
-      {replyTo === comment.id && form(comment.id)}
-      {children.length > 0 && (
-        <ol className="cr-comment__replies">
-          {children.map((child) => (
-            <CommentItem
-              key={child.id}
-              comment={child}
-              comments={comments}
-              replyTo={replyTo}
-              onReply={onReply}
-              form={form}
-            />
-          ))}
-        </ol>
-      )}
-    </li>
-  );
-}
+// Django renders a reply button and an empty slot below every comment. The
+// form opens in the slot of the comment whose button was pressed.
+export function CommentForms() {
+  const [replyTo, setReplyTo] = useState<{ id: number; slot: Element } | null>(null);
+  const opener = useRef<HTMLElement | null>(null);
 
-export function Comments({
-  config,
-  comments,
-  enabled,
-  security,
-  onPosted,
-  refreshSecurity,
-}: {
-  config: Config;
-  comments: Comment[];
-  enabled: boolean;
-  security: CommentSecurityData | undefined;
-  onPosted: () => void;
-  refreshSecurity?: () => Promise<CommentSecurityData | undefined>;
-}) {
-  const [replyTo, setReplyTo] = useState<number | null>(null);
-  const canWrite = enabled && security !== undefined && Boolean(security.security_hash);
-  if (!canWrite && comments.length === 0) {
-    return null;
-  }
-  const known = new Set(comments.map((comment) => comment.id));
-  // A reply whose parent is hidden is shown at the top level instead of disappearing.
-  const roots = comments.filter((comment) => comment.parent === null || !known.has(comment.parent));
+  useEffect(() => {
+    const onClick = (event: MouseEvent) => {
+      const button = event.target instanceof Element ? event.target.closest<HTMLElement>("[data-cr-reply]") : null;
+      const slot = button ? document.getElementById(`cr-reply-${button.dataset.crReply}`) : null;
+      if (button && slot) {
+        opener.current = button;
+        setReplyTo({ id: Number(button.dataset.crReply), slot });
+      }
+    };
+    document.addEventListener("click", onClick);
+    return () => document.removeEventListener("click", onClick);
+  }, []);
+
+  useEffect(() => {
+    replyTo?.slot.querySelector<HTMLInputElement>("input")?.focus();
+  }, [replyTo]);
+
+  const close = () => {
+    setReplyTo(null);
+    opener.current?.focus();
+  };
+  const posted = async (held: boolean, parent: number | null) => {
+    // A held comment is not on the page yet, and its form keeps the notice readable.
+    if (held) {
+      return;
+    }
+    if (parent !== null) {
+      setReplyTo(null);
+    }
+    const refreshed = await refreshElement(LIST_ID).catch(() => false);
+    if (refreshed && parent === null && replyTo) {
+      // A reply somebody is still writing moves into the new list with its text.
+      document.getElementById(replyTo.slot.id)?.replaceWith(replyTo.slot);
+    }
+  };
 
   return (
-    <section className="cr-comments" aria-labelledby="cr-comments-heading">
-      <h2 id="cr-comments-heading">
-        {comments.length === 1 ? t("1 comment") : t("%(count)s comments", { count: comments.length })}
-      </h2>
-      {comments.length > 0 && (
-        <ol className="cr-comments__list">
-          {roots.map((comment) => (
-            <CommentItem
-              key={comment.id}
-              comment={comment}
-              comments={comments}
-              replyTo={replyTo}
-              onReply={canWrite ? setReplyTo : null}
-              form={(parent) =>
-                security && (
-                  <CommentForm
-                    config={config}
-                    security={security}
-                    parent={parent}
-                    refreshSecurity={refreshSecurity}
-                    onPosted={(held) => {
-                      // A held reply keeps its form open, so the approval notice stays readable.
-                      if (!held) {
-                        setReplyTo(null);
-                      }
-                      onPosted();
-                    }}
-                    onCancel={() => setReplyTo(null)}
-                  />
-                )
-              }
-            />
-          ))}
-        </ol>
-      )}
-      {canWrite && security && (
-        <>
-          <h3>{t("Write a comment")}</h3>
-          <CommentForm
-            config={config}
-            security={security}
-            parent={null}
-            onPosted={onPosted}
-            refreshSecurity={refreshSecurity}
-          />
-        </>
-      )}
-    </section>
+    <>
+      <CommentForm parent={null} onPosted={(held) => void posted(held, null)} />
+      {replyTo &&
+        createPortal(
+          <CommentForm parent={replyTo.id} onPosted={(held) => void posted(held, replyTo.id)} onCancel={close} />,
+          replyTo.slot,
+          replyTo.id,
+        )}
+    </>
   );
 }

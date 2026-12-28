@@ -1,0 +1,2627 @@
+/* Rondo: the look of cast-react.
+   Everything pictorial is a disc, everything to operate is a sentence.
+
+   1 Type and colour   2 Ground   3 Discs   4 Rows of discs and text
+   5 Top line and appearance   6 Hero   7 Sentences   8 Posts   9 Pages
+   10 Player   11 Episode   12 Reading   13 Talk   14 Mini player, viewer
+   15 Night, motion, contrast, print */
+
+/* 1 Type and colour ------------------------------------------------------- */
+
+@font-face {
+  font-family: Imbue;
+  src: url(../../fonts/imbue-black-latin.woff2) format("woff2");
+  font-weight: 900;
+  font-display: swap;
+  unicode-range: U+0020-007E, U+00A0-00FF, U+0131, U+0152-0153, U+02C6, U+02DA, U+02DC, U+2013-2014, U+2018-201A, U+201C-201E, U+2020-2022, U+2026, U+2030, U+2039-203A, U+2044, U+20AC, U+2122, U+2212;
+}
+@font-face {
+  font-family: Imbue;
+  src: url(../../fonts/imbue-black-latin-ext.woff2) format("woff2");
+  font-weight: 900;
+  font-display: swap;
+  unicode-range: U+0100-0130, U+0132-0151, U+0154-017F, U+0192, U+0218-021B, U+1E80-1E85, U+1E9E, U+1EF2-1EF3;
+}
+@font-face {
+  font-family: Besley;
+  src: url(../../fonts/besley-latin.woff2) format("woff2");
+  font-weight: 400 800;
+  font-display: swap;
+  unicode-range: U+0020-007E, U+00A0-00FF, U+0131, U+0152-0153, U+02C6, U+02DA, U+02DC, U+2013-2014, U+2018-201A, U+201C-201E, U+2020-2022, U+2026, U+2030, U+2039-203A, U+2044, U+20AC, U+2122, U+2212;
+}
+@font-face {
+  font-family: Besley;
+  src: url(../../fonts/besley-latin-ext.woff2) format("woff2");
+  font-weight: 400 800;
+  font-display: swap;
+  unicode-range: U+0100-0130, U+0132-0151, U+0154-017F, U+0192, U+0218-021B, U+1E80-1E85, U+1E9E, U+1EF2-1EF3;
+}
+@font-face {
+  font-family: Besley;
+  src: url(../../fonts/besley-italic-latin.woff2) format("woff2");
+  font-style: italic;
+  font-weight: 400 800;
+  font-display: swap;
+  unicode-range: U+0020-007E, U+00A0-00FF, U+0131, U+0152-0153, U+02C6, U+02DA, U+02DC, U+2013-2014, U+2018-201A, U+201C-201E, U+2020-2022, U+2026, U+2030, U+2039-203A, U+2044, U+20AC, U+2122, U+2212;
+}
+@font-face {
+  font-family: Besley;
+  src: url(../../fonts/besley-italic-latin-ext.woff2) format("woff2");
+  font-style: italic;
+  font-weight: 400 800;
+  font-display: swap;
+  unicode-range: U+0100-0130, U+0132-0151, U+0154-017F, U+0192, U+0218-021B, U+1E80-1E85, U+1E9E, U+1EF2-1EF3;
+}
+/* Stand-ins with the same widths and line heights, so nothing moves when the fonts arrive. */
+@font-face {
+  font-family: "Imbue Stand-in";
+  src: local("Georgia Bold"), local("Georgia-Bold"), local("Noto Serif Bold"), local("Times New Roman Bold");
+  size-adjust: 67.2%;
+  ascent-override: 141.3%;
+  descent-override: 37.2%;
+  line-gap-override: 0%;
+}
+@font-face {
+  font-family: "Besley Stand-in";
+  src: local("Georgia"), local("Noto Serif"), local("Times New Roman");
+  size-adjust: 113.5%;
+  ascent-override: 110.1%;
+  descent-override: 37.4%;
+  line-gap-override: 0%;
+}
+@font-face {
+  font-family: "Besley Stand-in";
+  src: local("Georgia Bold"), local("Georgia-Bold"), local("Noto Serif Bold"), local("Times New Roman Bold");
+  font-weight: 700;
+  size-adjust: 106%;
+  ascent-override: 117.9%;
+  descent-override: 40.1%;
+  line-gap-override: 0%;
+}
+
+:root {
+  color-scheme: light;
+  --loud: Imbue, "Imbue Stand-in", Georgia, serif;
+  --read: Besley, "Besley Stand-in", Georgia, serif;
+  --code: ui-monospace, "SF Mono", Menlo, Consolas, "Liberation Mono", monospace;
+
+  --paper: #fff;
+  --ink: #17131d;
+  --soft: #5d5565;
+  --quiet: #efebf0;
+  --mark: #ffe08a;
+  --dark: #17131d;
+  --on-ink: #fcc22d;
+  --on-ink-text: #17131d;
+  --on-ink-scheme: dark;
+  --on-ink-soft: #a89fb0;
+  --chevron: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 10 10'%3E%3Cpath d='M2 3.5l3 3 3-3' fill='none' stroke='%2317131d' stroke-width='1.8'/%3E%3C/svg%3E");
+  --chevron-paper: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 10 10'%3E%3Cpath d='M2 3.5l3 3 3-3' fill='none' stroke='%23fff' stroke-width='1.8'/%3E%3C/svg%3E");
+
+  /* Seven hues, each with a second shade for every other ring. */
+  --a: #e8411f;
+  --A: #bf1734;
+  --b: #fcc22d;
+  --B: #f2931e;
+  --c: #2a35c2;
+  --C: #191e78;
+  --d: #f9a9bb;
+  --D: #ea6d95;
+  --e: #0a8461;
+  --E: #075c50;
+  --f: #9ad0ee;
+  --F: #5b9fdd;
+  --g: #17131d;
+  --G: #43264a;
+  --on-e: #fff;
+  --focus: #2a35c2;
+  --line: #cfc8d3;
+  --wrong: #bf1734;
+  --code-word: #2a35c2;
+  --code-text: #075c50;
+  --code-number: #a3122c;
+
+  /* The outline of large letters that run over a disc. Shadows, not a stroke: contrast checks read
+     them right. Forty-eight copies in a circle, because the hairlines of the face are a hundredth of an
+     em thin; with fewer the outline frays at the serifs. */
+  --cut:
+    0.075em 0 var(--paper), 0.074em 0.01em var(--paper), 0.072em 0.019em var(--paper),
+    0.069em 0.029em var(--paper), 0.065em 0.037em var(--paper), 0.06em 0.046em var(--paper),
+    0.053em 0.053em var(--paper), 0.046em 0.06em var(--paper), 0.038em 0.065em var(--paper),
+    0.029em 0.069em var(--paper), 0.019em 0.072em var(--paper), 0.01em 0.074em var(--paper),
+    0 0.075em var(--paper), -0.01em 0.074em var(--paper), -0.019em 0.072em var(--paper),
+    -0.029em 0.069em var(--paper), -0.037em 0.065em var(--paper), -0.046em 0.06em var(--paper),
+    -0.053em 0.053em var(--paper), -0.06em 0.046em var(--paper), -0.065em 0.037em var(--paper),
+    -0.069em 0.029em var(--paper), -0.072em 0.019em var(--paper), -0.074em 0.01em var(--paper),
+    -0.075em 0 var(--paper), -0.074em -0.01em var(--paper), -0.072em -0.019em var(--paper),
+    -0.069em -0.029em var(--paper), -0.065em -0.037em var(--paper), -0.06em -0.046em var(--paper),
+    -0.053em -0.053em var(--paper), -0.046em -0.06em var(--paper), -0.038em -0.065em var(--paper),
+    -0.029em -0.069em var(--paper), -0.019em -0.072em var(--paper), -0.01em -0.074em var(--paper),
+    0 -0.075em var(--paper), 0.01em -0.074em var(--paper), 0.019em -0.072em var(--paper),
+    0.029em -0.069em var(--paper), 0.038em -0.065em var(--paper), 0.046em -0.06em var(--paper),
+    0.053em -0.053em var(--paper), 0.06em -0.046em var(--paper), 0.065em -0.038em var(--paper),
+    0.069em -0.029em var(--paper), 0.072em -0.019em var(--paper), 0.074em -0.01em var(--paper);
+
+  /* Where the text begins, and where the discs end. */
+  --text-x: 46vw;
+  --edge: 43vw;
+  --side: 1rem;
+}
+
+/* Night: the black of the discs becomes the light of the lamps. Both blocks hold the same values:
+   one follows the device, one the choice in the menu. Print always uses the day. */
+@media screen and (prefers-color-scheme: dark) {
+  :root:not([data-color-scheme="light"]) {
+    color-scheme: dark;
+    --paper: #2a1225;
+    --ink: #fdf1e4;
+    --soft: #cdb5c4;
+    --quiet: #45263d;
+    --mark: #742f5c;
+    --dark: #190a16;
+    --on-ink: #b3123c;
+    --on-ink-text: #fff;
+    --on-ink-scheme: light;
+    --on-ink-soft: #7d6272;
+    --a: #ff5b38;
+    --A: #cf2750;
+    --b: #ffc540;
+    --B: #f08a2c;
+    --c: #5a66f2;
+    --C: #3c43bd;
+    --d: #ff9fbb;
+    --D: #dd5f8e;
+    --e: #1cb285;
+    --E: #0f7a66;
+    --f: #80c6f6;
+    --F: #4a8fd9;
+    --g: #fff1dc;
+    --G: #ffdca8;
+    --on-e: #17131d;
+    --focus: #80c6f6;
+    --line: #6b4a62;
+    --wrong: #ff9fbb;
+    --code-word: #9fd3f9;
+    --code-text: #ffcf66;
+    --code-number: #ffa9c0;
+    --chevron: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 10 10'%3E%3Cpath d='M2 3.5l3 3 3-3' fill='none' stroke='%23fdf1e4' stroke-width='1.8'/%3E%3C/svg%3E");
+    --chevron-paper: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 10 10'%3E%3Cpath d='M2 3.5l3 3 3-3' fill='none' stroke='%232a1225' stroke-width='1.8'/%3E%3C/svg%3E");
+  }
+}
+@media screen {
+  :root[data-color-scheme="dark"] {
+    color-scheme: dark;
+    --paper: #2a1225;
+    --ink: #fdf1e4;
+    --soft: #cdb5c4;
+    --quiet: #45263d;
+    --mark: #742f5c;
+    --dark: #190a16;
+    --on-ink: #b3123c;
+    --on-ink-text: #fff;
+    --on-ink-scheme: light;
+    --on-ink-soft: #7d6272;
+    --a: #ff5b38;
+    --A: #cf2750;
+    --b: #ffc540;
+    --B: #f08a2c;
+    --c: #5a66f2;
+    --C: #3c43bd;
+    --d: #ff9fbb;
+    --D: #dd5f8e;
+    --e: #1cb285;
+    --E: #0f7a66;
+    --f: #80c6f6;
+    --F: #4a8fd9;
+    --g: #fff1dc;
+    --G: #ffdca8;
+    --on-e: #17131d;
+    --focus: #80c6f6;
+    --line: #6b4a62;
+    --wrong: #ff9fbb;
+    --code-word: #9fd3f9;
+    --code-text: #ffcf66;
+    --code-number: #ffa9c0;
+    --chevron: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 10 10'%3E%3Cpath d='M2 3.5l3 3 3-3' fill='none' stroke='%23fdf1e4' stroke-width='1.8'/%3E%3C/svg%3E");
+    --chevron-paper: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 10 10'%3E%3Cpath d='M2 3.5l3 3 3-3' fill='none' stroke='%232a1225' stroke-width='1.8'/%3E%3C/svg%3E");
+  }
+}
+
+/* 2 Ground ---------------------------------------------------------------- */
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+html {
+  -webkit-text-size-adjust: none;
+  text-size-adjust: none;
+  scroll-padding-top: 1.5rem;
+}
+body {
+  margin: 0;
+  overflow-x: clip;
+  background: var(--paper);
+  color: var(--ink);
+  font: 400 clamp(1.0625rem, 0.9rem + 0.3vw, 1.45rem) / 1.62 var(--read);
+  overflow-wrap: break-word;
+}
+h1,
+h2,
+h3,
+p,
+ul,
+ol,
+figure,
+blockquote,
+fieldset {
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+button,
+input,
+select,
+textarea {
+  font: inherit;
+  color: inherit;
+}
+button,
+summary {
+  cursor: pointer;
+}
+a {
+  color: inherit;
+  text-decoration: underline 2px var(--a);
+  text-underline-offset: 0.2em;
+  text-decoration-skip-ink: auto;
+}
+a:hover {
+  background: var(--mark);
+}
+:focus-visible {
+  outline: 3px solid var(--focus);
+  outline-offset: 3px;
+}
+/* What waits for the script stays away without it, whatever its display is. */
+[hidden] {
+  display: none !important;
+}
+.cr-skip {
+  position: absolute;
+  inset-block-start: 0.5rem;
+  inset-inline-start: 0.5rem;
+  z-index: 9;
+  padding: 0.7rem 1rem;
+  background: var(--ink);
+  color: var(--paper);
+}
+.cr-skip:not(:focus) {
+  transform: translateY(-200%);
+}
+.cr-sr {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+/* 3 Discs ----------------------------------------------------------------- */
+
+.cr-disc,
+.cr-strip {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+.a { fill: var(--a); background: var(--a); }
+.A { fill: var(--A); }
+.b { fill: var(--b); background: var(--b); }
+.B { fill: var(--B); }
+.c { fill: var(--c); background: var(--c); }
+.C { fill: var(--C); }
+.d { fill: var(--d); background: var(--d); }
+.D { fill: var(--D); }
+.e { fill: var(--e); background: var(--e); }
+.E { fill: var(--E); }
+.f { fill: var(--f); background: var(--f); }
+.F { fill: var(--F); }
+.g { fill: var(--g); background: var(--g); }
+.G { fill: var(--G); }
+.n { fill: var(--quiet); }
+.w { fill: var(--paper); }
+
+.cr-plate {
+  position: relative;
+  flex: none;
+  width: var(--size);
+  height: var(--size);
+  border-radius: 50%;
+}
+.cr-hub {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  width: 24%;
+  height: 24%;
+  min-width: 2.75rem;
+  min-height: 2.75rem;
+  margin: auto;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+}
+.cr-play {
+  background: var(--ink);
+  color: var(--paper);
+  transition: transform 0.25s;
+}
+.cr-play:hover {
+  background: var(--ink);
+  transform: scale(1.12);
+}
+.cr-play svg {
+  width: 46%;
+  fill: currentcolor;
+  stroke: none;
+}
+.cr-play .cr-i-pause,
+.cr-play[data-state="playing"] .cr-i-play {
+  display: none;
+}
+.cr-play[data-state="playing"] .cr-i-pause {
+  display: block;
+}
+/* Loading: a bright arc runs round the hub. Failed: the hub turns vermilion. */
+.cr-play[data-state="loading"]::before {
+  content: "";
+  position: absolute;
+  inset: -0.45rem;
+  border: 0.3rem solid transparent;
+  border-block-start-color: var(--ink);
+  border-radius: 50%;
+  animation: cr-turn 0.9s linear infinite;
+}
+.cr-play[data-state="error"] {
+  background: var(--A);
+  color: #fff;
+}
+.cr-day {
+  background: var(--paper);
+  width: 30%;
+  height: 30%;
+  align-content: center;
+  font: 900 calc(var(--size) * 0.15) / 0.8 var(--loud);
+  text-align: center;
+}
+.cr-day small {
+  display: block;
+  margin-block-start: 0.35em;
+  font-size: 0.42em;
+  line-height: 1;
+}
+.cr-label {
+  width: 40%;
+  height: 40%;
+  object-fit: cover;
+}
+/* The picture of a post, framed by the rings of its date. */
+.cr-cover {
+  width: 62%;
+  height: 62%;
+  object-fit: cover;
+}
+
+/* 4 Rows of discs and text ------------------------------------------------ */
+
+.cr-row {
+  position: relative;
+  overflow-x: clip; /* The corners of a turning disc must not widen the page. */
+  padding-inline: var(--side);
+  view-timeline: --cr-row block;
+}
+.cr-title {
+  font: 900 3.4rem / 1 var(--loud);
+  letter-spacing: -0.005em;
+  text-wrap: balance;
+}
+/* Only words that would not fit on a phone are divided. */
+@supports (hyphenate-limit-chars: 17 6 6) {
+  .cr-title,
+  .cr-name {
+    hyphens: auto;
+    hyphenate-limit-chars: 17 6 6;
+  }
+  .cr-name {
+    hyphenate-limit-chars: 24 9 6;
+  }
+}
+.cr-title a {
+  text-decoration: none;
+}
+.cr-title a:hover {
+  background: none;
+  text-decoration: underline 0.05em var(--a);
+  text-underline-offset: 0.1em;
+}
+/* Where a headline runs over a disc, the letters cut their outline out of it. */
+.cr-name {
+  text-shadow: var(--cut);
+}
+.cr-meta {
+  color: var(--soft);
+}
+.cr-meta > * {
+  display: block;
+}
+.cr-meta br,
+.cr-state:empty {
+  display: none;
+}
+.cr-meta .cr-state {
+  color: var(--ink);
+  font-weight: 700;
+}
+
+@media (width < 56rem) {
+  .cr-title {
+    line-height: 1.05;
+    text-shadow: var(--cut);
+  }
+  .cr-row {
+    --disc: min(78vw, 14rem + 20vw);
+  }
+  .cr-plate {
+    --size: var(--disc);
+    position: absolute;
+    inset-block-start: 0;
+    inset-inline-end: calc(var(--size) * -0.2);
+  }
+  .cr-head {
+    position: relative;
+    z-index: 1;
+    padding-block-start: calc(var(--disc) * 0.74);
+  }
+  .cr-meta {
+    position: absolute;
+    inset-block-start: 0;
+    width: 9.75rem;
+    line-height: 1.35;
+  }
+}
+@media (width >= 56rem) {
+  .cr-row {
+    display: grid;
+    grid-template-columns: var(--text-x) minmax(0, 1fr);
+    align-items: start;
+    padding-inline: 0 4vw;
+  }
+  .cr-row > * {
+    grid-column: 2;
+    max-width: 35em;
+  }
+  .cr-row > .cr-head {
+    max-width: none;
+  }
+  .cr-row > .cr-plate {
+    --size: min(var(--w, 40vw), 84vh);
+    grid-column: 1;
+    grid-row: 1 / span 9;
+    max-width: none;
+    position: sticky;
+    inset-block-start: calc(50vh - var(--size) / 2);
+    margin-inline-start: calc(var(--edge) - var(--size));
+    box-shadow: 0 0 0 0.6rem var(--paper);
+  }
+  .cr-title {
+    font-size: clamp(3.6rem, 5.6vw, 6.4rem);
+  }
+  .cr-meta {
+    margin-block-end: 0.5rem;
+  }
+  .cr-meta > * {
+    display: inline;
+    margin-inline-end: 1.2em;
+  }
+  .cr-meta .cr-state {
+    margin-inline-start: 1.2em;
+  }
+}
+
+/* 5 Top line and appearance ----------------------------------------------- */
+
+.cr-top {
+  position: absolute;
+  inset-block-start: 0.6rem;
+  inset-inline: 0;
+  z-index: 5;
+  padding-inline: var(--side);
+}
+.cr-ways {
+  display: flex;
+  flex-direction: column;
+  align-items: start;
+  width: 7.75rem;
+}
+.cr-ways a {
+  display: flex;
+  align-items: center;
+  min-height: 2.75rem;
+  line-height: 1.2;
+}
+.cr-menu {
+  position: absolute;
+  inset-block-start: 0;
+  inset-inline-end: 0.75rem;
+}
+.cr-menu > summary {
+  display: grid;
+  place-items: center;
+  width: 2.75rem;
+  height: 2.75rem;
+  border-radius: 50%;
+  background: var(--ink);
+  box-shadow: 0 0 0 0.3rem var(--paper);
+  list-style: none;
+}
+.cr-menu > summary::-webkit-details-marker {
+  display: none;
+}
+/* Half day, half night. It turns while a page loads. */
+.cr-half {
+  display: block;
+  width: 1.5rem;
+  height: 1.5rem;
+  border-radius: 50%;
+  background: linear-gradient(90deg, var(--paper) 50%, var(--ink) 50%);
+  box-shadow: 0 0 0 2px var(--paper);
+}
+.cr-navigating .cr-half {
+  animation: cr-turn 0.9s linear infinite;
+}
+.cr-navigating [data-cr-region="results"] {
+  opacity: 0.6;
+}
+.cr-sheet {
+  color-scheme: var(--on-ink-scheme);
+  background: var(--ink);
+  color: var(--paper);
+  border-radius: 1.75rem;
+  box-shadow: 0 0 0 0.6rem var(--paper);
+}
+.cr-sheet a,
+.cr-sheet button,
+.cr-sheet summary {
+  text-decoration-color: var(--on-ink);
+}
+.cr-sheet :focus-visible {
+  outline-color: var(--on-ink);
+}
+.cr-menu > .cr-sheet {
+  position: absolute;
+  inset-block-start: calc(100% + 0.75rem);
+  inset-inline-end: 0;
+  width: min(19rem, 100vw - 1.5rem);
+  padding: 1.5rem;
+}
+.cr-menu legend,
+.cr-menu label {
+  padding: 0;
+  font-weight: 700;
+}
+.cr-lights {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 0.5rem;
+  margin-block: 0.75rem 1.25rem;
+}
+.cr-lights label {
+  position: relative;
+  display: grid;
+  justify-items: center;
+  gap: 0.5rem;
+  font-weight: 400;
+  cursor: pointer;
+}
+.cr-lights input {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+.cr-lights i {
+  width: 3.5rem;
+  height: 3.5rem;
+  border: 3px solid var(--ink);
+  border-radius: 50%;
+  box-shadow: 0 0 0 1px var(--on-ink-soft);
+}
+.cr-lights input:checked + i {
+  box-shadow: 0 0 0 4px var(--on-ink);
+}
+.cr-lights input:focus-visible + i {
+  outline: 3px solid var(--on-ink);
+  outline-offset: 5px;
+}
+.cr-day-i { background: #fff; }
+.cr-night-i { background: #2a1225; }
+.cr-both-i { background: linear-gradient(90deg, #fff 50%, #2a1225 50%); }
+.cr-choose {
+  display: block;
+  width: 100%;
+  min-height: 2.75rem;
+  margin-block-start: 0.5rem;
+  padding: 0 2.5rem 0 1.1rem;
+  border: 0;
+  border-radius: 1.4rem;
+  appearance: none;
+  background: var(--paper) var(--chevron) no-repeat right 0.9rem center / 1rem;
+  color: var(--ink);
+}
+
+/* 6 Hero ------------------------------------------------------------------- */
+
+.cr-name {
+  --line: calc(100vw - 2 * var(--side));
+  font: 900 min(var(--line) / var(--em, 3), 21rem) / 0.86 var(--loud);
+  letter-spacing: -0.012em;
+}
+/* headline.py knows where the lines break; they stay so when the height limits the size. */
+.cr-name[class*="cr-em-"] {
+  max-width: calc(var(--em) * 1em);
+}
+/* Room for the descenders of the last line, which stick out of the tight line height. */
+.cr-hero .cr-name {
+  min-height: 6rem;
+  padding-block-end: 0.1em;
+}
+.cr-hero .cr-deep {
+  padding-block-end: 0.25em;
+}
+.cr-em-8 { --em: 2; }
+.cr-em-9 { --em: 2.25; }
+.cr-em-10 { --em: 2.5; }
+.cr-em-11 { --em: 2.75; }
+.cr-em-12 { --em: 3; }
+.cr-em-13 { --em: 3.25; }
+.cr-em-14 { --em: 3.5; }
+.cr-em-15 { --em: 3.75; }
+.cr-em-16 { --em: 4; }
+.cr-em-17 { --em: 4.25; }
+.cr-em-18 { --em: 4.5; }
+.cr-em-19 { --em: 4.75; }
+.cr-em-20 { --em: 5; }
+.cr-em-22 { --em: 5.5; }
+.cr-em-24 { --em: 6; }
+.cr-em-26 { --em: 6.5; }
+.cr-em-28 { --em: 7; }
+.cr-em-30 { --em: 7.5; }
+.cr-em-32 { --em: 8; }
+.cr-em-34 { --em: 8.5; }
+.cr-em-36 { --em: 9; }
+.cr-em-38 { --em: 9.5; }
+.cr-em-40 { --em: 10; }
+.cr-motto {
+  margin-block-start: 0.4rem;
+}
+/* No third font file for the first screen. */
+.cr-motto :is(i, em) {
+  font-style: normal;
+  font-weight: 700;
+}
+
+/* 7 Sentences --------------------------------------------------------------- */
+
+.cr-say a {
+  white-space: nowrap;
+}
+.cr-say {
+  margin-block-start: 1rem;
+  font-size: 1.28em;
+  line-height: 1.8;
+}
+.cr-say-small {
+  margin-block-start: 0.4rem;
+  font-size: 1em;
+  line-height: 2;
+}
+.cr-ask {
+  position: relative;
+  z-index: 4;
+  margin-block-start: 3.5rem;
+  font-size: 1.28em;
+  line-height: 1.8;
+}
+.cr-find {
+  display: flex;
+  gap: 0.75rem;
+  align-items: center;
+}
+.cr-find input {
+  flex: 1;
+  min-width: 0;
+  height: 2.75rem;
+  padding: 0;
+  border: 0;
+  border-block-end: 3px solid var(--ink);
+  border-radius: 0;
+  outline-offset: 6px;
+  appearance: none;
+  background: none;
+  font-weight: 700;
+}
+.cr-find input::placeholder {
+  color: var(--soft);
+  font-weight: 400;
+  opacity: 1;
+}
+.cr-knob {
+  display: inline-grid;
+  flex: none;
+  place-items: center;
+  width: 2.75rem;
+  height: 2.75rem;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: var(--ink);
+  color: var(--paper);
+  text-decoration: none;
+  transition: transform 0.2s;
+}
+.cr-knob.cr-play {
+  position: relative;
+}
+.cr-knob.cr-play svg {
+  fill: currentcolor;
+  stroke: none;
+}
+.cr-knob:hover {
+  background: var(--ink);
+  transform: scale(1.12);
+}
+.cr-knob svg {
+  width: 1.4rem;
+  fill: none;
+  stroke: currentcolor;
+  stroke-width: 2.5;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.cr-line {
+  margin-block-start: 0.6rem;
+}
+.cr-pick {
+  display: inline;
+}
+/* Chrome wraps the panel in a block, which would break the sentence. */
+.cr-pick:not([open])::details-content {
+  display: none;
+}
+.cr-pick[open]::details-content {
+  display: contents;
+}
+.cr-pick > summary,
+.cr-pick-link {
+  display: inline;
+  padding-block: 0.35em;
+  font-weight: 700;
+  list-style: none;
+  text-decoration: underline 3px var(--ink);
+  text-underline-offset: 0.22em;
+  white-space: nowrap;
+}
+.cr-pick > summary::-webkit-details-marker {
+  display: none;
+}
+.cr-pick > summary::after {
+  content: "";
+  display: inline-block;
+  width: 0.95em;
+  height: 0.95em;
+  margin-inline-start: 0.25em;
+  border-radius: 50%;
+  background: var(--ink) var(--chevron-paper) no-repeat center 54% / 60%;
+  vertical-align: -0.1em;
+  transition: rotate 0.25s;
+}
+.cr-pick[open] > summary::after {
+  rotate: 180deg;
+}
+.cr-tie {
+  white-space: nowrap;
+}
+.cr-pick > .cr-sheet {
+  white-space: normal;
+}
+.cr-pick > summary:hover {
+  background: var(--mark);
+}
+.cr-pick > .cr-sheet {
+  position: absolute;
+  inset-block-start: calc(100% + 0.9rem);
+  inset-inline: 0;
+  max-height: min(34rem, 75vh);
+  overflow: auto;
+  overscroll-behavior: contain;
+  padding: 1.5rem;
+  font-size: 0.8em;
+  line-height: 1.5;
+}
+.cr-pick > .cr-sheet::after {
+  content: "";
+  position: sticky;
+  inset-block-end: -1.5rem;
+  display: block;
+  height: 2.5rem;
+  margin: -1rem -1.5rem -1.5rem;
+  background: linear-gradient(transparent, var(--ink));
+  pointer-events: none;
+}
+.cr-tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 1.1em;
+  align-items: baseline;
+  padding: 0;
+  list-style: none;
+}
+.cr-tags a {
+  display: inline-block;
+  padding-block: 0.3em;
+  text-decoration: none;
+}
+.cr-tags a:hover,
+.cr-sheet a:hover {
+  background: none;
+  text-decoration: underline 2px var(--on-ink);
+}
+.cr-tags small {
+  margin-inline-start: 0.15em;
+  font-size: 0.75em;
+  opacity: 0.8;
+}
+.cr-tags .cr-many a {
+  padding-block: 0;
+  font: 900 2em / 1.15 var(--loud);
+}
+.cr-tags .cr-many small {
+  font: 400 0.42em var(--read);
+}
+
+.cr-any {
+  margin-block-end: 0.75rem;
+  font-weight: 700;
+}
+.cr-any a {
+  display: inline-block;
+  padding-block: 0.4rem;
+}
+/* What is chosen lies on a patch of the accent colour. */
+.cr-tags [aria-current] {
+  padding-inline: 0.55em;
+  margin-inline: -0.2em;
+  border-radius: 1.2em;
+  background: var(--on-ink);
+  color: var(--on-ink-text);
+}
+
+.cr-year {
+  display: grid;
+  grid-template-columns: 3.2rem 1fr;
+  align-items: center;
+}
+.cr-year ol {
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 2.4rem));
+  gap: 0.2rem 0.4rem;
+  justify-content: space-between;
+  padding: 0;
+  list-style: none;
+}
+.cr-year + .cr-year {
+  margin-block-start: 0.75rem;
+}
+@media (width >= 40rem) {
+  .cr-year ol {
+    grid-template-columns: repeat(12, minmax(0, 1fr));
+    gap: 0.2rem;
+  }
+  .cr-year + .cr-year {
+    margin-block-start: 0.1rem;
+  }
+}
+.cr-year b {
+  font: 900 1.45em / 1 var(--loud);
+}
+.cr-year li > * {
+  display: grid;
+  place-items: center;
+  aspect-ratio: 1;
+  line-height: 1;
+  border-radius: 50%;
+  font-size: 0.85em;
+  text-decoration: none;
+}
+.cr-year span {
+  color: var(--on-ink-soft);
+}
+.cr-year :is(.a, .b, .d, .f) {
+  color: #17131d;
+}
+.cr-year .c {
+  color: #fff;
+}
+.cr-year .e {
+  color: var(--on-e);
+}
+.cr-year [aria-current] {
+  outline: 3px solid var(--paper);
+  outline-offset: 2px;
+  font-weight: 700;
+}
+.cr-year a:hover {
+  text-decoration: none;
+  transform: scale(1.15);
+}
+.cr-span {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem 1rem;
+  align-items: center;
+  margin-block-start: 1.25rem;
+}
+.cr-span input {
+  height: 2.75rem;
+  padding: 0;
+  border: 0;
+  border-block-end: 2px solid var(--on-ink);
+  background: none;
+}
+.cr-sheet .cr-knob {
+  background: var(--on-ink);
+  color: var(--on-ink-text);
+}
+.cr-sheet .cr-find input {
+  border-color: var(--on-ink);
+}
+.cr-sheet .cr-find input::placeholder {
+  color: var(--on-ink-soft);
+}
+.cr-find-tag {
+  margin-block-end: 1rem;
+  font-size: 1.25em;
+}
+
+/* 8 Posts ------------------------------------------------------------------- */
+
+.cr-post {
+  margin-block-start: 5rem;
+}
+.cr-size-1 { --w: 28vw; }
+.cr-size-2 { --w: 36vw; }
+.cr-size-3 { --w: 44vw; }
+.cr-size-4 { --w: 52vw; }
+.cr-notes {
+  margin-block-start: 1.2rem;
+}
+.cr-long {
+  max-height: 24rem;
+  overflow: clip;
+  -webkit-mask-image: linear-gradient(#000 65%, transparent);
+  mask-image: linear-gradient(#000 65%, transparent);
+}
+.cr-long:focus-within {
+  max-height: none;
+  -webkit-mask-image: none;
+  mask-image: none;
+}
+.cr-more {
+  margin-block-start: 0.75rem;
+  font-weight: 700;
+}
+.cr-more a {
+  display: inline-block;
+  padding-block: 0.5rem;
+}
+
+@media (width >= 56rem) {
+  .cr-top {
+    inset-block-start: 1.1rem;
+    padding-inline: 0 4vw;
+  }
+  .cr-ways {
+    flex-flow: row wrap;
+    gap: 0 1.6rem;
+    justify-content: end;
+    width: auto;
+    margin-inline: var(--text-x) 4rem;
+  }
+  .cr-menu {
+    inset-inline-end: 4vw;
+  }
+  .cr-hero {
+    padding-block-start: 5.2rem;
+  }
+  .cr-hero > .cr-plate {
+    --size: min(56vw, 90vh);
+    position: relative;
+    inset-block-start: 0;
+    margin-block: calc(min(7vw, 12vh) - var(--size) / 2) -8rem;
+  }
+  /* A name of several lines is tall enough for the disc to reach under its first letters. */
+  .cr-hero:has(.cr-over) > .cr-plate {
+    margin-inline-start: calc(var(--text-x) + min(10.5vw, 16vh) - var(--size));
+  }
+  .cr-hero .cr-head {
+    position: relative;
+    z-index: 1;
+  }
+  /* As wide as the column, but never so tall that nothing else fits on the first screen. */
+  .cr-name {
+    --line: 47vw;
+    font-size: min(var(--line) / var(--em, 3), 38vh);
+  }
+  .cr-name.cr-over {
+    font-size: min(var(--line) / var(--em, 3), 27vh);
+  }
+  .cr-say {
+    font-size: 1.4em;
+    line-height: 1.6;
+  }
+  .cr-ask {
+    font-size: 1.2em;
+  }
+  .cr-say-small {
+    font-size: 1em;
+    line-height: 1.8;
+  }
+  .cr-post {
+    margin-block-start: 6rem;
+  }
+  /* The newest disc rolls up beside the search, so the first screen shows it. */
+  .cr-row:has(> .cr-ask) + .cr-post,
+  [data-cr-region="results"] > .cr-post:first-of-type {
+    margin-block-start: 3.5rem;
+  }
+  .cr-row:has(> .cr-ask) + .cr-post > .cr-plate,
+  [data-cr-region="results"] > .cr-post:first-of-type > .cr-plate {
+    margin-block-start: -13rem;
+  }
+}
+
+/* Nothing found. */
+.cr-nothing {
+  margin-block-start: 4rem;
+}
+.cr-nothing b {
+  display: block;
+  margin-block-end: 0.75rem;
+  font: 900 min(5rem, 14vw) / 1 var(--loud);
+}
+
+/* 9 Pages -------------------------------------------------------------------- */
+
+.cr-pages {
+  margin-block-start: 5rem;
+}
+.cr-pages ol {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem;
+  align-items: center;
+  margin-block-start: 1rem;
+  padding: 0;
+  list-style: none;
+}
+.cr-pages li a,
+.cr-pages li span {
+  display: grid;
+  place-items: center;
+  min-width: 2.75rem;
+  height: 2.75rem;
+  border-radius: 50%;
+  font-feature-settings: "tnum";
+}
+.cr-pages [aria-current] {
+  background: var(--ink);
+  color: var(--paper);
+  text-decoration: none;
+}
+.cr-onward {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem 2.5rem;
+  font: 900 min(3.4rem, 13vw) / 1.05 var(--loud);
+}
+.cr-onward a {
+  text-decoration-thickness: 0.05em;
+  text-underline-offset: 0.12em;
+}
+.cr-foot {
+  margin-block-start: 6rem;
+  padding-block-end: 8rem;
+  color: var(--soft);
+}
+.cr-foot a {
+  display: inline-block;
+  padding-block: 0.5rem;
+  color: var(--ink);
+}
+/* Links a site adds: imprint, privacy, newsletter. */
+.cr-foot nav {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 1.6rem;
+  font-size: 1.28em;
+}
+
+/* 10 Player ------------------------------------------------------------------ */
+
+/* The needle stays at twelve o'clock; the disc turns under it as time goes on and
+   the needle moves a ring further in with every round. The script sets --turn and --needle. */
+.cr-turn .cr-disc {
+  transform: rotate(var(--turn, 0turn));
+  transition: transform 0.7s cubic-bezier(0.3, 0.9, 0.3, 1);
+}
+.cr-needle {
+  position: absolute;
+  inset-block-start: calc(var(--needle, 3%) - 0.75rem);
+  inset-inline-start: calc(50% - 0.75rem);
+  width: 1.5rem;
+  height: 1.5rem;
+  border: 0.3rem solid var(--paper);
+  border-radius: 50%;
+  background: var(--ink);
+  pointer-events: none;
+  transition: inset-block-start 0.7s;
+}
+.cr-player {
+  --clock: min(5.4rem, 19vw);
+}
+.cr-clock {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  white-space: nowrap;
+  align-items: baseline;
+  gap: 0.75rem;
+  color: var(--soft);
+  line-height: 1;
+  pointer-events: none;
+}
+.cr-time {
+  color: var(--ink);
+  font: 900 var(--clock) / 0.8 var(--loud);
+  text-shadow: var(--cut);
+}
+/* The digits of the headline face differ in width; in cells they stand still. */
+.cr-time b {
+  display: inline-block;
+  width: 0.47em;
+  font-weight: 900;
+  text-align: center;
+}
+.cr-seek {
+  position: relative;
+  z-index: 2;
+  height: 2.75rem;
+}
+.cr-seek .cr-strip {
+  position: absolute;
+  inset: 0;
+  height: 0.9rem;
+  margin-block: auto;
+  border-radius: 1rem;
+}
+.cr-seek input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  appearance: none;
+  background: none;
+  cursor: pointer;
+}
+.cr-seek input::-webkit-slider-runnable-track {
+  height: 2rem;
+  background: none;
+}
+.cr-seek input::-moz-range-track {
+  background: none;
+}
+.cr-seek input::-webkit-slider-thumb {
+  width: 2rem;
+  height: 2rem;
+  appearance: none;
+  border: 0.3rem solid var(--paper);
+  border-radius: 50%;
+  background: var(--ink);
+}
+.cr-seek input::-moz-range-thumb {
+  width: 2rem;
+  height: 2rem;
+  border: 0.3rem solid var(--paper);
+  border-radius: 50%;
+  background: var(--ink);
+}
+.cr-seek input:focus-visible {
+  outline: 0;
+}
+.cr-seek input:focus-visible::-webkit-slider-thumb {
+  outline: 3px solid var(--focus);
+}
+.cr-seek input:focus-visible::-moz-range-thumb {
+  outline: 3px solid var(--focus);
+}
+.cr-now {
+  display: flex;
+  justify-content: space-between;
+  gap: 1rem;
+  font-weight: 700;
+  line-height: 1.35;
+}
+.cr-now span:last-child {
+  color: var(--soft);
+  font-weight: 400;
+  white-space: nowrap;
+}
+.cr-knobs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.6rem;
+  align-items: center;
+  margin-block-start: 1rem;
+}
+.cr-knobs .cr-knob {
+  width: 3.25rem;
+  height: 3.25rem;
+  font: 900 1.6rem / 1 var(--loud);
+}
+.cr-knobs .cr-knob small {
+  font-size: 0.75em;
+}
+.cr-knobs .cr-knob[aria-pressed="true"] {
+  background: var(--A);
+  color: #fff;
+}
+.cr-textknob {
+  min-height: 2.75rem;
+  padding: 0;
+  border: 0;
+  background: none;
+  text-align: start;
+  text-decoration: underline 2px var(--a);
+  text-underline-offset: 0.2em;
+}
+.cr-textknob:hover {
+  background: var(--mark);
+}
+.cr-knobs .cr-textknob {
+  margin-inline-start: 0.4rem;
+}
+/* A further audio in the text of a post: no disc, everything in a row or two. */
+.cr-player-inline {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: 0 1rem;
+  align-items: center;
+  margin-block: 2rem;
+}
+.cr-player-inline .cr-now-title {
+  grid-column: 2;
+  font: 900 1.75rem / 1.1 var(--loud);
+}
+.cr-player-inline .cr-play {
+  grid-row: 1 / span 2;
+  width: 4.5rem;
+  height: 4.5rem;
+}
+.cr-player-inline .cr-play svg {
+  width: 46%;
+}
+.cr-player-inline .cr-clock {
+  margin: 0.2rem 0 0;
+}
+.cr-player-inline .cr-time {
+  --clock: 1.75rem;
+  text-shadow: none;
+}
+.cr-player-inline :is(.cr-seek, .cr-now, .cr-knobs, .cr-trouble) {
+  grid-column: 1 / -1;
+}
+.cr-player-inline .cr-seek {
+  margin-block-start: 0.4rem;
+}
+.cr-player-inline .cr-knobs {
+  margin-block-start: 0.4rem;
+}
+.cr-trouble {
+  margin-block-start: 1rem;
+  padding: 0.9rem 1.2rem;
+  border-radius: 1.4rem;
+  background: var(--A);
+  color: #fff;
+}
+
+/* 11 Episode ------------------------------------------------------------------ */
+
+.cr-home a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 2.75rem;
+  font: 900 1.9rem / 1 var(--loud);
+  text-decoration: none;
+}
+.cr-top-inner {
+  position: relative;
+  inset: auto;
+  padding-block: 0.6rem;
+}
+.cr-top-inner .cr-ways {
+  flex-direction: row;
+  flex-wrap: wrap;
+  gap: 0 1.3rem;
+  width: auto;
+}
+.cr-top-inner .cr-menu {
+  inset-block-start: 0.6rem;
+}
+.cr-episode {
+  margin-block-start: 1.5rem;
+}
+.cr-with {
+  font-size: 1.28em;
+  line-height: 1.8;
+}
+.cr-with img,
+.cr-with .cr-disc {
+  display: inline-block;
+  width: 1.9em;
+  height: 1.9em;
+  margin-inline: 0.1em 0.3em;
+  border-radius: 50%;
+  object-fit: cover;
+  vertical-align: middle;
+}
+.cr-with img,
+img.cr-face {
+  background: #efebf0;
+}
+.cr-with a {
+  white-space: nowrap;
+}
+.cr-jump {
+  margin-block-start: 0.4rem;
+}
+.cr-part {
+  margin-block-start: 3.5rem;
+}
+/* Closed, the transcript is only a line; it moves up to the chapters. */
+.cr-chapters + .cr-part {
+  margin-block-start: 2.25rem;
+}
+.cr-part:has(> .cr-fold:not([open])) + .cr-part {
+  margin-block-start: 2.25rem;
+}
+.cr-part > h2,
+#cr-comment-list > h2,
+.cr-form > h2,
+.cr-fold > summary {
+  font: 900 2.75rem / 1.05 var(--loud);
+}
+/* Every chapter ends with its own full stop: in its colour on the disc, the longer the bigger. */
+.cr-chapters ol {
+  margin-block-start: 1rem;
+  padding: 0;
+  list-style: none;
+}
+.cr-chapters a {
+  display: grid;
+  grid-template-columns: 4.2rem 1fr;
+  align-items: baseline;
+  min-height: 2.75rem;
+  padding-block: 0.35rem;
+  text-decoration: none;
+}
+.cr-chapters time {
+  color: var(--soft);
+  font-feature-settings: "tnum";
+}
+.cr-chapters b {
+  justify-self: start;
+  font: 900 1.75rem / 1.1 var(--loud);
+  text-wrap: pretty;
+}
+.cr-chapters i {
+  display: inline-block;
+  width: var(--long);
+  height: var(--long);
+  margin-inline-start: 0.12em;
+  border-radius: 50%;
+}
+.cr-chapters a:hover {
+  background: none;
+}
+.cr-chapters a:hover b {
+  text-decoration: underline 0.06em var(--a);
+  text-underline-offset: 0.12em;
+}
+.cr-chapters [aria-current] b {
+  background: linear-gradient(var(--mark), var(--mark)) no-repeat 0 60% / 100% 62%;
+}
+.cr-fold > summary {
+  display: flex;
+  gap: 0.75rem;
+  align-items: center;
+  min-height: 2.75rem;
+  list-style: none;
+}
+.cr-fold > summary::-webkit-details-marker {
+  display: none;
+}
+.cr-fold > summary::after {
+  content: "";
+  width: 2.2rem;
+  height: 2.2rem;
+  border-radius: 50%;
+  background: var(--ink) var(--chevron-paper) no-repeat center 54% / 60%;
+  transition: rotate 0.25s;
+}
+.cr-fold[open] > summary::after {
+  rotate: 180deg;
+}
+.cr-transcript .cr-find {
+  margin-block-start: 1rem;
+}
+.cr-check {
+  display: inline-flex;
+  gap: 0.6rem;
+  align-items: center;
+  min-height: 2.75rem;
+  cursor: pointer;
+}
+.cr-check input {
+  width: 1.5rem;
+  height: 1.5rem;
+  margin: 0;
+  appearance: none;
+  border: 3px solid var(--ink);
+  border-radius: 50%;
+  background: var(--paper);
+  cursor: pointer;
+}
+.cr-check input:checked {
+  background: var(--ink);
+  box-shadow: inset 0 0 0 0.22rem var(--paper);
+}
+.cr-lines {
+  position: relative;
+  max-height: min(46rem, 78vh);
+  margin-block-start: 1rem;
+  overflow: auto;
+  overscroll-behavior: contain;
+  padding-block-end: 4rem;
+  -webkit-mask-image: linear-gradient(#000 calc(100% - 4rem), transparent);
+  mask-image: linear-gradient(#000 calc(100% - 4rem), transparent);
+}
+.cr-lines h3 {
+  margin-block: 2rem 1rem;
+  font: 900 1.75rem / 1.1 var(--loud);
+}
+.cr-turn-of {
+  display: grid;
+  grid-template-columns: 3rem 1fr;
+  gap: 0 1rem;
+}
+.cr-turn-of + .cr-turn-of {
+  margin-block-start: 1.25rem;
+}
+.cr-face {
+  width: 3rem;
+  height: 3rem;
+  border-radius: 50%;
+  object-fit: cover;
+}
+.cr-initial {
+  display: grid;
+  place-items: center;
+  color: #17131d;
+  font: 900 1.7rem / 1 var(--loud);
+}
+.cr-initial:is(.a, .c) {
+  color: #fff;
+}
+.cr-initial.e {
+  color: var(--on-e);
+}
+.cr-initial.a {
+  background: var(--A);
+}
+.cr-who {
+  display: flex;
+  gap: 1rem;
+  align-items: baseline;
+  font-weight: 700;
+}
+.cr-who button {
+  color: var(--soft);
+  font-feature-settings: "tnum";
+  font-weight: 400;
+}
+.cr-cue {
+  border-radius: 0.2em;
+  cursor: pointer;
+}
+.cr-cue:hover,
+.cr-cue[aria-current] {
+  background: var(--mark);
+}
+.cr-cue[data-hit] {
+  text-decoration: underline 3px var(--a);
+  text-underline-offset: 0.2em;
+}
+mark {
+  background: var(--mark);
+  color: inherit;
+  text-decoration: underline 3px var(--a);
+  text-underline-offset: 0.2em;
+}
+.cr-hits,
+.cr-transcript [role="status"] {
+  min-height: 1.62em;
+  color: var(--soft);
+}
+/* Without names the time stands where the face would be. */
+.cr-stretch > div {
+  display: grid;
+  grid-template-columns: 4.2rem minmax(0, 1fr);
+  align-items: baseline;
+}
+.cr-stretch + .cr-stretch {
+  margin-block-start: 0.75rem;
+}
+
+/* A post without audio, and the transcript as a page: the disc of the list, the text beside it. */
+.cr-written {
+  margin-block-start: 1rem;
+}
+.cr-written > .cr-body {
+  margin-block-start: 1.5rem;
+}
+@media (width >= 56rem) {
+  .cr-written {
+    --w: 38vw;
+    margin-block-start: 2.5rem;
+  }
+}
+
+/* 12 Reading ---------------------------------------------------------------- */
+
+.cr-prose > * + *,
+.cr-prose :is(section, .rich-text, [class*="block-"]) > * + *,
+.cr-prose .rich-text + * {
+  margin-block-start: 1.1rem;
+}
+.cr-prose :is(h1, h2, h3, h4) {
+  text-wrap: balance;
+}
+.cr-prose :is(p, li) {
+  text-wrap: pretty;
+}
+.cr-prose h2,
+.cr-prose :is(section, .rich-text, [class*="block-"]) > * + h2 {
+  margin-block-start: 2.6rem;
+  font: 900 2.2em / 1.05 var(--loud);
+}
+.cr-prose h3,
+.cr-prose :is(section, .rich-text, [class*="block-"]) > * + h3 {
+  margin-block-start: 1.9rem;
+  font-size: 1.15em;
+  font-weight: 750;
+  line-height: 1.3;
+}
+.cr-prose :is(h4, h5, h6) {
+  margin-block: 1.5rem 0;
+  font-size: 1em;
+  font-weight: 750;
+}
+.cr-prose > :first-child,
+.cr-prose > :first-child > :first-child,
+.cr-prose > :first-child > :first-child > :first-child {
+  margin-block-start: 0;
+}
+.cr-prose :is(ul, ol) {
+  padding-inline-start: 1.35em;
+}
+.cr-prose li + li {
+  margin-block-start: 0.4em;
+}
+.cr-prose :is(img, video, iframe, svg) {
+  max-width: 100%;
+  height: auto;
+}
+.cr-prose :is(video, iframe) {
+  display: block;
+  width: 100%;
+}
+.cr-prose img {
+  display: block;
+}
+.cr-prose figure,
+.cr-prose .block-image {
+  margin-block: 2rem;
+}
+.cr-prose figcaption {
+  margin-block-start: 0.6rem;
+  color: var(--soft);
+  font-size: 0.9em;
+}
+/* Three discs instead of a rule. */
+.cr-prose hr {
+  width: 5rem;
+  height: 1.25rem;
+  margin: 2.5rem 0;
+  border: 0;
+  background:
+    radial-gradient(circle at 0.625rem 50%, var(--a) 0.6rem, transparent 0.64rem),
+    radial-gradient(circle at 2.5rem 50%, var(--c) 0.6rem, transparent 0.64rem),
+    radial-gradient(circle at 4.375rem 50%, var(--b) 0.6rem, transparent 0.64rem);
+}
+.cr-prose blockquote {
+  position: relative;
+  margin-block: 2.5rem;
+  padding-block-start: 3.2rem;
+  font-size: 1.28em;
+  line-height: 1.5;
+}
+.cr-prose blockquote::before {
+  content: "“";
+  position: absolute;
+  inset: 0 auto auto -0.04em;
+  height: 2.2rem;
+  color: var(--a);
+  font: 900 8rem / 0.8 var(--loud);
+}
+.cr-prose blockquote:lang(de)::before {
+  content: "„";
+  inset-block-start: -3.6rem;
+}
+.cr-prose blockquote > * + * {
+  margin-block-start: 0.6em;
+}
+.cr-prose :is(code, kbd, samp, pre) {
+  font-family: var(--code);
+  font-size: 0.86em;
+}
+.cr-prose pre {
+  overflow-x: auto;
+  margin-block: 1.6rem;
+  padding: 1.25rem 1.5rem;
+  border-radius: 1.5rem;
+  background: var(--quiet);
+  line-height: 1.6;
+  tab-size: 4;
+}
+.cr-prose pre code {
+  font-size: 1em;
+}
+/* Code has three colours: words of the language, texts, and numbers with what is built in. */
+.cr-prose .highlight pre span {
+  color: inherit;
+  font-style: normal;
+  font-weight: 400;
+}
+.cr-prose .highlight pre :is(.k, .kc, .kd, .kn, .kp, .kr, .kt, .ow, .nt, .gh, .gu) {
+  color: var(--code-word);
+  font-weight: 700;
+}
+.cr-prose .highlight pre :is(.s, .s1, .s2, .sa, .sb, .sc, .sd, .se, .sh, .si, .sr, .ss, .sx, .dl, .na, .gi) {
+  color: var(--code-text);
+}
+.cr-prose .highlight pre :is(.m, .mb, .mf, .mh, .mi, .mo, .il, .nb, .bp, .nd, .ne, .no, .gd, .gr, .gt, .err) {
+  color: var(--code-number);
+}
+.cr-prose .highlight pre :is(.nf, .fm, .nc, .nn) {
+  font-weight: 700;
+}
+.cr-prose .highlight pre :is(.c, .c1, .ch, .cm, .cp, .cpf, .cs, .go, .gp) {
+  color: var(--soft);
+}
+.cr-prose .highlight [class] {
+  background: none;
+}
+.cr-prose table {
+  display: block;
+  overflow-x: auto;
+  max-width: 100%;
+  margin-block: 1.6rem;
+  border-collapse: collapse;
+  font-feature-settings: "tnum";
+}
+.cr-prose :is(th, td) {
+  padding: 0.55rem 1.5rem 0.55rem 0;
+  border-block-end: 1px solid var(--line);
+  text-align: start;
+  vertical-align: baseline;
+}
+.cr-prose thead th {
+  border-block-end: 3px solid var(--ink);
+}
+
+/* Pictures of a gallery are discs of different sizes; each opens the whole picture. */
+.cast-gallery-list {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  grid-auto-flow: dense;
+  gap: 0.75rem;
+  margin-block: 2rem;
+  padding: 0;
+  list-style: none;
+}
+.cr-prose .cast-gallery-list {
+  padding: 0;
+}
+.cr-prose .cast-gallery-item {
+  margin: 0;
+  text-align: center;
+}
+.cast-gallery-item:nth-child(5n + 1),
+.cast-gallery-item:nth-child(2):last-child,
+.cast-gallery-item:nth-child(4):last-child {
+  grid-area: span 2 / span 2;
+}
+.cast-gallery-item:nth-child(10n + 6) {
+  grid-column: 3 / span 2;
+}
+.cast-gallery-item:nth-child(5n + 3) {
+  padding: 0.9rem 0.9rem 0 0;
+}
+.cast-gallery-link {
+  display: block;
+  border-radius: 50%;
+}
+.cast-gallery-link img {
+  width: 100%;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  object-fit: cover;
+  transition: transform 0.4s cubic-bezier(0.3, 1.6, 0.5, 1);
+}
+.cast-gallery-link:hover {
+  background: none;
+}
+.cast-gallery-link:hover img {
+  transform: scale(1.05);
+}
+.cast-gallery-caption {
+  margin-block-start: 0.4rem;
+  color: var(--soft);
+  font-size: 0.8em;
+  line-height: 1.35;
+}
+
+/* Pages whose content comes from elsewhere: legal texts, forms, the newsletter. */
+.cr-page h1 {
+  font: 900 3.4rem / 1.05 var(--loud);
+  hyphens: auto;
+}
+.cr-page h1 + * {
+  margin-block-start: 1.6rem;
+}
+.cr-prose form :is(label, legend) {
+  font-weight: 700;
+}
+.cr-prose form :is(input:not([type="checkbox"], [type="radio"], [type="hidden"]), select, textarea) {
+  display: block;
+  width: 100%;
+  min-height: 2.75rem;
+  padding: 0.3rem 0;
+  border: 0;
+  border-block-end: 3px solid var(--ink);
+  border-radius: 0;
+  outline-offset: 6px;
+  background: none;
+}
+.cr-prose form button {
+  min-height: 3.25rem;
+  padding: 0 1.6rem;
+  border: 0;
+  border-radius: 2rem;
+  background: var(--ink);
+  color: var(--paper);
+  font: 900 1.6rem / 1 var(--loud);
+}
+.cr-prose form button:hover {
+  background: var(--A);
+  color: #fff;
+}
+/* The choice of the theme: every name is a word to press, the current one lies on a mark. */
+.cr-prose .cast-select-theme ul {
+  padding: 0;
+  list-style: none;
+}
+.cr-prose .cast-select-theme button {
+  min-height: 3.5rem;
+  padding: 0.35rem 0 0.45rem;
+  border-radius: 0;
+  background: none;
+  color: var(--ink);
+  font-size: min(3rem, 12vw);
+  text-align: start;
+  text-decoration: underline 0.05em var(--a);
+  text-underline-offset: 0.12em;
+}
+.cr-prose .cast-select-theme button:hover {
+  background: var(--mark);
+}
+.cr-prose .cast-select-theme [aria-current] {
+  text-decoration: none;
+}
+.cr-current-theme {
+  display: inline-block;
+  margin-inline-start: 0.6rem;
+  padding: 0.35rem 0.8rem;
+  border-radius: 1.5rem;
+  background: var(--mark);
+  font: 400 1rem / 1.3 var(--read);
+  vertical-align: 0.35em;
+}
+.cr-prose :is(.errorlist, .cast-newsletter-error) {
+  padding: 0;
+  color: var(--wrong);
+  font-weight: 700;
+  list-style: none;
+}
+.cr-prose :is(.helptext, .cast-newsletter-note) {
+  color: var(--soft);
+  font-size: 0.92em;
+}
+.cr-messages {
+  display: grid;
+  gap: 0.6rem;
+  margin: 1.5rem var(--side) 0;
+}
+.cr-message {
+  padding: 0.9rem 1.4rem;
+  border-radius: 1.75rem;
+  background: var(--quiet);
+}
+.cr-message--success {
+  background: var(--E);
+  color: #fff;
+}
+.cr-message--warning {
+  background: var(--b);
+  color: #17131d;
+}
+.cr-message--error {
+  background: var(--A);
+  color: #fff;
+}
+
+/* Feeds */
+.cr-feed {
+  margin-block-start: 3.5rem;
+}
+.cr-feed > h2 {
+  font: 900 2.2em / 1.05 var(--loud);
+}
+.cr-feed > * + * {
+  margin-block-start: 0.75rem;
+}
+.cr-feed :is(h3, h4) {
+  font-size: 1.05em;
+  font-weight: 700;
+}
+.cr-feed-link {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 0.75rem;
+  align-items: center;
+}
+.cr-feed-link__url {
+  flex: 1 1 16rem;
+  min-width: 0;
+  height: 2.75rem;
+  padding: 0;
+  border: 0;
+  border-block-end: 3px solid var(--ink);
+  border-radius: 0;
+  background: none;
+  font: 0.86em var(--code);
+  text-overflow: ellipsis;
+}
+.cr-feed-open,
+.cr-word {
+  display: inline-flex;
+  align-items: center;
+  min-height: 2.75rem;
+}
+.cr-word {
+  padding: 0;
+  border: 0;
+  background: none;
+  text-decoration: underline 2px var(--a);
+  text-underline-offset: 0.2em;
+}
+.cr-word:hover {
+  background: var(--mark);
+}
+.cr-feed-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 2rem;
+}
+.cr-feed-format {
+  display: grid;
+  grid-template-columns: 5rem minmax(0, 1fr);
+  gap: 0 1rem;
+  align-items: baseline;
+}
+.cr-feed-format > h4 {
+  font: 900 1.75rem / 1.1 var(--loud);
+}
+.cr-feed-format > .cr-feed-actions {
+  grid-column: 2;
+}
+
+/* A transcript as a page of its own. */
+.cr-turns {
+  margin-block-start: 1.5rem;
+}
+.cr-turns > p {
+  display: grid;
+  grid-template-columns: 4.2rem minmax(0, 1fr);
+}
+.cr-turns > p + p {
+  margin-block-start: 0.35rem;
+}
+.cr-turns .cr-stamp {
+  color: var(--soft);
+  font-feature-settings: "tnum";
+}
+.cr-speaker {
+  display: flex;
+  gap: 0.6rem;
+  align-items: center;
+  margin-block: 1.6rem 0.4rem;
+  font: 900 1.75rem / 1.1 var(--loud);
+}
+.cr-speaker .cr-disc {
+  flex: none;
+  width: 2.25rem;
+  height: 2.25rem;
+}
+
+@media (width < 56rem) {
+  @supports (hyphenate-limit-chars: 11 5 4) {
+    .cr-prose {
+      hyphens: auto;
+      hyphenate-limit-chars: 11 5 4;
+    }
+    .cr-prose :is(a, h1, h2, h3, h4, code, pre) {
+      hyphens: manual;
+    }
+  }
+  .cr-page {
+    --disc: min(50vw, 15rem);
+  }
+  .cr-page > .cr-plate {
+    inset-inline-end: -14vw;
+  }
+  .cr-page > .cr-prose {
+    position: relative;
+    z-index: 1;
+    padding-block-start: calc(var(--disc) * 0.64);
+  }
+  .cr-page h1 {
+    font-size: min(3.4rem, 13vw);
+    text-shadow: var(--cut);
+  }
+}
+@media (width >= 56rem) {
+  .cr-page {
+    margin-block-start: 2.5rem;
+  }
+  .cr-page > .cr-plate {
+    --w: 36vw;
+  }
+  .cr-page h1 {
+    font-size: clamp(3.6rem, 5.6vw, 6.4rem);
+  }
+  .cr-messages {
+    margin-inline: var(--text-x) 4vw;
+    max-width: 35em;
+  }
+}
+
+/* 13 Talk ---------------------------------------------------------------------- */
+
+.cr-talk {
+  padding: 0;
+  list-style: none;
+}
+.cr-note {
+  display: grid;
+  grid-template-columns: 3.5rem minmax(0, 1fr);
+  gap: 0 1rem;
+  margin-block-start: 1.75rem;
+}
+.cr-note > .cr-disc {
+  width: 3.5rem;
+  height: 3.5rem;
+}
+.cr-note h3 {
+  font-size: 1em;
+  font-weight: 700;
+}
+.cr-note time {
+  color: var(--soft);
+  font-weight: 400;
+}
+/* Answers hang below the text they answer, with a smaller disc. */
+.cr-note > .cr-talk {
+  grid-column: 2;
+}
+.cr-note .cr-note {
+  grid-template-columns: 2.25rem minmax(0, 1fr);
+  gap: 0 0.75rem;
+}
+.cr-note .cr-note > .cr-disc {
+  width: 2.25rem;
+  height: 2.25rem;
+}
+.cr-note .cr-form {
+  margin-block: 1rem 2rem;
+}
+.cr-form {
+  margin-block-start: 3rem;
+}
+.cr-form-fields > :first-child {
+  margin-block-start: 0;
+}
+.cr-form > h2 {
+  margin-block-end: 0.75rem;
+}
+.cr-form > h3 {
+  font: 900 2rem / 1.1 var(--loud);
+}
+.cr-field {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 0.75rem;
+  align-items: baseline;
+  margin-block-start: 0.75rem;
+  font-size: 1.15em;
+}
+.cr-field input,
+.cr-field textarea {
+  flex: 1 1 12rem;
+  min-width: 0;
+  min-height: 2.75rem;
+  padding: 0.3rem 0;
+  border: 0;
+  border-block-end: 3px solid var(--ink);
+  border-radius: 0;
+  outline-offset: 6px;
+  background: none;
+  font-weight: 700;
+}
+.cr-field textarea {
+  flex-basis: 100%;
+  min-height: 9rem;
+  resize: vertical;
+}
+.cr-send {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem 1.5rem;
+  align-items: center;
+  margin-block-start: 1.25rem;
+}
+.cr-button {
+  min-height: 3.25rem;
+  padding: 0 1.6rem;
+  border: 0;
+  border-radius: 2rem;
+  background: var(--ink);
+  color: var(--paper);
+  font: 900 1.6rem / 1 var(--loud);
+  text-decoration: none;
+}
+.cr-button:hover {
+  background: var(--A);
+  color: #fff;
+}
+.cr-button:disabled {
+  opacity: 0.65;
+  cursor: default;
+}
+.cr-field [aria-invalid="true"] {
+  border-color: var(--wrong);
+}
+.cr-wrong {
+  margin-block-start: 0.35rem;
+  color: var(--wrong);
+  font-weight: 700;
+}
+.cr-said {
+  margin-block-start: 1.25rem;
+  padding: 1rem 1.4rem;
+  border-radius: 1.75rem;
+  background: var(--mark);
+}
+
+@media (width < 56rem) {
+  .cr-episode > .cr-head {
+    padding-block-start: 0;
+  }
+  .cr-episode .cr-title {
+    text-shadow: none;
+  }
+  .cr-episode .cr-meta {
+    position: static;
+    width: auto;
+    margin-block-end: 0.5rem;
+  }
+  .cr-episode .cr-meta > * {
+    display: inline;
+    margin-inline-end: 1em;
+  }
+  .cr-episode > .cr-player {
+    margin-block: 1.5rem 2.5rem;
+  }
+  .cr-player .cr-plate {
+    --size: min(100vw - 2 * var(--side), 34rem, 75vh);
+    position: relative;
+    inset: auto;
+  }
+  .cr-player .cr-hub {
+    width: 26%;
+    height: 26%;
+  }
+  /* The digits reach into the disc, the small line beside them stays below it. */
+  .cr-episode > .cr-player .cr-clock {
+    margin-block-start: calc(1.2rem - var(--clock) * 0.62);
+  }
+}
+@media (width >= 56rem) {
+  .cr-top-inner {
+    display: flex;
+    align-items: center;
+    padding: 1.1rem 4vw 0;
+  }
+  .cr-top-inner .cr-home {
+    flex: none;
+  }
+  .cr-top-inner .cr-ways {
+    flex: 1;
+    margin-inline: 0 4rem;
+  }
+  .cr-top-inner .cr-menu {
+    inset-block-start: 1.1rem;
+  }
+  .cr-episode {
+    grid-template-rows: auto 1fr;
+    margin-block-start: 2.5rem;
+  }
+  .cr-episode > .cr-player {
+    --room: min(38vw, 100vh - 21rem);
+    grid-column: 1;
+    grid-row: 1 / span 2;
+    position: sticky;
+    inset-block-start: 1.5rem;
+    max-width: none;
+    width: min(38vw, 44rem);
+    margin-inline-start: 4vw;
+  }
+  .cr-episode > .cr-player .cr-plate {
+    --size: var(--room);
+  }
+  .cr-episode > .cr-player .cr-clock {
+    --clock: min(8.6vw, 8rem);
+    margin-block-start: calc(var(--clock) * -0.43);
+  }
+  .cr-body {
+    margin-block-start: 1.75rem;
+  }
+}
+
+/* 14 Dock and viewer --------------------------------------------------------------- */
+
+/* What is playing while you read on: a bar with a bump, and the disc turns in the bump. */
+.cr-dock {
+  position: fixed;
+  inset-inline: 0;
+  inset-block-end: 0;
+  z-index: 8;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto auto;
+  gap: 0.4rem;
+  align-items: center;
+  --bump: 6.5rem;
+  height: calc(5.25rem + env(safe-area-inset-bottom));
+  padding: 0.5rem 0.25rem env(safe-area-inset-bottom) calc(var(--bump) + 0.35rem);
+  background: var(--ink);
+  color: var(--paper);
+  animation: cr-rise 0.4s cubic-bezier(0.2, 0.9, 0.3, 1);
+}
+.cr-dock .cr-plate {
+  --size: var(--bump);
+  position: absolute;
+  inset: auto auto calc(env(safe-area-inset-bottom) - 0.4rem) -0.4rem;
+  margin: 0;
+  box-shadow: 0 0 0 0.45rem var(--ink);
+}
+@media (width >= 56rem) {
+  .cr-dock {
+    --bump: 8.5rem;
+    padding-inline-end: 1.5rem;
+  }
+}
+.cr-dock .w {
+  fill: var(--ink);
+}
+.cr-dock .cr-play {
+  width: 34%;
+  height: 34%;
+  background: var(--paper);
+  color: var(--ink);
+}
+.cr-dock .cr-needle {
+  display: none;
+}
+.cr-dock .cr-seek {
+  position: absolute;
+  inset: -1.1rem 0 auto calc(var(--bump) - 0.5rem);
+  height: 2.2rem;
+}
+.cr-dock .cr-strip {
+  height: 0.55rem;
+  border-radius: 0;
+}
+.cr-dock .cr-seek input::-webkit-slider-thumb {
+  border-color: var(--ink);
+  background: var(--paper);
+}
+.cr-dock .cr-seek input::-moz-range-thumb {
+  border-color: var(--ink);
+  background: var(--paper);
+}
+.cr-dock :focus-visible {
+  outline-color: var(--on-ink);
+}
+.cr-dock-text {
+  line-height: 1.25;
+}
+.cr-dock-text :is(a, b) {
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  font-weight: 700;
+  text-decoration: none;
+}
+/* On a phone the seek bar does the skipping, and the title gets the room. */
+.cr-dock-knobs {
+  display: none;
+}
+@media (width >= 40rem) {
+  .cr-dock-text :is(a, b) {
+    -webkit-line-clamp: 1;
+  }
+  .cr-dock-knobs {
+    display: flex;
+    gap: 0.4rem;
+  }
+}
+.cr-dock-text a:hover {
+  background: none;
+  text-decoration: underline 2px var(--on-ink);
+}
+.cr-dock-text span {
+  display: block;
+  overflow: hidden;
+  font-feature-settings: "tnum";
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.cr-dock .cr-knob {
+  background: none;
+  color: var(--paper);
+  font: 900 1.5rem / 1 var(--loud);
+}
+body:has(.cr-dock) .cr-foot {
+  padding-block-end: 11rem;
+}
+
+/* A picture opens like an iris out of its circle. The script sets --x, --y and --r.
+   Pictures are looked at in the dark, by day and by night. */
+.cr-viewer {
+  color-scheme: dark;
+  width: 100vw;
+  max-width: none;
+  height: 100dvh;
+  max-height: none;
+  margin: 0;
+  padding: 1rem;
+  border: 0;
+  background: var(--dark);
+  color: #fff;
+}
+.cr-viewer[open] {
+  display: grid;
+  grid-template-rows: minmax(0, 1fr) auto;
+  gap: 1rem;
+  animation: cr-iris 0.5s cubic-bezier(0.3, 0.8, 0.3, 1);
+}
+.cr-viewer::backdrop {
+  background: none;
+}
+.cr-viewer picture {
+  display: contents;
+}
+.cr-viewer source {
+  display: none;
+}
+.cr-viewer figure {
+  display: grid;
+  grid-template-rows: minmax(0, 1fr) auto;
+  gap: 0.75rem;
+  justify-items: center;
+  min-height: 0;
+}
+.cr-viewer img {
+  width: auto;
+  max-width: 100%;
+  height: auto;
+  max-height: 100%;
+  margin: auto;
+  object-fit: contain;
+}
+.cr-viewer figcaption {
+  max-width: 38rem;
+  text-align: center;
+}
+.cr-viewer-tools {
+  display: flex;
+  gap: 0.6rem;
+  align-items: center;
+  justify-content: end;
+}
+.cr-viewer-count {
+  margin-inline-end: auto;
+}
+.cr-viewer .cr-knob {
+  background: #fff;
+  color: var(--dark);
+}
+.cr-viewer :focus-visible {
+  outline-color: #fcc22d;
+}
+
+/* 15 Motion, contrast, print ---------------------------------------------------------- */
+
+@keyframes cr-turn {
+  to {
+    transform: rotate(1turn);
+  }
+}
+@keyframes cr-spin {
+  to {
+    rotate: 1turn;
+  }
+}
+@keyframes cr-leave {
+  to {
+    opacity: 0;
+  }
+}
+@keyframes cr-arrive {
+  from {
+    opacity: 0;
+    rotate: -0.5turn;
+  }
+  35% {
+    opacity: 1;
+  }
+}
+@keyframes cr-rise {
+  from {
+    transform: translateY(130%);
+  }
+}
+@keyframes cr-iris {
+  from {
+    clip-path: circle(var(--r, 0) at var(--x, 50%) var(--y, 50%));
+  }
+  to {
+    clip-path: circle(150vmax at var(--x, 50%) var(--y, 50%));
+  }
+}
+@keyframes cr-roll {
+  from {
+    transform: rotate(-0.22turn);
+  }
+  to {
+    transform: rotate(0.22turn);
+  }
+}
+/* The discs roll along while the page scrolls, and turn while their audio runs. On the page
+   of an episode the disc keeps time instead, see .cr-turn. */
+@media (prefers-reduced-motion: no-preference) {
+  .cr-plate:not(.cr-turn) .cr-disc {
+    animation: cr-spin 24s linear infinite paused;
+  }
+  .cr-plate[data-playing]:not(.cr-turn) .cr-disc {
+    animation-play-state: running;
+  }
+  @supports (animation-timeline: view()) {
+    .cr-row > .cr-plate:not(.cr-turn) > .cr-disc {
+      animation: cr-roll linear both, cr-spin 24s linear infinite paused;
+      animation-timeline: --cr-row, auto;
+    }
+    .cr-row > .cr-plate[data-playing]:not(.cr-turn) > .cr-disc {
+      animation-play-state: running, running;
+    }
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+/* From the list to a post its disc rolls over to its new place. The row in use is the one with
+   the focus, so there is never more than one disc of this name. */
+.cr-post:focus-within > .cr-plate,
+.cr-episode > .cr-player > .cr-plate,
+.cr-written > .cr-plate {
+  view-transition-name: cr-disc;
+}
+::view-transition-old(root) {
+  animation-duration: 0.12s;
+}
+::view-transition-new(root) {
+  animation-duration: 0.3s;
+  animation-delay: 0.08s;
+}
+::view-transition-group(cr-disc) {
+  animation-duration: 0.55s;
+  animation-timing-function: cubic-bezier(0.3, 0.8, 0.3, 1);
+}
+::view-transition-old(cr-disc) {
+  animation: 0.2s ease-out both cr-leave;
+}
+::view-transition-new(cr-disc) {
+  animation: 0.55s cubic-bezier(0.3, 0.8, 0.3, 1) both cr-arrive;
+}
+
+/* Forced colours: the discs stay pictures, and what only a background showed gets a line. */
+@media (forced-colors: active) {
+  .cr-needle,
+  .cr-seek input,
+  .cr-half,
+  .cr-lights i,
+  .cr-initial,
+  .cr-chapters i,
+  .cr-pick > summary::after,
+  .cr-fold > summary::after {
+    forced-color-adjust: none;
+  }
+  .cr-hub,
+  .cr-knob,
+  .cr-button,
+  .cr-menu > summary,
+  .cr-sheet,
+  .cr-message,
+  .cr-trouble,
+  .cr-said,
+  .cr-prose pre {
+    border: 2px solid;
+  }
+  .cr-dock {
+    border-block-start: 2px solid;
+  }
+  .cr-check input,
+  .cr-choose {
+    appearance: auto;
+  }
+  .cr-lights input:checked + i {
+    outline: 4px solid Highlight;
+    outline-offset: 2px;
+  }
+  .cr-tags [aria-current],
+  .cr-year [aria-current],
+  .cr-pages [aria-current],
+  .cr-cue[aria-current],
+  .cr-chapters [aria-current] b,
+  .cr-current-theme {
+    forced-color-adjust: none;
+    background: Highlight;
+    color: HighlightText;
+  }
+}
+
+/* On paper there is nothing to press: text, pictures, and the disc as a drawing. */
+@media print {
+  .cr-skip,
+  .cr-ways,
+  .cr-menu,
+  .cr-ask,
+  .cr-pages,
+  .cr-more,
+  .cr-jump,
+  .cr-form,
+  .cr-transcript,
+  .cr-textknob,
+  .cr-controls,
+  .cr-needle,
+  .cr-play,
+  .cr-messages,
+  .cr-dock,
+  #cr-dock {
+    display: none;
+  }
+  body {
+    font-size: 11pt;
+  }
+  .cr-row,
+  .cr-episode {
+    display: block;
+    padding: 0;
+  }
+  .cr-plate,
+  .cr-player .cr-plate,
+  .cr-hero > .cr-plate,
+  .cr-row > .cr-plate {
+    --size: 9rem;
+    float: right;
+    position: static;
+    margin: 0 0 1rem 1.5rem;
+    box-shadow: none;
+  }
+  .cr-player {
+    display: contents;
+  }
+  .cr-disc {
+    animation: none !important;
+    transform: none !important;
+  }
+  .cr-head,
+  .cr-page > .cr-prose {
+    padding: 0;
+  }
+  .cr-meta {
+    position: static;
+    width: auto;
+  }
+  .cr-name {
+    font-size: 48pt;
+  }
+  .cr-title,
+  .cr-page h1 {
+    font-size: 30pt;
+  }
+  .cr-post,
+  .cr-part {
+    margin-block-start: 2rem;
+  }
+  :is(h1, h2, h3) {
+    break-after: avoid;
+  }
+  :is(figure, pre, tr, .cr-note, .cast-gallery-item) {
+    break-inside: avoid;
+  }
+}

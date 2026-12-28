@@ -1,0 +1,8 @@
+{% load cast_react_tags i18n l10n %}
+<section class="cr-part" id="transcript">
+  <details class="cr-fold cr-transcript">
+    <summary>{% translate "Transcript" context "cast-react" %}</summary>
+    <div data-cr-island="transcript" data-audio="{{ track.audioId|unlocalize }}"></div>
+    {% if episode_transcript_url %}<p class="cr-more"><a href="{% cast_react_href episode_transcript_url %}" data-cr-nav>{% translate "The transcript as a page of its own" context "cast-react" %}</a></p>{% endif %}
+  </details>
+</section>

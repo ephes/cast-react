@@ -1,0 +1,10 @@
+{% load cast_react_tags i18n %}
+{# The end of a post: where to find it again, and what else is filed with it. #}
+{% cast_react_topics page as topics %}
+<section class="cr-part">
+  <h2>{% translate "What next" context "cast-react" %}</h2>
+  {% if topics %}<p class="cr-say cr-say-small">{% blocktranslate context "cast-react" %}More about {{ topics }}.{% endblocktranslate %}</p>{% endif %}
+  {% include "./_subscribe.html" with episode=True %}
+  {% cast_react_downloads track as downloads %}
+  {% if downloads %}<p class="cr-say cr-say-small">{% blocktranslate context "cast-react" %}Download the audio as {{ downloads }}.{% endblocktranslate %}</p>{% endif %}
+</section>

@@ -1,0 +1,20 @@
+{% load cast_react_tags i18n l10n %}
+{# One post in the list: its disc with the play button in the middle, beside it the text. #}
+{% cast_react_disc_size track as size %}
+{% for item in tracks %}{{ item|cast_react_track_json }}{% endfor %}
+<article class="cr-post cr-row cr-size-{{ size }}">
+  <div class="cr-head">
+    <p class="cr-meta">
+      <time datetime="{{ post.visible_date|date:'c' }}">{{ post.visible_date|date }}</time>
+      {% if track.duration %}<br>{{ track.duration|cast_react_duration }}{% endif %}
+      {% if track %}<span class="cr-state" data-cr-play-state="{{ track.audioId|unlocalize }}"></span>{% endif %}
+    </p>
+    <h2 class="cr-title"><a href="{% cast_react_href post.page_url %}">{{ post.title }}</a></h2>
+  </div>
+  {% include "./_plate.html" %}
+  <div class="cr-notes cr-prose">
+    {% include "./_post_sections.html" with page=post render_detail=False cr_tracks=tracks %}
+  </div>
+  {% if track %}{% translate "The whole episode" context "cast-react" as more_text %}{% else %}{% translate "The whole post" context "cast-react" as more_text %}{% endif %}
+  <p class="cr-more"><a href="{% cast_react_href post.page_url %}" aria-label="{{ more_text }}: {{ post.title }}">{{ more_text }}</a></p>
+</article>

@@ -1,0 +1,13 @@
+{% load cast_react_tags i18n l10n %}
+{# The disc of a post. In its middle: the play button, or the picture or the day of a written post. #}
+<div class="cr-plate{% if turning and track %} cr-turn{% endif %}"{% if track %} data-cr-disc="{{ track.audioId|unlocalize }}" data-cr-tracks="{% for item in tracks %}{% if item.duration %}{{ item.audioId|unlocalize }} {% endif %}{% endfor %}"{% endif %}>
+  {% cast_react_disc post tracks cover %}
+  {% if track %}
+    {% if turning and track.duration %}<i class="cr-needle"></i>{% endif %}
+    {% include "./_play_button.html" with title=post.title class="cr-hub cr-play" %}
+  {% elif cover %}
+    <img class="cr-hub cr-cover" src="{{ cover.src }}" srcset="{{ cover.srcset }}" sizes="(width < 56rem) 60vw, 20rem" width="320" height="320" alt=""{% if turning %} fetchpriority="high"{% else %} loading="lazy"{% endif %}>
+  {% else %}
+    <span class="cr-hub cr-day" aria-hidden="true">{{ post.visible_date|date:"j" }}<small>{{ post.visible_date|date:"M" }}</small></span>
+  {% endif %}
+</div>

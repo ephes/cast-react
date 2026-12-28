@@ -1,4 +1,5 @@
 {% extends "./base.html" %}
+{% load cast_react_tags i18n %}
 
 {% block meta %}
   {{ block.super }}
@@ -14,19 +15,40 @@
   <meta name="description" content="{{ page.search_description|default:page.title }}">
 {% endblock description %}
 
-{% block main %}
-  {% if request.is_preview %}
-    {# A Wagtail preview shows a draft the public API does not know, so its body is rendered here. #}
-    <template id="cast-react-preview" data-title="{{ page.title }}">
-      {% include "./post_body.html" with render_detail=True %}
-    </template>
-  {% endif %}
-  {{ block.super }}
-{% endblock main %}
+{% block page_kind %}post{% endblock page_kind %}
 
-{% block reactjs-data %}
-  {{ block.super }}
-  data-route-name="PostDetail"
-  data-post-slug="{{ page.slug }}" {# slug parameter of the detail route #}
-  data-page-type="{{ page.page_type }}" {# type parameter of the pages API #}
-{% endblock reactjs-data %}
+{% block main %}{% block content %}
+  {% cast_react_tracks page True as cr_tracks %}
+  {% cast_react_cover page as cover %}
+  {% cast_react_comments page as comments %}
+  {% cast_react_comment_form page as comment_form %}
+  {% for track in cr_tracks %}{{ track|cast_react_track_json }}{% endfor %}
+  {% with track=cr_tracks.0 render_detail=True %}
+    <article class="cr-episode cr-row{% if not track %} cr-written{% endif %}">
+      <header class="cr-head">
+        <p class="cr-meta">
+          <time datetime="{{ page.visible_date|date:'c' }}">{{ page.visible_date|date }}</time>
+          {% if track.duration %}<span>{{ track.duration|cast_react_duration }}</span>{% endif %}
+          {% if not episode_contributors %}{% with author=page.owner %}{% if author %}<span>{% firstof author.get_full_name author.username %}</span>{% endif %}{% endwith %}{% endif %}
+        </p>
+        <h1 class="cr-title">{{ page.title }}</h1>
+      </header>
+      <section class="cr-player" {% if track %}aria-label="{% translate 'Listen' context 'cast-react' %}"{% endif %}>
+        {% include "./_plate.html" with post=page tracks=cr_tracks turning=True %}
+        {% if track %}{% include "./_player.html" with secondary=False %}{% endif %}
+      </section>
+      <div class="cr-body">
+        {% if episode_contributors %}{% include "./_people.html" %}{% endif %}
+        {% cast_react_jumps track comments.count comment_form as jumps %}
+        {% if jumps %}<p class="cr-jump">{% blocktranslate context "cast-react" %}There is more: {{ jumps }}.{% endblocktranslate %}</p>{% endif %}
+        <div class="cr-notes cr-prose">
+          {% include "./_post_sections.html" %}
+        </div>
+        {% if track.chapters %}{% include "./_chapters.html" %}{% endif %}
+        {% if track.transcript %}{% include "./_transcript.html" %}{% endif %}
+        {% include "./_comments.html" %}
+        {% include "./_onward.html" %}
+      </div>
+    </article>
+  {% endwith %}
+{% endblock content %}{% endblock main %}

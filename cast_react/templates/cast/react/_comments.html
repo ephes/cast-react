@@ -1,0 +1,21 @@
+{% load cast_react_tags i18n %}
+{% if comments.count or comment_form %}
+  <section class="cr-part" id="comments" aria-label="{% translate 'Comments' context 'cast-react' %}">
+    {# Replaced as a whole after a new comment (Comments.tsx). #}
+    <div id="cr-comment-list">
+      {% if comments.count %}
+        <h2 id="cr-comments-heading">{% blocktranslate count count=comments.count trimmed context "cast-react" %}{{ count }} comment{% plural %}{{ count }} comments{% endblocktranslate %}</h2>
+        <ol class="cr-talk">
+          {% for comment in comments.threads %}{% include "./_comment.html" %}{% endfor %}
+        </ol>
+      {% endif %}
+    </div>
+    {% if comment_form %}
+      {{ comment_form|json_script:"cr-comment-config" }}
+      <div class="cr-form">
+        <h2>{% translate "And what do you say?" context "cast-react" %}</h2>
+        <div data-cr-island="comment-form">{% include "./_comment_form.html" %}</div>
+      </div>
+    {% endif %}
+  </section>
+{% endif %}
