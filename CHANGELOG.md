@@ -19,6 +19,8 @@
 - Pictures inside a text load when they come near the screen, and name the
   width they really have. Before, all of them competed with the picture in the
   disc for the connection. That picture has a smaller version for phones.
+- An episode plays on when the header or the footer leads to a page beside the
+  blog, such as an imprint, and back.
 - After a jump in a running episode, Safari shows the pause sign again as soon
   as the sound goes on.
 - The cover picture of a post appears in its disc. An episode names the people

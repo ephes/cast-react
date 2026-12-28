@@ -38,6 +38,9 @@ let entryCounter = 0;
 let ticket = 0;
 let shownHref = "";
 let hoverTimer: number | undefined;
+// Styles and scripts inside the page that the browser loaded, if that was a page beside the blog.
+// They stay through every exchange, so only pages that have them too may follow.
+let ownAssets: string[] = [];
 
 function pageHref(url: URL | Location): string {
   return url.pathname + url.search;
@@ -47,13 +50,23 @@ export function forgetPages(): void {
   cache.clear();
 }
 
+// The address leads to another one of this site, for example "/" to the podcast.
+class Redirect extends Error {
+  constructor(
+    readonly target: URL,
+    readonly html: string,
+  ) {
+    super(`cast-react: redirected to ${target.href}`);
+  }
+}
+
 async function requestPage(href: string): Promise<string> {
   const response = await fetch(href, { headers: { Accept: "text/html" }, credentials: "same-origin" });
   if (!response.ok || !(response.headers.get("Content-Type") ?? "").includes("text/html")) {
     throw new Error(`cast-react: ${href} is not a page (${response.status})`);
   }
   if (response.redirected && pageHref(new URL(response.url)) !== href) {
-    throw new Error(`cast-react: ${href} was redirected`);
+    throw new Redirect(new URL(response.url), await response.text());
   }
   return response.text();
 }
@@ -83,6 +96,35 @@ function assets(doc: Document): string[] {
   );
 }
 
+// Styles and scripts written into the page itself. Styles inside the body come and go with it.
+function inlineAssets(doc: Document): string[] {
+  const scripts = Array.from(doc.querySelectorAll<HTMLScriptElement>("script:not([src])")).filter(
+    (script) => !/json$/.test(script.type),
+  );
+  return [...Array.from(doc.head.querySelectorAll("style")), ...scripts].map((element) => element.textContent ?? "");
+}
+
+function includesAll(all: string[], some: string[]): boolean {
+  const known = new Set(all);
+  return some.every((item) => known.has(item));
+}
+
+// A page beside the blog may bring styles and scripts of its own. They would be missing after an
+// exchange, or stay behind on the way back.
+function bringsNothing(next: Document, current: Document): boolean {
+  const inline = inlineAssets(next);
+  return (
+    includesAll(assets(next), assets(current)) &&
+    includesAll(inlineAssets(current), inline) &&
+    includesAll(inline, ownAssets)
+  );
+}
+
+// Browser extensions add styles as well. On a page of the blog, where audio plays, they do not count.
+export function rememberOwnAssets(): void {
+  ownAssets = document.body.dataset.crBlog ? [] : inlineAssets(document);
+}
+
 // Whether `next` can take the place of the current page: made by this theme,
 // with the same scripts and styles, and without scripts in its content that
 // would not run.
@@ -94,8 +136,11 @@ export function canSwap(next: Document, current: Document = document): boolean {
   if (main.querySelector('script:not([type="application/json"])')) {
     return false;
   }
-  const loaded = new Set(assets(current));
-  return assets(next).every((asset) => loaded.has(asset));
+  if (!includesAll(assets(current), assets(next))) {
+    return false;
+  }
+  const withinBlogs = Boolean(next.body.dataset.crBlog && current.body.dataset.crBlog);
+  return withinBlogs || bringsNothing(next, current);
 }
 
 function swapHead(next: Document): void {
@@ -182,6 +227,8 @@ interface VisitOptions {
   results?: boolean;
   fresh?: boolean;
   restored?: boolean;
+  // This address comes from a redirect; another one is left to the browser.
+  redirected?: boolean;
 }
 
 // Forget the page that is still on its way: the reader went elsewhere.
@@ -206,7 +253,7 @@ async function show(
   options: VisitOptions,
   change: () => void,
   top: number | null,
-): Promise<"shown" | "superseded" | "failed"> {
+): Promise<"shown" | "superseded" | "failed" | Redirect> {
   ticket += 1;
   const mine = ticket;
   const href = pageHref(url);
@@ -218,8 +265,11 @@ async function show(
   let next: Document;
   try {
     next = new DOMParser().parseFromString(await fetchPage(href, options), "text/html");
-  } catch {
-    return mine === ticket ? "failed" : "superseded";
+  } catch (error) {
+    if (mine !== ticket) {
+      return "superseded";
+    }
+    return error instanceof Redirect ? error : "failed";
   } finally {
     window.clearTimeout(busy);
     if (mine === ticket) {
@@ -273,7 +323,15 @@ export async function visit(target: string, options: VisitOptions = {}): Promise
     },
     options.results ? null : 0,
   );
-  if (outcome === "failed") {
+  if (outcome instanceof Redirect && outcome.target.origin === window.location.origin && !options.redirected) {
+    const { target, html } = outcome;
+    const href = pageHref(target);
+    target.hash ||= url.hash;
+    // The answer is here already, and asking again could lose a message that Django shows once.
+    cache.set(href, { html: Promise.resolve(html), at: Date.now() });
+    await visit(target.href, { ...options, fresh: false, redirected: true });
+    cache.delete(href);
+  } else if (outcome === "failed" || outcome instanceof Redirect) {
     window.location.assign(url.href);
   }
 }
@@ -303,21 +361,25 @@ export function isPlainClick(event: MouseEvent): boolean {
   );
 }
 
+function inBlog(url: URL): boolean {
+  const { crBlog, crFeedPage } = document.body.dataset;
+  const base = crBlog?.replace(/\/$/, "");
+  return Boolean(crBlog) && (url.pathname === base || url.pathname.startsWith(`${base}/`) || url.pathname === crFeedPage);
+}
+
 // The page a link leads to if this module may open it, otherwise null.
 export function swapTarget(link: HTMLAnchorElement): URL | null {
   if (link.hasAttribute("download") || (link.target && link.target !== "_self")) {
     return null;
   }
-  const blogUrl = document.body.dataset.crBlog ?? "";
   const url = new URL(link.href, window.location.href);
-  if (url.origin !== window.location.origin || !blogUrl) {
+  if (url.origin !== window.location.origin) {
     return null;
   }
-  const base = blogUrl.replace(/\/$/, "");
-  const inBlog = url.pathname === base || url.pathname.startsWith(`${base}/`);
+  // Header and footer lead to the pages beside the blog, such as an imprint, and back.
+  const isSiteLink = link.closest(".cr-top, .cr-foot") !== null || link.hasAttribute("data-cr-nav");
   // A file (feed, audio, picture) is not a page.
-  const isFeedPage = url.pathname === document.body.dataset.crFeedPage;
-  if ((!inBlog && !isFeedPage && !link.hasAttribute("data-cr-nav")) || /\.[a-z0-9]{2,5}$/i.test(url.pathname)) {
+  if ((!inBlog(url) && !isSiteLink) || /\.[a-z0-9]{2,5}$/i.test(url.pathname)) {
     return null;
   }
   return url;
@@ -365,7 +427,9 @@ function prefetch(event: Event): void {
     return;
   }
   const url = swapTarget(link);
-  if (!url) {
+  // What a site link in the header or footer does is up to the site, so it waits for the click.
+  const isKnown = url && inBlog(url) && !link.closest(".cr-foot");
+  if (!url || (!isKnown && !link.hasAttribute("data-cr-nav"))) {
     return;
   }
   keepPreview(url);
@@ -388,6 +452,7 @@ export function startNavigation(pageHooks: PageHooks): void {
     return;
   }
   started = true;
+  rememberOwnAssets();
   shownHref = pageHref(window.location);
   const state = window.history.state as { key?: string } | null;
   if (state?.key) {
@@ -444,7 +509,7 @@ export function startNavigation(pageHooks: PageHooks): void {
       return;
     }
     void show(url, { restored: true }, arrive, top ?? 0).then((outcome) => {
-      if (outcome === "failed") {
+      if (outcome === "failed" || outcome instanceof Redirect) {
         window.location.reload();
       }
     });

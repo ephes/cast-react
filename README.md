@@ -225,8 +225,10 @@ In the browser:
 
 - `main.ts` is the entry and only loads `app.ts`, which runs on every page:
   appearance, popups, play buttons, filters and
-  navigation. Links inside the blog fetch the next page and exchange its body,
-  so that audio keeps playing. If that fails, the browser follows the link.
+  navigation. Links inside the blog, in the header and in the footer fetch the
+  next page and exchange its body, so that audio keeps playing. If that fails,
+  the browser follows the link. Other links outside the blog can opt in with
+  `data-cr-nav`.
 - `islands.tsx` has the React parts. An element with `data-cr-island` names
   the part (`player`, `transcript` or `comment-form`) that takes its place.
   The transcript loads when it is opened, the dock with the first playback and

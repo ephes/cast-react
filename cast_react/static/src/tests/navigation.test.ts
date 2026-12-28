@@ -1,4 +1,4 @@
-import { canSwap, forgetPages, refreshElement, startNavigation, swapTarget, visit } from "@/navigation";
+import { canSwap, forgetPages, refreshElement, rememberOwnAssets, startNavigation, swapTarget, visit } from "@/navigation";
 import { htmlResponse, pageHtml, plainClick, serve, showPage, tick } from "./page";
 
 const leave = vi.fn();
@@ -166,6 +166,87 @@ it("returns to the place in the list after a jump within a post", async () => {
   expect(document.title).toBe("List");
   expect(window.scrollTo).toHaveBeenLastCalledWith({ top: 900, behavior: "instant" });
   expect(enter).toHaveBeenLastCalledWith(true);
+});
+
+describe("a page beside the blog", () => {
+  const imprint = pageHtml({ title: "Imprint", blog: "", main: '<header class="cr-top"><a href="/">Show</a></header>' });
+
+  it("opens from the footer and leads back over a redirect without a page load", async () => {
+    const footer = '<footer class="cr-foot"><a href="/imprint/">Imprint</a></footer>';
+    showPage(pageHtml({ title: "One", kind: "post", main: footer }), "/show/one/");
+    const fetchMock = serve({
+      "/imprint/": imprint,
+      "/": htmlResponse(list, { url: "http://localhost:3000/show/" }),
+    });
+    const dock = document.getElementById("cr-dock");
+    expect(plainClick(document.querySelector(".cr-foot a")).defaultPrevented).toBe(true);
+    await tick();
+    expect(document.title).toBe("Imprint");
+    expect(window.location.pathname).toBe("/imprint/");
+    expect(plainClick(document.querySelector(".cr-top a")).defaultPrevented).toBe(true);
+    await tick(10);
+    expect(document.title).toBe("List");
+    expect(window.location.pathname).toBe("/show/");
+    expect(document.getElementById("cr-dock")).toBe(dock);
+    // The answer to "/" is the page; nothing is asked twice.
+    expect(fetchMock).toHaveBeenCalledTimes(2);
+  });
+
+  it.each([
+    ["a style", "<style>p { color: red }</style>"],
+    ["a script", "<script>start()</script>"],
+    ["a stylesheet", '<link rel="stylesheet" href="/own.css">'],
+  ])("loads normally if it brings %s of its own", (_name, own) => {
+    const plain = parsed(pageHtml({ blog: "" }));
+    const special = parsed(pageHtml({ blog: "", assets: own }));
+    const blog = parsed(list);
+    expect(canSwap(plain, blog)).toBe(true);
+    expect(canSwap(special, blog)).toBe(false);
+    expect(canSwap(blog, plain)).toBe(true);
+  });
+
+  it("leaves nothing of its own behind, also after a second page like it", async () => {
+    const special = pageHtml({ title: "Two", blog: "", assets: "<style>p { color: red }</style>" });
+    showPage(special, "/about/");
+    rememberOwnAssets();
+    expect(canSwap(parsed(list))).toBe(false);
+    serve({ "/imprint/": special });
+    await visit("/imprint/");
+    expect(window.location.pathname).toBe("/imprint/");
+    expect(canSwap(parsed(list))).toBe(false);
+    showPage(list, "/show/");
+    rememberOwnAssets();
+  });
+
+  it("opens although a browser extension added a style", () => {
+    showPage(pageHtml({ assets: "<style>a {}</style>" }), "/show/one/");
+    rememberOwnAssets();
+    expect(canSwap(parsed(imprint))).toBe(true);
+  });
+
+  it.each(["/show/", "/"])("waits for the click before it asks for anything (blog at %s)", async (blog) => {
+    showPage(pageHtml({ blog, main: '<footer class="cr-foot"><a href="/logout/">Log out</a></footer>' }), "/show/");
+    const fetchMock = serve({ "/logout/": imprint, "/show/": list });
+    document.querySelector(".cr-foot a")?.dispatchEvent(new Event("touchstart", { bubbles: true }));
+    await tick(5);
+    expect(fetchMock).not.toHaveBeenCalled();
+    showPage(pageHtml({ kind: "post" }), "/show/one/");
+    document.getElementById("home")?.dispatchEvent(new Event("touchstart", { bubbles: true }));
+    await tick(5);
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+  });
+
+  it("shows the page a redirect ends at", async () => {
+    const fetchMock = serve({ "/a/": htmlResponse(list, { url: "http://localhost:3000/b/" }) });
+    await visit("/a/");
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+    expect(window.location.pathname).toBe("/b/");
+  });
+
+  it("leaves other links on it to the browser", () => {
+    showPage(pageHtml({ blog: "", main: '<a id="other" href="/anything/">Other</a>' }), "/imprint/");
+    expect(swapTarget(document.getElementById("other") as HTMLAnchorElement)).toBeNull();
+  });
 });
 
 it("opens the feed page of the blog without a page load", () => {
