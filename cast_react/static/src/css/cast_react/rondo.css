@@ -546,6 +546,14 @@ a:hover {
     width: 9.75rem;
     line-height: 1.35;
   }
+  /* First of the lines, because the disc leaves the most room at the top. */
+  .cr-post .cr-meta {
+    display: flex;
+    flex-direction: column;
+  }
+  .cr-post .cr-state {
+    order: -1;
+  }
 }
 @media (width >= 56rem) {
   .cr-row {

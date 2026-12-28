@@ -945,6 +945,7 @@ def test_theme_chooser_uses_the_page_layout(client, db, namespace):
     response = client.get(url)
     html = rendered_page(response)
     assert "<title>Select Theme</title>" in html
+    assert '<meta name="description" content="Choose how these pages look.">' in html
     assert home_link(html) == ("/", "Start page")
     assert 'class="cast-select-theme"' in html
     assert 'class="cr-theme-select"' not in html

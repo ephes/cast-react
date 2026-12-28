@@ -536,6 +536,11 @@ msgid "Open picture %(number)s"
 msgstr "Bild %(number)s öffnen"
 
 #: templates/cast/react/page.html
+msgctxt "cast-react"
+msgid "Choose how these pages look."
+msgstr "Auswählen, wie diese Seiten aussehen."
+
+#: templates/cast/react/page.html
 msgid "Start page"
 msgstr "Startseite"
 

@@ -18,7 +18,9 @@
       {% endblock robots %}
       <title>{% block title %}{% firstof blog.seo_title blog.title %}{% endblock title %}</title>
       {% block description %}
-        <meta name="description" content="{% firstof blog.search_description blog.title %}">
+        {% cast_react_is_theme_chooser as is_theme_chooser %}
+        {% translate "Choose how these pages look." context "cast-react" as chooser_description %}
+        {% if blog or is_theme_chooser %}<meta name="description" content="{% firstof blog.search_description blog.title chooser_description %}">{% endif %}
       {% endblock description %}
     {% endblock meta %}
     {% block icon %}<link rel="icon" href="{% static 'cast_react/icon.svg' %}" type="image/svg+xml">{% endblock icon %}
