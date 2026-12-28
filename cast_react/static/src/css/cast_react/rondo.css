@@ -1652,7 +1652,7 @@ mark {
 /* 12 Reading ---------------------------------------------------------------- */
 
 .cr-prose > * + *,
-.cr-prose :is(section, .rich-text, [class*="block-"]) > * + *,
+.cr-prose :is(section, .rich-text, .cast-newsletter, [class*="block-"]) > * + *,
 .cr-prose .rich-text + * {
   margin-block-start: 1.1rem;
 }
@@ -1663,12 +1663,12 @@ mark {
   text-wrap: pretty;
 }
 .cr-prose h2,
-.cr-prose :is(section, .rich-text, [class*="block-"]) > * + h2 {
+.cr-prose :is(section, .rich-text, .cast-newsletter, [class*="block-"]) > * + h2 {
   margin-block-start: 2.6rem;
   font: 900 2.2em / 1.05 var(--loud);
 }
 .cr-prose h3,
-.cr-prose :is(section, .rich-text, [class*="block-"]) > * + h3 {
+.cr-prose :is(section, .rich-text, .cast-newsletter, [class*="block-"]) > * + h3 {
   margin-block-start: 1.9rem;
   font-size: 1.15em;
   font-weight: 750;
@@ -2353,6 +2353,20 @@ mark {
 .cr-dock :focus-visible {
   outline-color: var(--on-ink);
 }
+/* The button lies on the colours of its disc. In use it gets the ground of the dock around it, and
+   the ring stands clear of them. */
+.cr-dock .cr-play:focus-visible {
+  box-shadow: 0 0 0 9px var(--ink);
+}
+/* The knob of the bar lies half on the page: one more ring, so its focus shows on both halves. */
+.cr-dock .cr-seek input:focus-visible::-webkit-slider-thumb {
+  outline-color: var(--on-ink);
+  box-shadow: 0 0 0 6px var(--ink);
+}
+.cr-dock .cr-seek input:focus-visible::-moz-range-thumb {
+  outline-color: var(--on-ink);
+  box-shadow: 0 0 0 6px var(--ink);
+}
 .cr-dock-text {
   line-height: 1.25;
 }
@@ -2363,6 +2377,10 @@ mark {
   -webkit-line-clamp: 2;
   font-weight: 700;
   text-decoration: none;
+}
+.cr-dock-text a:focus-visible {
+  border-radius: 0.3rem;
+  outline-offset: 0;
 }
 /* On a phone the seek bar does the skipping, and the title gets the room. */
 .cr-dock-knobs {
