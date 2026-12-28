@@ -301,13 +301,13 @@ export function Transcript({ track }: { track: PlayerPayload }) {
       </div>
     );
   }
-  if (cues === null) {
-    return <p role="status">{t("Loading transcript…")}</p>;
-  }
-  if (cues.length === 0) {
+  if (cues?.length === 0) {
     return <p>{t("This episode has no transcript text yet.")}</p>;
   }
 
+  // The frame is there from the start, so that nothing below moves when the text arrives.
+  const loading = cues === null;
+  const matches = matchCount === 1 ? t("1 line matches") : t("%(count)s lines match", { count: matchCount });
   return (
     <>
       <p className="cr-find">
@@ -317,6 +317,7 @@ export function Transcript({ track }: { track: PlayerPayload }) {
           type="search"
           autoComplete="off"
           value={query}
+          disabled={loading}
           onChange={(event) => setQuery(event.target.value)}
         />
       </p>
@@ -324,11 +325,10 @@ export function Transcript({ track }: { track: PlayerPayload }) {
         <input type="checkbox" checked={follow} onChange={toggleFollow} />
         {t("Follow while listening")}
       </label>
-      <p role="status">
-        {needle ? (matchCount === 1 ? t("1 line matches") : t("%(count)s lines match", { count: matchCount })) : ""}
-      </p>
+      <p role="status">{loading ? t("Loading transcript…") : needle ? matches : ""}</p>
       <div
         className="cr-lines"
+        aria-busy={loading}
         ref={scroller}
         tabIndex={0}
         role="group"
@@ -337,7 +337,7 @@ export function Transcript({ track }: { track: PlayerPayload }) {
         )}
         onKeyDown={moveThroughLines}
       >
-        {shown.length === 0 && <p>{t("No line contains “%(query)s”.", { query: query.trim() })}</p>}
+        {!loading && shown.length === 0 && <p>{t("No line contains “%(query)s”.", { query: query.trim() })}</p>}
         {shown.map((block) => {
           const first = block.cues[0].index;
           const last = block.cues[block.cues.length - 1].index;

@@ -756,10 +756,9 @@ a:hover {
 .cr-motto {
   margin-block-start: 0.4rem;
 }
-/* No third font file for the first screen. */
+/* Upright, so the first screen needs no third font file. */
 .cr-motto :is(i, em) {
   font-style: normal;
-  font-weight: 700;
 }
 
 /* 7 Sentences --------------------------------------------------------------- */
@@ -1557,6 +1556,15 @@ img.cr-face {
   padding-block-end: 4rem;
   -webkit-mask-image: linear-gradient(#000 calc(100% - 4rem), transparent);
   mask-image: linear-gradient(#000 calc(100% - 4rem), transparent);
+}
+.cr-lines[aria-busy="true"] {
+  height: min(46rem, 78vh);
+}
+/* The room the transcript will take, until its script is there. */
+@media (scripting: enabled) {
+  .cr-transcript [data-cr-island]:empty {
+    height: calc(min(46rem, 78vh) + 8.25rem);
+  }
 }
 .cr-lines h3 {
   margin-block: 2rem 1rem;
