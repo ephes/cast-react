@@ -95,12 +95,13 @@ no Node.js is needed on the server.
 Set the theme to `react` in the Wagtail admin, for the complete site
 (`Settings > Template base directory`) or for one blog or podcast.
 
-### 4. Serve the large cover pictures from your site (optional)
+### 4. Serve the first pictures from your site (optional)
 
-A post with a cover picture shows it in its disc. When your media files are on
-another host, such as a CDN, the browser needs a connection of its own for this
-picture, which takes about half a second on a phone. Include the theme's URLs,
-and the picture comes from your site instead, from Django's cache:
+A post shows its cover picture in the disc, or begins with a picture or a
+video. When your media files are on another host, such as a CDN, the browser
+needs a connection of its own for them, which takes about half a second on a
+phone. Include the theme's URLs, and these pictures come from your site
+instead, from Django's cache. The posters of videos also get a sensible size:
 
 ```python
 urlpatterns = [

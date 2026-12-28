@@ -28,15 +28,17 @@ from cast_react.posts import (
     disc_seed,
     disc_tracks,
     facet_counts,
+    first_text_picture,
     link_blog,
     link_episodes,
     list_covers,
     post_tracks,
     publication_months,
+    videos_with_poster,
 )
 from cast_react.prose import repair_prose
 from cast_react.texts import translated_texts
-from cast_react.views import cover_address
+from cast_react.views import picture_address, poster_address
 
 try:
     from cast.follow_links import get_follow_links
@@ -311,13 +313,24 @@ def cast_react_cover(page):
     """The cover picture of one post, or None."""
     if not page.cover_image_id:
         return None
-    return cover_pictures([page.cover_image_id], PAGE_COVER_SPECS, cover_address).get(page.cover_image_id)
+    return cover_pictures([page.cover_image_id], PAGE_COVER_SPECS, picture_address).get(page.cover_image_id)
+
+
+@register.simple_tag
+def cast_react_media(page, first_is_visible):
+    """What the page of a post knows about the pictures in its text, for the filter below."""
+    phone_picture = first_text_picture(page) if first_is_visible else None
+    return {
+        "first_is_visible": first_is_visible,
+        "phone_picture": picture_address(phone_picture) if phone_picture else "",
+        "posters": {video.poster.url: poster_address(video) for video in videos_with_poster(page)},
+    }
 
 
 @register.filter
-def cast_react_pictures(text, first_is_visible=False) -> SafeString:
+def cast_react_pictures(text, media=None) -> SafeString:
     """The finished text of a post with its pictures in loading order."""
-    return mark_safe(order_pictures(str(text), first_is_visible=bool(first_is_visible)))
+    return mark_safe(order_pictures(str(text), **(media or {"first_is_visible": False})))
 
 
 @register.filter

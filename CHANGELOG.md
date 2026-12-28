@@ -19,9 +19,10 @@
 - Pictures inside a text load when they come near the screen, and name the
   width they really have. Before, all of them competed with the picture in the
   disc for the connection. That picture has a smaller version for phones.
-- The cover picture of a post can come from the site itself instead of a CDN,
-  which saves a phone about half a second: include `cast_react.urls` (see the
-  README). It is also compressed more.
+- The cover of a post, the picture its text begins with and the posters of its
+  videos can come from the site itself instead of a CDN, which saves a phone
+  about half a second: include `cast_react.urls` (see the README). They are also
+  compressed more, and a poster is never larger than 960 by 1280 pixels.
 - Screen readers find their way in every post: heading levels in the text
   follow each other, links around a picture and embedded frames have a name,
   and empty headings and links are gone. What a post shows stays the same.
