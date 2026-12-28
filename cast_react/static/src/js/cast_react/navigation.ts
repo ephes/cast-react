@@ -183,6 +183,12 @@ interface VisitOptions {
   restored?: boolean;
 }
 
+// Forget the page that is still on its way: the reader went elsewhere.
+function abandonVisit(): void {
+  ticket += 1;
+  document.documentElement.classList.remove("cr-navigating");
+}
+
 function newEntryKey(): string {
   entryCounter += 1;
   return `entry-${Date.now()}-${entryCounter}`;
@@ -203,7 +209,11 @@ async function show(
   ticket += 1;
   const mine = ticket;
   const href = pageHref(url);
-  const busy = window.setTimeout(() => document.documentElement.classList.add("cr-navigating"), 150);
+  const busy = window.setTimeout(() => {
+    if (mine === ticket) {
+      document.documentElement.classList.add("cr-navigating");
+    }
+  }, 150);
   let next: Document;
   try {
     next = new DOMParser().parseFromString(await fetchPage(href, options), "text/html");
@@ -409,6 +419,9 @@ export function startNavigation(pageHooks: PageHooks): void {
     const url = new URL(window.location.href);
     const href = pageHref(url);
     const key = (event.state as { key?: string } | null)?.key;
+    if (href === shownHref) {
+      abandonVisit();
+    }
     if (!key && href === shownHref) {
       // A new entry that the browser made for a jump within the page (`#comments`).
       entryKey = newEntryKey();

@@ -24,7 +24,7 @@
     "src": "fonts/imbue-black-latin.woff2"
   },
   "js/cast_react/islands.tsx": {
-    "file": "islands-D6HytM2x.js",
+    "file": "islands-Bz1wnR93.js",
     "name": "islands",
     "src": "js/cast_react/islands.tsx",
     "isDynamicEntry": true,
@@ -33,7 +33,7 @@
     ]
   },
   "js/cast_react/main.ts": {
-    "file": "main-Cg0m7vUS.js",
+    "file": "main-0SE2D8id.js",
     "name": "main",
     "src": "js/cast_react/main.ts",
     "isEntry": true,
@@ -41,7 +41,7 @@
       "js/cast_react/islands.tsx"
     ],
     "css": [
-      "main-DmZKuCP7.css"
+      "main-CERjwE25.css"
     ],
     "assets": [
       "imbue-black-latin-DaBbpsIV.woff2",

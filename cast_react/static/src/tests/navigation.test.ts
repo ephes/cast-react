@@ -185,6 +185,26 @@ it("leaves the page alone that a reader is already on the way to", async () => {
   expect(document.getElementById("part")?.textContent).toBe("Two");
 });
 
+it("forgets a page on its way when Forward leads back to the one shown", async () => {
+  serve({ "/show/one/": post });
+  await visit("/show/one/");
+  let answer: (response: Response) => void = () => undefined;
+  vi.stubGlobal(
+    "fetch",
+    vi.fn(() => new Promise<Response>((resolve) => (answer = resolve))),
+  );
+  window.history.back();
+  await tick(200);
+  expect(document.documentElement.classList).toContain("cr-navigating");
+  window.history.forward();
+  await tick(50);
+  answer(htmlResponse(list));
+  await tick(20);
+  expect(window.location.pathname).toBe("/show/one/");
+  expect(document.title).toBe("One");
+  expect(document.documentElement.classList).not.toContain("cr-navigating");
+});
+
 it("takes one part from a fresh copy of the page", async () => {
   showPage(post, "/show/one/");
   serve({ "/show/one/": post.replace(">Text<", ">New text<") });

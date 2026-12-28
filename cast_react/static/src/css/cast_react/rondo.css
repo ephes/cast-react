@@ -2613,6 +2613,7 @@ body:has(.cr-dock) .cr-foot {
   .cr-controls,
   .cr-form-fields,
   .cr-lights-choice,
+  .cr-menu:not(:has(.cr-theme-select)),
   [data-cr-reply] {
     display: none;
   }
