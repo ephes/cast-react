@@ -270,7 +270,7 @@ def test_post_ends_with_its_topics_and_files(client, podcast):
     episode.tags.add("audio")
     episode.save()
     html = client.get(episode.url, {"theme": THEME}).content.decode()
-    assert f'More about <a href="{blog.url}?tag_facets=audio&amp;theme=react">audio</a>.' in html
+    assert f'More about <a href="{blog.url}?tag_facets=audio&amp;theme=react#cr-search">audio</a>.' in html
     assert re.search(r'Download the audio as <a href="[^"]+" download>MP3</a>\.', html)
 
 

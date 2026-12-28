@@ -401,7 +401,7 @@ def cast_react_topics(context, page) -> SafeString:
     topics += [("tag_facets", tag) for tag in page.tags.all()]
     links = [
         format_html(
-            '<a href="{}">{}</a>',
+            '<a href="{}#cr-search">{}</a>',  # To the results, past the large name of the blog.
             keep_react_preview(f"{base}?{urlencode({key: topic.slug})}", context.get("request")),
             topic.name,
         )
