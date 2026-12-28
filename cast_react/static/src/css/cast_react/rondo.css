@@ -280,6 +280,9 @@ a {
 a:hover {
   background: var(--mark);
 }
+:is(a, summary):focus-visible {
+  border-radius: 0.5rem;
+}
 :focus-visible {
   outline: 3px solid var(--focus);
   outline-offset: 3px;
@@ -2566,6 +2569,7 @@ body:has(.cr-dock) .cr-foot {
   .cr-form,
   .cr-transcript,
   .cr-textknob,
+  .cr-word,
   .cr-controls,
   .cr-needle,
   .cr-play,
@@ -2580,7 +2584,16 @@ body:has(.cr-dock) .cr-foot {
   .cr-row,
   .cr-episode {
     display: block;
+    clear: both;
     padding: 0;
+  }
+  .cr-top-inner {
+    padding: 0 0 1rem;
+  }
+  .cr-long {
+    max-height: none;
+    -webkit-mask-image: none;
+    mask-image: none;
   }
   .cr-plate,
   .cr-player .cr-plate,
@@ -2588,7 +2601,8 @@ body:has(.cr-dock) .cr-foot {
   .cr-row > .cr-plate {
     --size: 9rem;
     float: right;
-    position: static;
+    position: relative;
+    inset: auto;
     margin: 0 0 1rem 1.5rem;
     box-shadow: none;
   }

@@ -119,8 +119,10 @@ painted.
 - **Discs**: `cast_react/discs.py` draws them on the server as small SVGs
   without scripts. On an episode, time runs clockwise from twelve o'clock and
   from the outer ring inwards; one ring is about a quarter of an hour, and
-  every chapter colours its stretch. On a written post the rings are year,
-  month, day and time. The disc of a blog or podcast has one ring per year,
+  every chapter colours its stretch of the disc and of the seek bar. A
+  written post has five rings: year, day of the month, weekday, hour and
+  minute, with its date or its cover picture in the middle. While an episode
+  plays, its disc turns under a needle that moves inwards ring by ring. The disc of a blog or podcast has one ring per year,
   and every month with new posts starts a new colour. The same data always
   gives the same disc.
 - **Type**: [Imbue](https://fonts.google.com/specimen/Imbue) Black for titles
@@ -128,7 +130,9 @@ painted.
   everything else, controls included.
 - **Colour**: white and near-black for the page; seven hues in two shades,
   almost only on the discs. The dark appearance is aubergine with its own
-  palette.
+  palette. Pictures always open on a dark ground.
+- **Motion**: discs roll as you scroll, and the disc of a list rolls to its
+  place on the page you open. With reduced motion turned on, nothing moves.
 - **Shape**: whatever is a picture or a button is round. There are no cards,
   boxes or dividing lines; filters and subscribe links are sentences.
 

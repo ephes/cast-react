@@ -47,24 +47,8 @@ def longest_word(text: str) -> float:
     return max(sum(WIDTH.get(letter, 0.5) for letter in word) for word in words)
 
 
-def name_step(text: str) -> int:
-    """The widest word of a site name in quarters of an em, for ``cr-em-<step>``.
-
-    The style sheet divides the available line by step / 4, so the widest word just fits.
-    Names that would need more than three or four lines count as if their words were wider.
-    """
-    total = sum(WIDTH.get(letter, 0.19) for letter in text)
-    step = max(8, ceil(longest_word(text) * 4 + 0.05), ceil(total * 4 / 3))
-    return min(40, step + step % 2 if step > 20 else step)
-
-
-def name_classes(text: str) -> str:
-    """The classes of a site name.
-
-    ``cr-em-<step>`` is its size, ``cr-over`` says it is tall enough to run over the
-    disc, ``cr-deep`` that letters of the last line reach below it.
-    """
-    step = name_step(text)
+def _lines(text: str, step: int) -> list[str]:
+    """How a browser breaks the name in a line of step / 4 ems."""
     lines = [""]
     for word in text.split():
         longer = f"{lines[-1]} {word}".strip()
@@ -72,10 +56,37 @@ def name_classes(text: str) -> str:
             lines.append(word)
         else:
             lines[-1] = longer
+    return lines
+
+
+def _height(text: str, step: int) -> float:
+    """Height of the name, measured in lengths of its line."""
+    return len(_lines(text, step)) * 0.86 / (step / 4)
+
+
+def name_step(text: str) -> int:
+    """Size of a site name as a step between 8 and 40.
+
+    The style sheet divides the available line by step / 4, so the widest word just fits.
+    Long names, and names of many short words, get a higher step: smaller letters in fewer lines.
+    """
+    total = sum(WIDTH.get(letter, 0.19) for letter in text)
+    step = max(8, ceil(longest_word(text) * 4 + 0.05), ceil(total * 4 / 3))
+    while step < 40 and _height(text, step) > 0.8:
+        step += 1
+    return min(40, step + step % 2 if step > 20 else step)
+
+
+def name_classes(text: str) -> str:
+    """Classes for the site name in the header of a list.
+
+    ``cr-em-<step>`` is its size, ``cr-over`` says it is tall enough to run over the
+    disc, ``cr-deep`` that letters of the last line reach below it.
+    """
+    step = name_step(text)
     classes = [f"cr-em-{step}"]
-    # Height of the block in ems over the length of the line in ems.
-    if len(lines) * 0.86 / (step / 4) > 0.55:
+    if _height(text, step) > 0.6:
         classes.append("cr-over")
-    if re.search("[gjpqyQJçÇ,;()]", lines[-1]):
+    if re.search("[gjpqyQJçÇ,;()]", _lines(text, step)[-1]):
         classes.append("cr-deep")
     return " ".join(classes)

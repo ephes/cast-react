@@ -13,7 +13,7 @@
     <div class="cr-years">
       {% for year in years %}
         <div class="cr-year"><b>{{ year.year }}</b><ol>
-          {% for month in year.months %}<li>{% if month.count %}<a class="{{ month.hue }}" href="{{ month.href }}" data-cr-results-link{% if month.selected %} aria-current="true"{% endif %} aria-label="{% blocktranslate trimmed with name=month.name count count=month.count context 'cast-react' %}{{ name }}, {{ count }} post{% plural %}{{ name }}, {{ count }} posts{% endblocktranslate %}">{{ month.number }}</a>{% else %}<span>{{ month.number }}</span>{% endif %}</li>
+          {% for month in year.months %}<li>{% if month.count %}<a class="{{ month.hue }}" href="{{ month.href }}" data-cr-results-link{% if month.selected %} aria-current="true"{% endif %} aria-label="{{ month.number }}: {% blocktranslate trimmed with name=month.name count count=month.count context 'cast-react' %}{{ name }}, {{ count }} post{% plural %}{{ name }}, {{ count }} posts{% endblocktranslate %}">{{ month.number }}</a>{% else %}<span>{{ month.number }}</span>{% endif %}</li>
           {% endfor %}
         </ol></div>
       {% endfor %}
