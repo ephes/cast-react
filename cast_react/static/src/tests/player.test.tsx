@@ -5,7 +5,7 @@ import { startNeedles } from "@/needle";
 import { MiniPlayer } from "@/player/MiniPlayer";
 import { Player } from "@/player/Player";
 import { Transcript } from "@/player/Transcript";
-import { getPlayerState, play, resetPlayerForTests, seek, unloadTrack } from "@/player/store";
+import { getPlayerState, pause, play, resetPlayerForTests, seek, unloadTrack } from "@/player/store";
 import { forgetTracks } from "@/tracks";
 import { FakeAudio, FakeIntersectionObserver, TRACK, cleanup, click, jsonResponse, render, settle } from "./helpers";
 import { pageHtml, showPage } from "./page";
@@ -98,6 +98,29 @@ describe("Player", () => {
     expect(FakeAudio.instances[0].currentTime).toBe(30);
     await press("j");
     expect(FakeAudio.instances[0].currentTime).toBe(15);
+  });
+
+  // Safari reports only "seeking", "timeupdate" and "seeked" after a jump in a running audio.
+  it.each(["seeked", "timeupdate"])("plays on after a jump that ends with %s", async (event) => {
+    await play(TRACK);
+    const audio = FakeAudio.instances[0];
+    audio.ready(600);
+    Object.assign(audio, { seeking: true });
+    await play(TRACK, { startAt: 130 });
+    audio.dispatchEvent(new Event("timeupdate"));
+    expect(getPlayerState().status).toBe("loading");
+    Object.assign(audio, { seeking: false });
+    audio.dispatchEvent(new Event(event));
+    expect(getPlayerState()).toMatchObject({ status: "playing", currentTime: 130 });
+  });
+
+  it("stays paused after a jump in a paused audio", async () => {
+    await play(TRACK);
+    FakeAudio.instances[0].ready(600);
+    pause();
+    seek(130);
+    FakeAudio.instances[0].dispatchEvent(new Event("seeked"));
+    expect(getPlayerState().status).toBe("paused");
   });
 
   it("changes the speed and remembers it", async () => {

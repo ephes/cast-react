@@ -102,7 +102,11 @@ export class FakeAudio extends EventTarget {
 
   load(): void {}
 
+  // Like a browser: a running audio reports nothing when it is told to play again.
   async play(): Promise<void> {
+    if (!this.paused) {
+      return;
+    }
     this.paused = false;
     this.dispatchEvent(new Event("play"));
     this.dispatchEvent(new Event("playing"));

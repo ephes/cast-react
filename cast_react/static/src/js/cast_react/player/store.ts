@@ -146,13 +146,23 @@ function ensureAudio(): HTMLAudioElement {
     setState({ duration: knownDuration(), currentTime: element.currentTime });
   });
   element.addEventListener("durationchange", () => setState({ duration: knownDuration() }));
+  // Safari reports no new "playing" after a jump in a running audio, so sound that runs ends "loading" too.
+  const runs = () => {
+    if (state.status === "loading" && !element.paused && !element.seeking && element.readyState >= 3) {
+      setState({ status: "playing" });
+    }
+  };
   element.addEventListener("timeupdate", () => {
     if (pendingStart === null) {
       setState({ currentTime: element.currentTime });
       savePosition();
+      runs();
     }
   });
-  element.addEventListener("seeked", () => setState({ currentTime: element.currentTime }));
+  element.addEventListener("seeked", () => {
+    setState({ currentTime: element.currentTime });
+    runs();
+  });
   element.addEventListener("play", () => setState({ status: element.readyState >= 3 ? "playing" : "loading" }));
   element.addEventListener("playing", () => setState({ status: "playing" }));
   element.addEventListener("waiting", () => {
