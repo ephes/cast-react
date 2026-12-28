@@ -4,7 +4,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: cast-react\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-28 00:20+0100\n"
+"POT-Creation-Date: 2026-12-29 00:17+0100\n"
 "PO-Revision-Date: 2026-12-28 00:20+0100\n"
 "Last-Translator: cast-react contributors\n"
 "Language-Team: German\n"
@@ -20,11 +20,11 @@ msgstr "Ungültige Anfrage"
 
 #: templates/cast/react/400.html
 msgid ""
-"The address or the data sent with it could not be understood. Check the link "
-"and try again."
+"The address or the data sent with it could not be understood. Check the link"
+" and try again."
 msgstr ""
-"Die Adresse oder die mitgesendeten Daten waren nicht verständlich. Prüfe den "
-"Link und versuche es noch einmal."
+"Die Adresse oder die mitgesendeten Daten waren nicht verständlich. Prüfe den"
+" Link und versuche es noch einmal."
 
 #: templates/cast/react/403.html
 msgid "Not allowed"
@@ -306,11 +306,13 @@ msgctxt "cast-react"
 msgid "Site"
 msgstr "Website"
 
-#: templates/cast/react/_page_header.html templates/cast/react/feed_detail.html
+#: templates/cast/react/_page_header.html
+#: templates/cast/react/feed_detail.html
 msgid "Subscribe"
 msgstr "Abonnieren"
 
-#: templates/cast/react/_page_header.html templates/cast/react/feed_detail.html
+#: templates/cast/react/_page_header.html
+#: templates/cast/react/feed_detail.html
 msgid "Feeds"
 msgstr "Feeds"
 
@@ -396,8 +398,7 @@ msgstr "Überall sonst mit dem <a href=\"%(feed_url)s\">Feed</a>."
 #, python-format
 msgctxt "cast-react"
 msgid "Listen in any podcast app with the <a href=\"%(feed_url)s\">feed</a>."
-msgstr ""
-"Hören mit jeder Podcast-App über den <a href=\"%(feed_url)s\">Feed</a>."
+msgstr "Hören mit jeder Podcast-App über den <a href=\"%(feed_url)s\">Feed</a>."
 
 #: templates/cast/react/_subscribe.html
 #, python-format
@@ -507,7 +508,8 @@ msgstr "Folgen"
 
 #: templates/cast/react/feed_detail.html
 msgid "News, episode announcements and conversation with the hosts."
-msgstr "Neuigkeiten, Ankündigungen neuer Episoden und Gespräche mit den Hosts."
+msgstr ""
+"Neuigkeiten, Ankündigungen neuer Episoden und Gespräche mit den Hosts."
 
 #: templates/cast/react/feed_detail.html
 msgid "News and conversation beyond the feed."
@@ -618,6 +620,17 @@ msgstr "Keine Transkript-Abschnitte verfügbar."
 #: templatetags/cast_react_tags.py
 msgid "E-mail"
 msgstr "E-Mail"
+
+#: templatetags/cast_react_tags.py
+msgctxt "cast-react"
+msgid "Open picture"
+msgstr "Bild öffnen"
+
+#: templatetags/cast_react_tags.py
+#, python-format
+msgctxt "cast-react"
+msgid "Embedded content from %(host)s"
+msgstr "Eingebetteter Inhalt von %(host)s"
 
 #: templatetags/cast_react_tags.py
 msgctxt "cast-react"
@@ -748,10 +761,11 @@ msgstr ""
 
 #: texts.py
 msgctxt "cast-react"
-msgid "The comment could not be sent. Check your connection and send it again."
+msgid ""
+"The comment could not be sent. Check your connection and send it again."
 msgstr ""
-"Der Kommentar konnte nicht gesendet werden. Prüfe deine Verbindung und sende "
-"ihn noch einmal."
+"Der Kommentar konnte nicht gesendet werden. Prüfe deine Verbindung und sende"
+" ihn noch einmal."
 
 #: texts.py
 msgctxt "cast-react"

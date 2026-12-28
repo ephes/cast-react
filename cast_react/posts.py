@@ -5,7 +5,8 @@ them, with one query for the episodes of a list page.
 """
 
 import re
-from collections.abc import Iterable, Iterator
+from collections.abc import Callable, Iterable, Iterator
+from operator import attrgetter
 from typing import Any
 
 from cast.models import Audio, Blog, Episode, Post
@@ -57,7 +58,12 @@ def link_episodes(posts: Iterable[Any]) -> None:
 # The picture in the middle of a disc: a square for the list and one for large or dense screens.
 COVER_SPECS = ("fill-320x320|format-webp", "fill-640x640|format-webp")
 # On its own page the picture is often the largest thing on a phone, so there is a square that fits one.
-PAGE_COVER_SPECS = (COVER_SPECS[0], "fill-480x480|format-webp", COVER_SPECS[1])
+# Photos with much detail weigh too much at Wagtail's default quality.
+PAGE_COVER_SPECS = (
+    COVER_SPECS[0],
+    "fill-480x480|format-webp|webpquality-65",
+    "fill-640x640|format-webp|webpquality-65",
+)
 
 
 def list_covers(posts: Iterable[Any]) -> dict[int, dict[str, str]]:
@@ -70,7 +76,11 @@ def list_covers(posts: Iterable[Any]) -> dict[int, dict[str, str]]:
     return {pk: pictures[image_id] for pk, image_id in image_ids.items() if image_id in pictures}
 
 
-def cover_pictures(ids: Iterable[int], specs: tuple[str, ...] = COVER_SPECS) -> dict[int, dict[str, str]]:
+def cover_pictures(
+    ids: Iterable[int],
+    specs: tuple[str, ...] = COVER_SPECS,
+    address: Callable[[Any], str] = attrgetter("url"),
+) -> dict[int, dict[str, str]]:
     """The addresses of cover pictures by image id."""
     if not ids:
         return {}
@@ -81,8 +91,8 @@ def cover_pictures(ids: Iterable[int], specs: tuple[str, ...] = COVER_SPECS) -> 
         except SourceImageIOError:
             continue  # The file is gone; the disc shows the day instead.
         squares = [renditions[spec] for spec in specs]
-        srcset = ", ".join(f"{square.url} {square.width}w" for square in squares)
-        pictures[image.pk] = {"src": squares[0].url, "srcset": srcset}
+        srcset = ", ".join(f"{address(square)} {square.width}w" for square in squares)
+        pictures[image.pk] = {"src": address(squares[0]), "srcset": srcset}
     return pictures
 
 

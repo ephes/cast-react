@@ -13,7 +13,7 @@
   </div>
   {% include "./_plate.html" %}
   <div class="cr-notes cr-prose">
-    {% filter cast_react_pictures %}{% include "./_post_sections.html" with page=post render_detail=False cr_tracks=tracks %}{% endfilter %}
+    {% filter cast_react_pictures|cast_react_prose:2 %}{% include "./_post_sections.html" with page=post render_detail=False cr_tracks=tracks %}{% endfilter %}
   </div>
   {% if track %}{% translate "The whole episode" context "cast-react" as more_text %}{% else %}{% translate "The whole post" context "cast-react" as more_text %}{% endif %}
   <p class="cr-more"><a href="{% cast_react_href post.page_url %}" aria-label="{{ more_text }}: {{ post.title }}">{{ more_text }}</a></p>

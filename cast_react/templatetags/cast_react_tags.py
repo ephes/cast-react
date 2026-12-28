@@ -34,7 +34,9 @@ from cast_react.posts import (
     post_tracks,
     publication_months,
 )
+from cast_react.prose import repair_prose
 from cast_react.texts import translated_texts
+from cast_react.views import cover_address
 
 try:
     from cast.follow_links import get_follow_links
@@ -309,13 +311,26 @@ def cast_react_cover(page):
     """The cover picture of one post, or None."""
     if not page.cover_image_id:
         return None
-    return cover_pictures([page.cover_image_id], PAGE_COVER_SPECS).get(page.cover_image_id)
+    return cover_pictures([page.cover_image_id], PAGE_COVER_SPECS, cover_address).get(page.cover_image_id)
 
 
 @register.filter
 def cast_react_pictures(text, first_is_visible=False) -> SafeString:
     """The finished text of a post with its pictures in loading order."""
     return mark_safe(order_pictures(str(text), first_is_visible=bool(first_is_visible)))
+
+
+@register.filter
+def cast_react_prose(text, level=1) -> SafeString:
+    """The finished text of a post, readable for screen readers below a heading of this level."""
+    return mark_safe(
+        repair_prose(
+            str(text),
+            level=level,
+            open_picture=pgettext("cast-react", "Open picture"),
+            embedded=pgettext("cast-react", "Embedded content from %(host)s"),
+        )
+    )
 
 
 @register.simple_tag(takes_context=True)

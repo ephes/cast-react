@@ -10,6 +10,7 @@ from example.media import serve_media
 urlpatterns = [
     path("admin/", admin.site.urls),
     path("cast/", include("cast.urls", namespace="cast")),
+    path("cast-react/", include("cast_react.urls")),
     path("show/comments/", include("cast.comments.urls")),
     path("cms/", include(wagtailadmin_urls)),
     path("documents/", include(wagtaildocs_urls)),

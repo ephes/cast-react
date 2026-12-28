@@ -14,6 +14,7 @@ from cast.models.itunes import ItunesArtWork
 from cast.models.theme import get_required_template_names, get_template_base_dir_choices
 from django.apps import apps
 from django.contrib import messages
+from django.core.files.storage import FileSystemStorage
 from django.core.files.uploadedfile import SimpleUploadedFile
 from django.db import connection
 from django.http import HttpResponse, HttpResponseRedirect
@@ -30,6 +31,7 @@ from wagtail.models import PageViewRestriction, Site
 import cast_react
 from cast_react import discs
 from cast_react.pictures import order_pictures
+from cast_react.prose import repair_prose
 from cast_react.templatetags import cast_react_tags
 from cast_react.templatetags.cast_react_tags import cast_react_subscribe
 
@@ -923,6 +925,7 @@ def test_start_of_a_transcript_line(start, clock):
     assert cast_react_tags.cast_react_start(start) == clock
 
 
+@pytest.mark.urls(__name__)
 def test_cover_picture_sits_in_the_disc_of_a_written_post(client, podcast):
     blog, episode, _audio = podcast
     post = devdata.create_post(blog=blog, num=2, body=json.dumps([]))
@@ -932,13 +935,55 @@ def test_cover_picture_sits_in_the_disc_of_a_written_post(client, podcast):
     post.save()
     for url, squares in ((blog.url, 2), (post.url, 3)):
         html = client.get(url).content.decode()
-        picture = re.search(r'<img class="cr-hub cr-cover" src="[^"]+\.webp" srcset="([^"]+)"', html)
+        picture = re.search(r'<img class="cr-hub cr-cover" src="/media/[^"]+\.webp" srcset="([^"]+)"', html)
         assert picture is not None
         assert picture[1].count(".webp ") == squares
     # A picture whose file is gone gives way to the day.
     post.cover_image.renditions.all().delete()
     post.cover_image.file.storage.delete(post.cover_image.file.name)
     assert cast_react_tags.cast_react_cover(post) is None
+
+
+def test_large_cover_picture_can_come_from_the_site(client, podcast, monkeypatch):
+    blog, _episode, _audio = podcast
+    post = devdata.create_post(blog=blog, num=2, body=json.dumps([]))
+    post.cover_image = devdata.create_image()
+    post.save()
+    html = client.get(post.url).content.decode()
+    addresses = re.findall(r"(/cast-react/cover/[^ \"]+) \d+w", html)
+    assert len(addresses) == 3
+    # The small pictures of a list keep the address of the storage.
+    assert "/cast-react/cover/" not in client.get(blog.url).content.decode()
+
+    response = client.get(addresses[1])
+    assert response.status_code == 200
+    assert response["Content-Type"] == "image/webp"
+    assert response["Cache-Control"] == "public, max-age=604800"
+    assert response.content[8:12] == b"WEBP"
+    assert not response.has_header("Vary")
+    # The second answer needs neither the database nor the storage.
+    with CaptureQueriesContext(connection) as queries:
+        assert client.get(addresses[1]).content == response.content
+    assert len(queries) == 0
+    assert client.post(addresses[1]).status_code == 405
+
+    # Only cover pictures, and only for those who know the name of the file.
+    other = post.cover_image.get_rendition("width-20")
+    assert (
+        client.get(reverse("cast_react:cover", args=[other.image_id, Path(other.file.name).name])).status_code == 404
+    )
+    assert client.get(re.sub(r"[^/]+$", "guess.webp", addresses[1])).status_code == 404
+
+    assert client.get("/cast-react/cover/1/a%20b").status_code == 404
+
+    # The storage does not answer the server: the browser asks it directly.
+    def fail(*args, **kwargs):
+        raise OSError
+
+    monkeypatch.setattr(FileSystemStorage, "open", fail)
+    response = client.get(addresses[2])
+    assert response.status_code == 302
+    assert response["Location"].startswith("/media/")
 
 
 def test_pictures_in_the_text_wait_for_the_disc(client, podcast):
@@ -986,6 +1031,107 @@ def test_pictures_in_the_text_name_their_width():
     text = '<source sizes="(max-width: 600px) 555px, 493px"><source sizes="100vw">'
     assert order_pictures(text, first_is_visible=True) == (
         '<source sizes="(width < 56rem) min(100vw - 2rem, 493px), min(50vw, 48rem, 493px)"><source sizes="100vw">'
+    )
+
+
+def repaired(text, level=1):
+    return repair_prose(text, level=level, open_picture="Open picture", embedded="Embedded content from %(host)s")
+
+
+@pytest.mark.parametrize(
+    ("level", "levels", "announced"),
+    [
+        (1, [3, 3, 4, 2, 3], [2, 2, 3, 2, 3]),
+        (1, [2, 3, 2], [2, 3, 2]),
+        (2, [3, 5, 5, 3], [3, 4, 4, 3]),
+        (2, [2, 4], [2, 3]),
+        (1, [4, 3, 4], [2, 2, 3]),
+    ],
+)
+def test_heading_levels_of_a_text_follow_each_other(level, levels, announced):
+    html = repaired("".join(f'<h{own} class="a">T</h{own}>' for own in levels), level)
+    found = re.findall(r'<h(\d) class="a"(?: aria-level="(\d)")?>T</h\d>', html)
+    assert [int(own) for own, _ in found] == levels
+    assert [int(level or own) for own, level in found] == announced
+
+
+@pytest.mark.parametrize(
+    ("text", "expected"),
+    [
+        ("<p>a</p><h3> <br/>&nbsp;</h3><h3>b</h3>", '<p>a</p><h3 aria-level="2">b</h3>'),
+        ('<h2><a href="x"> </a></h2><h3>b</h3>', '<h3 aria-level="2">b</h3>'),
+        ('by <a href="https://example.org/x" role="link"> </a>me', "by  me"),
+        ('a<a href="https://example.org/"><br/></a>b', "a<br/>b"),
+        (
+            '<a href="https://example.org/a.width-555.jpg"><picture><img alt="" src="a"></picture></a>',
+            '<a href="https://example.org/a.width-555.jpg" aria-label="Open picture">'
+            '<picture><img alt="" src="a"></picture></a>',
+        ),
+        (
+            '<a href="https://example.org/?a=1&amp;b=2"><img src="a"></a>',
+            '<a href="https://example.org/?a=1&amp;b=2" aria-label="example.org"><img src="a"></a>',
+        ),
+        (
+            '<iframe allow="a; b" src="https://www.example.org/embed/1"></iframe>',
+            '<iframe allow="a; b" src="https://www.example.org/embed/1" title="Embedded content from www.example.org">'
+            "</iframe>",
+        ),
+        (
+            '<a href="https://example.org/"><i class="icon"></i></a>',
+            '<a href="https://example.org/" aria-label="example.org"><i class="icon"></i></a>',
+        ),
+        (
+            '<a href="https://example.org]/a"><img src=a></a><iframe src="https://[x]/"></iframe>',
+            '<a href="https://example.org]/a" aria-label="https://example.org]/a"><img src=a></a>'
+            '<iframe src="https://[x]/" title="Embedded content from https://[x]/"></iframe>',
+        ),
+    ],
+    ids=[
+        "heading",
+        "heading with a link",
+        "link",
+        "line break",
+        "picture",
+        "picture of a link",
+        "frame",
+        "icon",
+        "broken addresses",
+    ],
+)
+def test_nameless_parts_of_a_text(text, expected):
+    assert repaired(text) == expected
+
+
+@pytest.mark.parametrize(
+    "text",
+    [
+        '<a href="a.jpg"><img alt="A cat" src="a"></a>',
+        '<a href="a.jpg" aria-label="A cat"><img src="a"></a>',
+        '<a id="anchor"></a><a href="b"><b>b</b></a>',
+        '<iframe title="A film" src="https://example.org/"></iframe>',
+        "<!-- <h3></h3> --><script>const a = '<h3></h3><a href=x></a>';</script>",
+        '<h3 aria-level="2">a</h3><h3 aria-level="2">b</h3>',
+        '<h2 id="top"></h2>',
+        '<a href="https://example.org/" title="Example"></a>',
+        '<a href="https://example.org/"><i aria-label="Example"></i></a>',
+        "<h2>a <a href='b'>1 &lt; 2</a></h2><p>5 < 6</p>",
+        '<h3 role="presentation">a</h3>',
+        "<h2>never closed <a href='x'>",
+    ],
+)
+def test_everything_else_in_a_text_stays(text):
+    assert repaired(text) == text
+
+
+def test_repairs_reach_the_page_of_a_post_and_the_list(client, podcast):
+    blog, episode, _audio = podcast
+    body = json.dumps([{"type": "overview", "value": [{"type": "paragraph", "value": "<h4>Small</h4>"}]}])
+    post = devdata.create_post(blog=blog, num=2, body=body)
+    assert '<h4 aria-level="2">Small</h4>' in re.sub(
+        r' data-block-key="[^"]*"', "", client.get(post.url).content.decode()
+    )
+    assert '<h4 aria-level="3">Small</h4>' in re.sub(
+        r' data-block-key="[^"]*"', "", client.get(blog.url).content.decode()
     )
 
 
