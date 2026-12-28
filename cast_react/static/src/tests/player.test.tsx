@@ -7,7 +7,7 @@ import { Player } from "@/player/Player";
 import { Transcript } from "@/player/Transcript";
 import { getPlayerState, play, resetPlayerForTests, seek, unloadTrack } from "@/player/store";
 import { forgetTracks } from "@/tracks";
-import { FakeAudio, TRACK, cleanup, click, jsonResponse, render, settle } from "./helpers";
+import { FakeAudio, FakeIntersectionObserver, TRACK, cleanup, click, jsonResponse, render, settle } from "./helpers";
 import { pageHtml, showPage } from "./page";
 
 const CUES = [
@@ -222,7 +222,7 @@ describe("Transcript", () => {
 });
 
 describe("MiniPlayer", () => {
-  it("appears only when the episode has no full player on the page", async () => {
+  it("appears only when no full player of the episode is in view", async () => {
     showPage(pageHtml({ kind: "list", main: '<div data-cr-tracks="7 "><svg class="cr-disc"></svg></div>' }), "/show/");
     const view = await render(<MiniPlayer />);
     expect(view.querySelector(".cr-dock")).toBeNull();
@@ -237,6 +237,11 @@ describe("MiniPlayer", () => {
     expect(view.querySelectorAll(".cr-dock .cr-strip path")).toHaveLength(TRACK.chapters.length + 1);
 
     await render(<Player track={TRACK} />);
+    expect(view.querySelector(".cr-dock")).toBeNull();
+    const [observer] = FakeIntersectionObserver.instances;
+    await act(async () => observer.report(false));
+    expect(view.querySelector(".cr-dock")).not.toBeNull();
+    await act(async () => observer.report(true));
     expect(view.querySelector(".cr-dock")).toBeNull();
   });
 

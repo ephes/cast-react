@@ -21,30 +21,30 @@ import {
 } from "./store";
 import { usePlayerState } from "./usePlayer";
 
-// Which episodes currently have a full player on the page. The dock stays out
-// of the way for those.
-const mountedPlayers = new Map<number, number>();
-const mountListeners = new Set<() => void>();
+// Which episodes have a full player in view. The dock stays out of the way for
+// those, and takes over when the reader scrolls on.
+const playersInView = new Map<number, number>();
+const viewListeners = new Set<() => void>();
 
-function subscribeMounted(listener: () => void): () => void {
-  mountListeners.add(listener);
-  return () => mountListeners.delete(listener);
+function subscribeInView(listener: () => void): () => void {
+  viewListeners.add(listener);
+  return () => viewListeners.delete(listener);
 }
 
-function changeMounted(audioId: number, delta: number): void {
-  const count = (mountedPlayers.get(audioId) ?? 0) + delta;
+function changeInView(audioId: number, delta: number): void {
+  const count = (playersInView.get(audioId) ?? 0) + delta;
   if (count > 0) {
-    mountedPlayers.set(audioId, count);
+    playersInView.set(audioId, count);
   } else {
-    mountedPlayers.delete(audioId);
+    playersInView.delete(audioId);
   }
-  for (const listener of mountListeners) {
+  for (const listener of viewListeners) {
     listener();
   }
 }
 
-export function useHasMountedPlayer(audioId: number | null): boolean {
-  return useSyncExternalStore(subscribeMounted, () => audioId !== null && mountedPlayers.has(audioId));
+export function useHasPlayerInView(audioId: number | null): boolean {
+  return useSyncExternalStore(subscribeInView, () => audioId !== null && playersInView.has(audioId));
 }
 
 // Seek within `track`, making it the current track first if it is not yet.
@@ -174,11 +174,6 @@ export function Player({
   const index = chapterIndexAt(track.chapters, view.currentTime);
   const muted = state.muted && view.isCurrent;
 
-  useEffect(() => {
-    changeMounted(track.audioId, 1);
-    return () => changeMounted(track.audioId, -1);
-  }, [track.audioId]);
-
   const seekTo = (seconds: number) => {
     if (view.isCurrent) {
       seek(seconds);
@@ -215,6 +210,26 @@ export function Player({
     player?.addEventListener("keydown", listen);
     return () => player?.removeEventListener("keydown", listen);
   }, []);
+
+  useEffect(() => {
+    const player = controls.current?.closest(".cr-player") ?? controls.current;
+    let inView = false;
+    const change = (next: boolean) => {
+      if (next !== inView) {
+        inView = next;
+        changeInView(track.audioId, next ? 1 : -1);
+      }
+    };
+    change(true); // Until the observer knows better, so that the dock does not flash.
+    const observer = new IntersectionObserver((entries) => change(entries[entries.length - 1].isIntersecting));
+    if (player) {
+      observer.observe(player);
+    }
+    return () => {
+      observer.disconnect();
+      change(false);
+    };
+  }, [track.audioId]);
 
   // The chapter being played, or what the episode is about while there is none.
   const nowText = track.chapters[Math.max(0, index)]?.title ?? track.subtitle;

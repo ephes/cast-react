@@ -10,6 +10,22 @@ import { createRoot, type Root } from "react-dom/client";
 Element.prototype.scrollTo = () => undefined;
 window.scrollTo = () => undefined;
 
+// jsdom has no layout: tests say themselves what is in view.
+export class FakeIntersectionObserver {
+  static instances: FakeIntersectionObserver[] = [];
+  constructor(private readonly callback: (entries: { isIntersecting: boolean }[]) => void) {
+    FakeIntersectionObserver.instances.push(this);
+  }
+  observe(): void {}
+  disconnect(): void {
+    FakeIntersectionObserver.instances = FakeIntersectionObserver.instances.filter((other) => other !== this);
+  }
+  report(isIntersecting: boolean): void {
+    this.callback([{ isIntersecting }]);
+  }
+}
+window.IntersectionObserver = FakeIntersectionObserver as unknown as typeof IntersectionObserver;
+
 const mounted: { root: Root; container: HTMLElement }[] = [];
 
 export async function render(node: ReactNode): Promise<HTMLElement> {

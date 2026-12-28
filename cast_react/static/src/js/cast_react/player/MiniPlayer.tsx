@@ -1,13 +1,13 @@
 // The dock at the bottom of the window. It appears while an episode is loaded
-// whose full player is not on the current page, so playback can be controlled
-// from the list or from another post. The disc of the episode turns in it.
+// whose full player is out of view, so playback can be controlled further down
+// the page, from the list or from another post. The disc of the episode turns in it.
 
 import { useEffect, useMemo, useRef, useState } from "react";
 import { CloseIcon, PlayPauseIcon } from "../components/icons";
 import { t } from "../texts";
 import { formatTime } from "../time";
 import type { PlayerPayload } from "../types";
-import { SeekControl, useHasMountedPlayer } from "./Player";
+import { SeekControl, useHasPlayerInView } from "./Player";
 import { SKIP_BACK_SECONDS, SKIP_FORWARD_SECONDS, seek, skip, toggle, unloadTrack } from "./store";
 import { usePlayerState } from "./usePlayer";
 
@@ -37,10 +37,10 @@ function useDisc(audioId: number | null): string {
 export function MiniPlayer() {
   const state = usePlayerState();
   const track = state.track;
-  const hasFullPlayer = useHasMountedPlayer(track?.audioId ?? null);
+  const playerInView = useHasPlayerInView(track?.audioId ?? null);
   const disc = useDisc(track?.audioId ?? null);
   const strip = useMemo(() => (track ? drawStrip(track) : ""), [track]);
-  const visible = track !== null && !hasFullPlayer;
+  const visible = track !== null && !playerInView;
   const dock = useRef<HTMLElement>(null);
 
   // The disc in a list turns with its own button; the dock is outside of the page's content.

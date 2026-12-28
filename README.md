@@ -26,7 +26,8 @@ What you get:
 - Chapters that play at a click, and a transcript that follows playback and
   can be searched. The transcript also has its own page.
 - An episode keeps playing while you move through the site. It then sits as a
-  small disc in a dock at the bottom of the window.
+  small disc in a dock at the bottom of the window. The dock also appears on
+  the page of the episode when the large player is scrolled out of view.
 - Comments with replies. When a comment waits for approval, the form says so.
   django-cast reports this to staff with `is_moderated`, and to every
   commenter with `awaiting_approval` from the release after 0.2.70.
