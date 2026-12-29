@@ -47,13 +47,15 @@ export function Lightbox({
   onClose: () => void;
 }) {
   const dialog = useRef<HTMLDialogElement>(null);
+  const closeButton = useRef<HTMLButtonElement>(null);
   const image = images[index];
 
   useEffect(() => {
     const element = dialog.current;
     if (element && !element.open && typeof element.showModal === "function") {
-      element.showModal();
+      element.showModal(); // This focuses the first button.
     }
+    closeButton.current?.focus();
   }, []);
 
   // Closing through the dialog lets the browser run its own close steps.
@@ -123,7 +125,13 @@ export function Lightbox({
             </button>
           </>
         )}
-        <button type="button" className="cr-knob" onClick={close} aria-label={t("Close the picture view")} autoFocus>
+        <button
+          type="button"
+          className="cr-knob"
+          onClick={close}
+          aria-label={t("Close the picture view")}
+          ref={closeButton}
+        >
           <CloseIcon />
         </button>
       </div>

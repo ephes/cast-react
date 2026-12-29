@@ -1,4 +1,4 @@
-import { formatDuration, formatTime, parseStartTime } from "@/time";
+import { formatTime, parseStartTime } from "@/time";
 
 describe("formatTime", () => {
   it("formats minutes and hours", () => {
@@ -10,16 +10,6 @@ describe("formatTime", () => {
   it("treats invalid values as zero", () => {
     expect(formatTime(Number.NaN)).toBe("0:00");
     expect(formatTime(-3)).toBe("0:00");
-  });
-});
-
-describe("formatDuration", () => {
-  it("names the duration", () => {
-    expect(formatDuration(45)).toBe("45 s");
-    expect(formatDuration(540)).toBe("9 min");
-    expect(formatDuration(4320)).toBe("1 h 12 min");
-    expect(formatDuration(7200)).toBe("2 h");
-    expect(formatDuration(0)).toBe("");
   });
 });
 

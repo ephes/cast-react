@@ -67,6 +67,13 @@ describe("Player", () => {
     await act(async () => root.unmount());
   });
 
+  it("takes the focus at a click where the browser does not, so that its keys work", async () => {
+    const view = await render(<Player track={TRACK} />);
+    const button = view.querySelector<HTMLButtonElement>('[aria-label^="Forward"]');
+    await click(button);
+    expect(document.activeElement).toBe(button);
+  });
+
   it("chooses a source the browser can play", async () => {
     await play(TRACK);
     expect(FakeAudio.instances[0].src).toBe("/media/episode.mp3");
@@ -216,6 +223,13 @@ describe("Transcript", () => {
     expect(turns[0].querySelectorAll(".cr-cue")).toHaveLength(2);
   });
 
+  it("has its frame before the text arrives, so that nothing below moves", async () => {
+    vi.stubGlobal("fetch", vi.fn(() => new Promise(() => undefined)));
+    const view = await open();
+    expect(view.querySelector(".cr-lines")?.getAttribute("aria-busy")).toBe("true");
+    expect(view.querySelector<HTMLInputElement>('input[type="search"]')?.disabled).toBe(true);
+  });
+
   it("takes the portrait of a speaker from the people of the episode", async () => {
     const people = document.createElement("p");
     people.innerHTML = '<a data-cr-person="Mara Lindqvist"><img src="/media/mara.jpg" alt="">Mara Lindqvist</a>';
@@ -271,7 +285,11 @@ describe("MiniPlayer", () => {
       await play(TRACK);
     });
     expect(view.querySelector(".cr-dock-text a")?.textContent).toBe(TRACK.title);
+    expect(view.querySelector(".cr-dock-text a")?.hasAttribute("data-cr-nav")).toBe(true);
     expect(view.querySelector(".cr-dock-text span")?.textContent).toMatch(/ · Hello$/);
+    expect(view.querySelector(".cr-dock .cr-plate")?.hasAttribute("data-playing")).toBe(true);
+    await act(async () => pause());
+    expect(view.querySelector(".cr-dock .cr-plate")?.hasAttribute("data-playing")).toBe(false);
     // The disc comes from the page and stays when that page is gone.
     showPage(pageHtml({ kind: "page", main: "" }), "/about/");
     await act(async () => seek(3));

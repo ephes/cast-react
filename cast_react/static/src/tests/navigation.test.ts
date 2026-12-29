@@ -247,6 +247,17 @@ describe("a page beside the blog", () => {
     showPage(pageHtml({ blog: "", main: '<a id="other" href="/anything/">Other</a>' }), "/imprint/");
     expect(swapTarget(document.getElementById("other") as HTMLAnchorElement)).toBeNull();
   });
+
+  it("opens the episode in the dock, whose link is marked as one of the theme", async () => {
+    showPage(pageHtml({ blog: "" }), "/imprint/?theme=react");
+    const dock = document.getElementById("cr-dock")!;
+    dock.innerHTML = '<a href="/show/one/" data-cr-nav="">One</a>';
+    serve({ "/show/one/?theme=react": post });
+    expect(plainClick(dock.querySelector("a")).defaultPrevented).toBe(true);
+    await tick(10);
+    expect(document.title).toBe("One");
+    expect(dock.isConnected).toBe(true);
+  });
 });
 
 it("opens the feed page of the blog without a page load", () => {

@@ -14,22 +14,6 @@ export function formatTime(seconds: number): string {
   return `${minutes}:${rest}`;
 }
 
-// A duration the way a person would say it: "1 h 12 min", "38 min", "45 s".
-export function formatDuration(seconds: number): string {
-  if (!Number.isFinite(seconds) || seconds <= 0) {
-    return "";
-  }
-  if (seconds < 60) {
-    return `${Math.round(seconds)} s`;
-  }
-  const minutes = Math.round(seconds / 60);
-  if (minutes < 60) {
-    return `${minutes} min`;
-  }
-  const rest = minutes % 60;
-  return rest ? `${Math.floor(minutes / 60)} h ${rest} min` : `${Math.floor(minutes / 60)} h`;
-}
-
 // Accepts "83", "1:23", "1:02:03" and "1h2m3s"; returns seconds or null.
 export function parseStartTime(value: string | null): number | null {
   if (!value) {

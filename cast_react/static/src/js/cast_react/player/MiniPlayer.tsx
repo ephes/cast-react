@@ -85,7 +85,7 @@ export function MiniPlayer() {
       </div>
       <div className="cr-dock-text">
         {track.permalink ? (
-          <a href={track.permalink} onClick={(event) => backToPlayer(event.nativeEvent, track)}>
+          <a href={track.permalink} data-cr-nav="" onClick={(event) => backToPlayer(event.nativeEvent, track)}>
             {track.title}
           </a>
         ) : (

@@ -31,7 +31,8 @@ from wagtail import urls as wagtail_urls
 from wagtail.models import PageViewRestriction, Site
 
 import cast_react
-from cast_react import discs
+from cast_react import discs, posts
+from cast_react.headline import name_classes
 from cast_react.pictures import order_pictures
 from cast_react.prose import repair_prose
 from cast_react.templatetags import cast_react_tags
@@ -147,6 +148,65 @@ def test_list_needs_no_query_per_post(client, podcast):
         devdata.create_episode(blog=blog, podcast_audio=other, num=num)
         devdata.create_post(blog=blog, num=num + 10)
     assert queries() <= before + 2
+
+
+def test_episodes_of_a_list_come_together(podcast, django_assert_num_queries):
+    blog, episode, audio = podcast
+    devdata.create_episode(blog=blog, podcast_audio=audio, num=2)
+    devdata.create_post(blog=blog, num=3)
+    rows = list(Post.objects.descendant_of(blog).order_by("pk"))
+    with django_assert_num_queries(2):  # The episodes with their audio, and the chapters.
+        posts.link_episodes(rows)
+        for row in rows:
+            row.specific  # noqa: B018
+        assert [chapter.title for chapter in rows[0].specific.podcast_audio.chaptermarks.all()] == ["Second chapter"]
+    assert [type(row.specific) for row in rows] == [Episode, Episode, Post]
+
+
+def test_a_month_says_how_many_posts_it_has(client, podcast):
+    blog, episode, _audio = podcast
+    label = f'aria-label="{episode.visible_date.month}: {episode.visible_date:%B %Y}, '
+    assert f'{label}1 post"' in client.get(blog.url).content.decode()
+    devdata.create_post(blog=blog, num=2)
+    assert f'{label}2 posts"' in client.get(blog.url).content.decode()
+
+
+def test_fonts_of_the_first_screen_load_with_the_styles(client, podcast):
+    head = client.get(podcast[0].url).content.decode().split("</head>")[0]
+    fonts = re.findall(r'<link rel="preload" href="([^"]+)" as="font" type="font/woff2" crossorigin>', head)
+    assert [re.sub(r"-[\w-]{8}\.woff2$", "", font) for font in fonts] == [
+        "/static/cast_react/imbue-black-latin",
+        "/static/cast_react/besley-latin",
+    ]
+
+
+def test_formats_of_the_audio_files_have_their_names():
+    kinds = ["audio/mp4", "audio/opus", "audio/ogg; codecs=opus", "audio/flac"]
+    links = cast_react_tags.cast_react_downloads({"sources": [{"src": "/a", "type": kind} for kind in kinds]})
+    assert re.findall(r"download>([^<]+)<", links) == ["M4A", "Opus", "Opus", "audio/flac"]
+
+
+@pytest.mark.parametrize(
+    ("name", "deep"), [("Anna", False), ("Haupttag", True), ("Tagebuch Haus", False), ("Los, Ja", True)]
+)
+def test_letters_below_the_line_get_room(name, deep):
+    assert ("cr-deep" in name_classes(name).split()) == deep
+
+
+def test_header_leaves_out_the_blog_it_belongs_to(rf):
+    links = [("/show/", "Show"), ("http://testserver/other/", "Other"), ("https://example.org/show/", "Friends")]
+    context = {"request": rf.get("/show/one/"), "root_nav_links": links}
+    for home in ("/show/", "http://testserver/show/?theme=react"):
+        assert cast_react_tags.cast_react_other_sites(context, home) == links[1:]
+    assert cast_react_tags.cast_react_other_sites({}, "/") == []
+
+
+def test_a_site_adds_links_to_the_footer(rf, db):
+    template = engines["django"].from_string(
+        '{% extends "cast/react/base.html" %}{% block site_links %}<a href="/imprint/">Imprint</a>{% endblock %}'
+    )
+    html = template.render({}, rf.get("/about/"))
+    assert '<a href="/imprint/">Imprint</a>' in html[html.index('<footer class="cr-foot') : html.index("</footer>")]
 
 
 def test_a_period_takes_the_place_of_the_month(client, podcast):

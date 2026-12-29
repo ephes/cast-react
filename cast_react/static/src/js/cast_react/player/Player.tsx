@@ -214,14 +214,24 @@ export function Player({
     event.preventDefault();
   };
   // The play button sits in the disc, outside of this component: listen on the whole player.
+  // Safari does not focus a button that is clicked, and the keys would go past the player.
   const controls = useRef<HTMLDivElement>(null);
   const latestKeyDown = useRef(onKeyDown);
   latestKeyDown.current = onKeyDown;
   useEffect(() => {
     const player = controls.current?.closest<HTMLElement>(".cr-player") ?? controls.current;
     const listen = (event: KeyboardEvent) => latestKeyDown.current(event);
+    const takeFocus = (event: MouseEvent) => {
+      if (!player?.contains(document.activeElement)) {
+        (event.target as Element).closest("button")?.focus({ preventScroll: true });
+      }
+    };
     player?.addEventListener("keydown", listen);
-    return () => player?.removeEventListener("keydown", listen);
+    player?.addEventListener("click", takeFocus);
+    return () => {
+      player?.removeEventListener("keydown", listen);
+      player?.removeEventListener("click", takeFocus);
+    };
   }, []);
 
   useEffect(() => {

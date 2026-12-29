@@ -139,6 +139,16 @@ describe("Lightbox", () => {
     expect(shown(view)).toBe("/media/only.jpg");
   });
 
+  it("starts at the close button, although the browser focuses the first one", async () => {
+    HTMLDialogElement.prototype.showModal = function () {
+      this.open = true;
+      this.querySelector("button")?.focus();
+    };
+    const view = await render(<Gallery images={pictures} onClose={() => undefined} />);
+    expect(document.activeElement).toBe(view.querySelector('[aria-label="Close the picture view"]'));
+    Reflect.deleteProperty(HTMLDialogElement.prototype, "showModal");
+  });
+
   it("closes with the close button", async () => {
     const onClose = vi.fn();
     const view = await render(<Gallery images={pictures} onClose={onClose} />);

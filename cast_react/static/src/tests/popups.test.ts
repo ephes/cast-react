@@ -24,6 +24,14 @@ it("closes when the keyboard moves on", () => {
   expect(popups()[0].open).toBe(false);
 });
 
+it("stays open while a press inside moves the focus to the page around it, as in Safari", () => {
+  const main = document.createElement("main");
+  main.append(...document.body.childNodes);
+  document.body.append(main);
+  main.dispatchEvent(new FocusEvent("focusin", { bubbles: true }));
+  expect(popups()[0].open).toBe(true);
+});
+
 it("closes on Escape and returns to its button", () => {
   document.querySelector("a")!.focus();
   popups()[0].open = true;

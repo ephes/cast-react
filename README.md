@@ -12,7 +12,7 @@ What you get:
   chapters, for a written post they are its date. See [Design](#design).
 - Pages that are readable before any script runs, and without scripts: posts,
   search, filters, paging, transcripts, comments and the comment form are HTML
-  from Django. The start script has about 8 kB (gzip). React loads only on
+  from Django. The start script has about 9 kB (gzip). React loads only on
   pages that need it.
 - A post list with search, category, topic and month filters and sort order,
   written as one sentence: "86 episodes in **all categories** about
@@ -329,6 +329,14 @@ just js-typecheck   # tsc
 just check-messages # German catalog is up to date (GNU gettext)
 just js-test        # vitest
 just test           # pytest
+```
+
+`tests/test_browser.py` opens the theme in WebKit (the engine of Safari),
+Firefox and Chromium at the width of a phone and of a desktop, which takes
+about a minute. Install the browsers once, or the test is skipped:
+
+```shell
+npx playwright-core install webkit firefox chromium
 ```
 
 ### Translations

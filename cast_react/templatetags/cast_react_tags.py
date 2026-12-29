@@ -296,6 +296,18 @@ def cast_react_texts() -> str:
 
 
 @register.simple_tag(takes_context=True)
+def cast_react_other_sites(context, home):
+    """The site's navigation without the blog the reader is in; the addresses may be with or without the host."""
+    request = context.get("request")
+
+    def place(address):
+        parts = urlsplit(address)
+        return parts.netloc or (request.get_host() if request else ""), parts.path.rstrip("/")
+
+    return [(url, text) for url, text in context.get("root_nav_links") or () if place(url) != place(home)]
+
+
+@register.simple_tag(takes_context=True)
 def cast_react_rows(context, posts):
     """The posts of a list with their audio."""
     request = context.get("request")
@@ -458,7 +470,13 @@ def cast_react_topics(context, page) -> SafeString:
     return in_sentence(links, pgettext("cast-react", "and"))
 
 
-AUDIO_NAMES = {"audio/mp4": "M4A", "audio/mpeg": "MP3", "audio/ogg": "Ogg", "audio/ogg; codecs=opus": "Opus"}
+AUDIO_NAMES = {
+    "audio/mp4": "M4A",
+    "audio/mpeg": "MP3",
+    "audio/ogg": "Ogg",
+    "audio/ogg; codecs=opus": "Opus",
+    "audio/opus": "Opus",
+}
 
 
 @register.simple_tag

@@ -23,7 +23,14 @@ export function startPopups(): void {
   }
   started = true;
   document.addEventListener("click", (event) => closeAll(popupOf(event.target)));
-  document.addEventListener("focusin", (event) => closeAll(popupOf(event.target)));
+  document.addEventListener("focusin", (event) => {
+    // Safari does not focus a link or button that is pressed. The focus goes to `<main>` around the
+    // menu instead, and closing now would take the choice away before its click arrives.
+    const { target } = event;
+    if (!(target instanceof Element && target.querySelector(OPEN))) {
+      closeAll(popupOf(target));
+    }
+  });
   document.addEventListener("keydown", (event) => {
     const popup = document.querySelector<HTMLDetailsElement>(OPEN);
     if (event.key === "Escape" && popup) {

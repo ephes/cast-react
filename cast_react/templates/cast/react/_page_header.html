@@ -1,4 +1,4 @@
-{% load i18n %}
+{% load cast_react_tags i18n %}
 {% if blog %}
   {% firstof blog_url_for_request request.META.SCRIPT_NAME|add:'/' as title_url %}
 {% else %}
@@ -10,8 +10,9 @@
   <nav class="cr-ways" aria-label="{% translate 'Site' context 'cast-react' %}">
     {% if feed_url %}<a href="{{ feed_url }}"{% if feed_is_current %} aria-current="page"{% endif %}>{% if cr_subscribe.isPodcast %}{% translate "Subscribe" %}{% else %}{% translate "Feeds" %}{% endif %}</a>{% endif %}
     {% if blog_url_for_request %}<a href="{% if page_kind != 'list' %}{{ blog_url_for_request }}{% endif %}#cr-search">{% translate "Search" context "cast-react" %}</a>{% endif %}
-    {% for url, text in root_nav_links %}
-      {% if url != title_url %}<a href="{{ url }}">{{ text }}</a>{% endif %}
+    {% cast_react_other_sites title_url as other_sites %}
+    {% for url, text in other_sites %}
+      <a href="{{ url }}">{{ text }}</a>
     {% endfor %}
   </nav>
   {% include "./_appearance_menu.html" %}

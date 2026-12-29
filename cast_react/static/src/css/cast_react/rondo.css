@@ -900,9 +900,6 @@ a:hover {
 .cr-pick[open] > summary::after {
   rotate: 180deg;
 }
-.cr-tie {
-  white-space: nowrap;
-}
 .cr-pick > .cr-sheet {
   white-space: normal;
 }
@@ -1076,17 +1073,6 @@ a:hover {
 .cr-size-4 { --w: 52vw; }
 .cr-notes {
   margin-block-start: 1.2rem;
-}
-.cr-long {
-  max-height: 24rem;
-  overflow: clip;
-  -webkit-mask-image: linear-gradient(#000 65%, transparent);
-  mask-image: linear-gradient(#000 65%, transparent);
-}
-.cr-long:focus-within {
-  max-height: none;
-  -webkit-mask-image: none;
-  mask-image: none;
 }
 .cr-more {
   margin-block-start: 0.75rem;
@@ -1654,7 +1640,6 @@ mark {
   text-decoration: underline 3px var(--a);
   text-underline-offset: 0.2em;
 }
-.cr-hits,
 .cr-transcript [role="status"] {
   min-height: 1.62em;
   color: var(--soft);
@@ -2240,11 +2225,6 @@ mark {
 .cr-field [aria-invalid="true"] {
   border-color: var(--wrong);
 }
-.cr-wrong {
-  margin-block-start: 0.35rem;
-  color: var(--wrong);
-  font-weight: 700;
-}
 .cr-said {
   margin-block-start: 1.25rem;
   padding: 1rem 1.4rem;
@@ -2711,11 +2691,6 @@ body:has(.cr-dock) .cr-foot {
   }
   .cr-top-inner {
     padding: 0 0 1rem;
-  }
-  .cr-long {
-    max-height: none;
-    -webkit-mask-image: none;
-    mask-image: none;
   }
   .cr-plate,
   .cr-player .cr-plate,
