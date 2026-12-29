@@ -1042,10 +1042,22 @@ def test_order_of_pictures():
     assert order_pictures('<img src="a">', first_is_visible=False) == '<img loading="lazy" src="a">'
 
 
+def test_order_of_videos_and_embeds():
+    def waiting(text, visible):
+        result = order_pictures(text, first_is_visible=visible)
+        assert result.replace(' loading="lazy"', "") == text
+        return [name for name, attributes in re.findall(r"<(\w+)( loading=.lazy.)?", result) if attributes]
+
+    assert waiting('<iframe src="a"></iframe><video poster="b"><video poster="c">', True) == ["iframe", "video"]
+    assert waiting('<img src="a"><video poster="b"><iframe src="c"></iframe>', True) == ["video", "iframe"]
+    assert waiting('<video poster="a"><img src="b"><img src="c">', True) == ["img"]
+    assert waiting('<video poster="a"><img src="b">', False) == ["video", "img"]
+
+
 @pytest.mark.parametrize(
     "text",
     [
-        """<iframe srcdoc="<img src='x'>"></iframe>""",
+        """<iframe loading="lazy" srcdoc="<img src='x'>"></iframe>""",
         """<script>const a = "<img src=x>";</script >""",
         '<img loading="lazy" src="a" data-modal-sizes="(max-width: 600px) 555px, 1110px">',
     ],

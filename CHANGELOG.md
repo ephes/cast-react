@@ -16,9 +16,10 @@
   chapters in the colours of the disc. Chapters, the colours of the disc and
   transcript times play at a click. The dock names the current chapter and
   keeps an episode playing while you move through the site.
-- Pictures inside a text load when they come near the screen, and name the
-  width they really have. Before, all of them competed with the picture in the
-  disc for the connection. That picture has a smaller version for phones.
+- Pictures, videos and embedded pages inside a text load when they come near
+  the screen, and pictures name the width they really have. Before, all of them
+  competed with the picture in the disc for the connection. That picture has a
+  smaller version for phones.
 - The cover of a post, the picture its text begins with and the posters of its
   videos can come from the site itself instead of a CDN, which saves a phone
   about half a second. This needs django-cast 0.2.71 and its `cast.picture_urls`

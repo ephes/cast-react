@@ -20,18 +20,24 @@ _TEXT_SIZES = r'sizes="(width < 56rem) min(100vw - 2rem, \1px), min(50vw, 48rem,
 
 
 def order_pictures(html: str, *, first_is_visible: bool) -> str:
-    """Load pictures only near the screen, apart from a first one that nothing larger stands above."""
-    seen = 0
+    """Load pictures and videos only near the screen, apart from a first one that nothing larger stands above.
+
+    Embedded pages always wait: they would compete with the title and the first picture.
+    """
+    images = 0
+    media = 0
 
     def order(match: re.Match[str]) -> str:
-        nonlocal seen
+        nonlocal images, media
         name = (match["name"] or "").lower()
-        if name not in {"img", "source"}:
+        if name not in {"iframe", "img", "source", "video"}:
             return match[0]
         attributes = _CAST_SIZES.sub(_TEXT_SIZES, match["attributes"])
-        if name == "img":
-            seen += 1
-            if not (first_is_visible and seen == 1) and not _LOADING.search(attributes):
+        if name != "source":
+            images += name == "img"
+            media += name != "iframe"
+            first = (name == "img" and images == 1) or (name == "video" and media == 1)
+            if not (first_is_visible and first) and not _LOADING.search(attributes):
                 # It stands before the address, or the browser may start the request first.
                 attributes = f' loading="lazy"{attributes}'
         return f"<{match['name']}{attributes}>"
