@@ -13,6 +13,8 @@ const FOLLOW_KEY = "cast-react-transcript-follow";
 // after a pause in speech or when a block gets long.
 const PAUSE_SECONDS = 2.5;
 const MAX_CUES_PER_BLOCK = 8;
+// After a jump the browser may report a moment just before the start of the line.
+const JUMP_TOLERANCE_SECONDS = 0.1;
 
 export function isCueArray(value: unknown): value is Cue[] {
   return (
@@ -85,10 +87,10 @@ export function activeCueIndex(cues: Cue[], seconds: number): number {
   return found;
 }
 
-function useCurrentTime(track: PlayerPayload): number {
-  // Half-second steps are enough here and keep the panels from rendering on every time update.
+// The line being spoken, or -1. Only a new line renders the transcript again, not every time update.
+function useActiveCue(track: PlayerPayload, cues: Cue[] | null): number {
   return usePlayerSelector((state) =>
-    state.track?.audioId === track.audioId ? Math.floor(state.currentTime * 2) / 2 : -1,
+    cues && state.track?.audioId === track.audioId ? activeCueIndex(cues, state.currentTime + JUMP_TOLERANCE_SECONDS) : -1,
   );
 }
 
@@ -212,7 +214,7 @@ export function Transcript({ track }: { track: PlayerPayload }) {
   const [follow, setFollow] = useState(readFollow);
   const scroller = useRef<HTMLDivElement>(null);
   const searchId = useId();
-  const currentTime = useCurrentTime(track);
+  const active = useActiveCue(track, cues);
 
   useEffect(() => {
     if (!url) {
@@ -240,7 +242,6 @@ export function Transcript({ track }: { track: PlayerPayload }) {
       .map((block) => ({ ...block, start: block.cues[0].cue.start }));
   }, [blocks, needle]);
   const matchCount = needle ? shown.reduce((total, block) => total + block.cues.length, 0) : 0;
-  const active = cues && currentTime >= 0 ? activeCueIndex(cues, currentTime) : -1;
 
   // Keep the spoken line in view, inside the panel only: the page itself never scrolls.
   useEffect(() => {

@@ -151,3 +151,19 @@ it.each([
   expect(window.location.search).toBe(query);
   expect(results()).toBe("one");
 });
+
+it("keeps the place in the sentence after a topic was found with the keyboard", async () => {
+  const menu = `<details data-cr-region="topics" open><summary id="topics">all topics</summary>
+    <p data-cr-tag-find><input id="find" type="search"></p>
+    <ul><li><a data-cr-results-link href="/show/?tag_facets=audio">audio</a></li></ul></details>`;
+  const page = listPage().replace("<section", `${menu}<section`);
+  showPage(page, "/show/");
+  serve({ "/show/?tag_facets=audio": page.replace(" open>", ">") });
+  const field = document.querySelector<HTMLInputElement>("#find")!;
+  field.focus();
+  field.value = "aud";
+  field.dispatchEvent(new KeyboardEvent("keydown", { key: "Enter", bubbles: true, cancelable: true }));
+  await tick();
+  expect(window.location.search).toBe("?tag_facets=audio");
+  expect(document.activeElement?.id).toBe("topics");
+});

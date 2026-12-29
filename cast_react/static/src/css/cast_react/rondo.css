@@ -623,6 +623,8 @@ a:hover {
   flex-direction: column;
   align-items: start;
   width: 7.75rem;
+  -webkit-hyphens: auto;
+  hyphens: auto;
 }
 .cr-ways a {
   display: flex;
@@ -1739,6 +1741,14 @@ mark {
 .cr-prose :is(video, iframe) {
   display: block;
   width: 100%;
+}
+/* pictures.py gives embedded pages their shape; an upright one should still fit the window. */
+.cr-prose iframe {
+  max-height: 80vh;
+}
+/* The room of a film before its own size is known. With a poster, the tag names that size. */
+.cr-prose video:not([width]) {
+  aspect-ratio: auto 16 / 9;
 }
 .cr-prose img {
   display: block;

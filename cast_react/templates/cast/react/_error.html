@@ -10,11 +10,15 @@
     <meta name="robots" content="noindex">
     <title>{% block title %}{% translate "Something went wrong" %}{% endblock title %}</title>
     <script src="{% static 'cast_react/appearance.js' %}"></script>
-    {# Seven hues in two shades, as in rondo.css. #}
+    {% comment %}
+      Seven hues in two shades, as in rondo.css. Without a clip of its own on html, the one of body would
+      apply to the window, and a phone could still move the page sideways.
+    {% endcomment %}
     <style>
       :root { color-scheme: light dark; }
       :root[data-color-scheme="light"] { color-scheme: light; }
       :root[data-color-scheme="dark"] { color-scheme: dark; }
+      html { overflow-x: clip; }
       body { box-sizing: border-box; display: grid; align-content: center; min-height: 100vh; margin: 0; padding: 1rem;
              overflow-x: clip; background: light-dark(#fff, #2a1225); color: light-dark(#17131d, #fdf1e4);
              font: 1.2rem/1.6 Besley, Georgia, "Noto Serif", serif; }

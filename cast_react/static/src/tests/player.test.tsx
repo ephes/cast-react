@@ -466,6 +466,22 @@ describe("Transcript", () => {
     expect(FakeAudio.instances[0].currentTime).toBe(5);
   });
 
+  it("marks a line as soon as somebody jumps to it, not the one above", async () => {
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async () => jsonResponse({ cues: CUES.map((cue) => ({ ...cue, start: cue.start + 0.4 })) })),
+    );
+    const view = await open();
+    await click(view.querySelector('[data-cue="1"]'));
+    FakeAudio.instances[0].ready(600);
+    await settle();
+    expect(view.querySelector(".cr-cue[aria-current]")?.getAttribute("data-cue")).toBe("1");
+    // Browsers may land a little before the asked moment.
+    FakeAudio.instances[0].currentTime = 5.37;
+    await act(async () => FakeAudio.instances[0].dispatchEvent(new Event("timeupdate")));
+    expect(view.querySelector(".cr-cue[aria-current]")?.getAttribute("data-cue")).toBe("1");
+  });
+
   it("explains a transcript that cannot be loaded", async () => {
     vi.stubGlobal(
       "fetch",

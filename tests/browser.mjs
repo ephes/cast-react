@@ -165,6 +165,37 @@ const checks = {
       throw new Error("the page was loaded again and the sound ended");
     }
   },
+  "an error page stays within the window": async (page) => {
+    await page.goto(new URL("/missing/", episode).href);
+    const wide = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
+    if (wide > 0) {
+      throw new Error(`${wide} pixels too wide`);
+    }
+  },
+  "a comment comes back after a look at another page, and is on the screen once it is sent": async (page, press) => {
+    await open(page, episode);
+    const field = page.locator(".cr-form textarea");
+    await field.fill("Half a comment");
+    await press(".cr-top a");
+    await page.waitForURL(podcast);
+    await page.goBack();
+    await page.waitForURL(episode);
+    await page.waitForFunction(() => document.querySelector(".cr-form textarea")?.value === "Half a comment");
+    const text = `${Math.random()}\n\n\n\n\n\n\n\n\n\n\n\nThe end`;
+    await field.fill(text);
+    await page.locator(".cr-form input[type=text]").fill("Erna");
+    // The heading of the form at the top of the window, so that the list is above it.
+    await page.locator(".cr-form").evaluate((form) => form.scrollIntoView());
+    await press(".cr-form [type=submit]");
+    await page.waitForFunction(
+      (start) => {
+        const own = Array.from(document.querySelectorAll(".cr-note")).find((note) => note.textContent.includes(start));
+        const box = own?.getBoundingClientRect();
+        return box && box.top >= 0 && box.top < window.innerHeight / 2;
+      },
+      text.slice(0, 10),
+    );
+  },
   "the keys of the player after a press on its button": async (page, press) => {
     await open(page, episode);
     await press(".cr-player [data-cr-play]");

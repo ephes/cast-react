@@ -12,6 +12,18 @@
   Black and everything else Besley, both bundled (SIL Open Font License 1.1).
   Filters and subscribe links are sentences. The dark appearance has its own
   palette. See **Design** in the README.
+- After sending a comment the page goes to it. Before, it often appeared above
+  the window, and nothing said that it had arrived.
+- A comment that somebody was still writing is there again after a look at
+  another page and back. Before, its words were gone.
+- Embedded videos and pages keep the shape their embed code names. Before,
+  every one was 150 pixels high. A video holds its room before it has loaded.
+- After choosing a topic with its search field and Enter, the keyboard stays at
+  the topics. Before, it started again at the top of the page.
+- A click on a line of the transcript marks that line at once. Before, the
+  line above was marked for up to a second.
+- Error pages no longer move sideways on phones, and long names in the top line
+  of a list are hyphenated instead of broken anywhere.
 - The player sits in the middle of the disc. The needle and the bar show the
   chapters in the colours of the disc. Chapters, the colours of the disc and
   transcript times play at a click. The dock names the current chapter and

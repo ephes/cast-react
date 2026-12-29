@@ -18,6 +18,7 @@ from cast.models import Audio, ChapterMark, Contributor, EpisodeContributor, Pos
 from django.core.files.base import ContentFile
 from django.core.files.uploadedfile import SimpleUploadedFile
 from django.http import HttpResponse
+from django.shortcuts import render
 from django.template import engines
 from django.urls import path, reverse
 from PIL import Image
@@ -40,7 +41,12 @@ def imprint(request):
 
 
 # The test server answers no Range requests for MEDIA_URL, and browsers need them to jump in an audio.
-urlpatterns = [path("files/<path:path>", serve_media), path("imprint/", imprint), *theme_urlpatterns]
+urlpatterns = [
+    path("files/<path:path>", serve_media),
+    path("imprint/", imprint),
+    path("missing/", lambda request: render(request, "cast/react/404.html")),
+    *theme_urlpatterns,
+]
 
 
 class SoundHandler(BaseHTTPRequestHandler):

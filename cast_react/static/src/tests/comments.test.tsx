@@ -16,7 +16,7 @@ function postPage(texts: string[], age = 0, hash = "hash"): string {
   return pageHtml({
     kind: "post",
     main: `<div id="cr-comment-list">${texts
-      .map((text, index) => `<p>${text}</p><button data-cr-reply="${index + 1}"></button><div id="cr-reply-${index + 1}"></div>`)
+      .map((text, index) => `<p id="comment-${index + 1}">${text}</p><button data-cr-reply="${index + 1}"></button><div id="cr-reply-${index + 1}"></div>`)
       .join("")}</div>
       <script type="application/json" id="cr-comment-config">${JSON.stringify({ postUrl: "/comments/", csrfToken: "token", security })}</script>`,
   });
@@ -70,6 +70,7 @@ const listText = () => document.getElementById("cr-comment-list")?.textContent;
 it("sends a comment and shows the list with it", async () => {
   const view = await render(<CommentForms />);
   await send(view.querySelector("form")!, "Second");
+  expect(sent[0].get("name")).toBe("Henrik");
   expect(sent[0].get("comment")).toBe("Second");
   expect(sent[0].get("parent")).toBe("");
   expect(sent[0].get("security_hash")).toBe("hash");
@@ -127,4 +128,53 @@ it("renews an old signature before sending", async () => {
   const view = await render(<CommentForms />);
   await send(view.querySelector("form")!, "Late");
   expect(sent[0].get("security_hash")).toBe("new");
+});
+
+it("goes to the comment that was just posted", async () => {
+  answer = { success: true, comment_id: "2" };
+  const shown = vi.fn();
+  Element.prototype.scrollIntoView = shown;
+  const view = await render(<CommentForms />);
+  await send(view.querySelector("form")!, "Second");
+  expect(document.activeElement?.textContent).toBe("Second");
+  expect(shown.mock.contexts).toEqual([document.getElementById("comment-2")]);
+});
+
+it("does not take somebody away from a reply", async () => {
+  answer = { success: true, comment_id: "2" };
+  const shown = vi.fn();
+  Element.prototype.scrollIntoView = shown;
+  const view = await render(<CommentForms />);
+  await click(document.querySelector('[data-cr-reply="1"]'));
+  await send(view.querySelector("form")!, "Second");
+  expect(shown).not.toHaveBeenCalled();
+});
+
+it("brings a comment and a reply back that somebody was writing before leaving the page", async () => {
+  const write = async (field: HTMLTextAreaElement | null, text: string) => act(async () => typeValue(field!, text));
+  const text = (selector: string) => document.querySelector<HTMLTextAreaElement>(selector)?.value;
+  await render(<CommentForms />);
+  await write(document.querySelector("textarea"), "Half a comment");
+  await click(document.querySelector('[data-cr-reply="1"]'));
+  await write(document.querySelector("#cr-reply-1 textarea"), "Half a reply");
+
+  await cleanup();
+  showPage(postPage(["First"]).replace('"object_pk":"3"', '"object_pk":"4"'), "/show/two/");
+  await render(<CommentForms />);
+  expect(text("textarea")).toBe("");
+
+  await cleanup();
+  showPage(postPage(["First"]), "/show/one/");
+  const view = await render(<CommentForms />);
+  expect(view.querySelector("textarea")?.value).toBe("Half a comment");
+  await click(document.querySelector('[data-cr-reply="1"]'));
+  expect(text("#cr-reply-1 textarea")).toBe("Half a reply");
+  await click(document.querySelector("#cr-reply-1 .cr-textknob"));
+  await click(document.querySelector('[data-cr-reply="1"]'));
+  expect(text("#cr-reply-1 textarea")).toBe("");
+  await send(view.querySelector("form")!, "Second");
+
+  await cleanup();
+  const after = await render(<CommentForms />);
+  expect(after.querySelector("textarea")?.value).toBe("");
 });

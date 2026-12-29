@@ -39,7 +39,18 @@ interface CommentResponse {
   is_moderated?: boolean;
   // Sent to everyone when the comment waits for approval (django-cast 0.2.71 and newer).
   awaiting_approval?: boolean;
+  comment_id?: string;
 }
+
+interface Draft {
+  name: string;
+  email: string;
+  text: string;
+}
+
+// What somebody was writing, by post and answered comment. The form goes with its page, and
+// "back" should bring the words again, as it does when the browser loads the pages itself.
+const drafts = new Map<string, Draft>();
 
 // Django accepts a comment signature for two hours; renew it well before that.
 const SECURITY_MAX_AGE_SECONDS = 60 * 60;
@@ -66,12 +77,19 @@ function CommentForm({
   onCancel,
 }: {
   parent: number | null;
-  onPosted: (held: boolean) => void;
+  onPosted: (held: boolean, commentId?: string) => void;
   onCancel?: () => void;
 }) {
-  const [name, setName] = useState("");
-  const [email, setEmail] = useState("");
-  const [text, setText] = useState("");
+  const [draftKey] = useState(() => `${readCommentConfig()?.security.object_pk ?? ""}:${parent ?? ""}`);
+  const [{ name, email, text }, setDraft] = useState<Draft>(
+    () => drafts.get(draftKey) ?? { name: "", email: "", text: "" },
+  );
+  const write = (change: Partial<Draft>) => {
+    // The browser can fill in several fields at once, before this form is drawn again.
+    const next = { ...(drafts.get(draftKey) ?? { name, email, text }), ...change };
+    drafts.set(draftKey, next);
+    setDraft(next);
+  };
   const [outcome, setOutcome] = useState<Outcome>({ kind: "idle" });
   const id = useId();
 
@@ -126,10 +144,11 @@ function CommentForm({
       });
       const result = (await response.json().catch(() => ({}))) as CommentResponse;
       if (response.ok && result.success) {
-        setText("");
+        drafts.delete(draftKey);
+        setDraft({ name, email, text: "" });
         const held = Boolean(result.awaiting_approval || result.is_moderated);
         setOutcome({ kind: held ? "held" : "idle" });
-        onPosted(held);
+        onPosted(held, result.comment_id);
         return;
       }
       const detail = errorText(result.errors);
@@ -157,7 +176,7 @@ function CommentForm({
           autoComplete="name"
           required
           value={name}
-          onChange={(event) => setName(event.target.value)}
+          onChange={(event) => write({ name: event.target.value })}
         />
       </p>
       <p className="cr-field">
@@ -167,7 +186,7 @@ function CommentForm({
           type="email"
           autoComplete="email"
           value={email}
-          onChange={(event) => setEmail(event.target.value)}
+          onChange={(event) => write({ email: event.target.value })}
         />
       </p>
       <p className="cr-field">
@@ -178,7 +197,7 @@ function CommentForm({
           required
           readOnly={outcome.kind === "sending"}
           value={text}
-          onChange={(event) => setText(event.target.value)}
+          onChange={(event) => write({ text: event.target.value })}
         />
       </p>
       <p className="cr-send">
@@ -186,7 +205,12 @@ function CommentForm({
           {outcome.kind === "sending" ? t("Sending…") : t("Send")}
         </button>
         {onCancel && (
-          <button type="button" className="cr-textknob" onClick={onCancel}>
+          <button type="button" className="cr-textknob"
+            onClick={() => {
+              drafts.delete(draftKey);
+              onCancel();
+            }}
+          >
             {t("Cancel")}
           </button>
         )}
@@ -197,6 +221,16 @@ function CommentForm({
       </p>
     </form>
   );
+}
+
+// The new comment stands above the form, often out of the window: go there, or it looks lost.
+function showComment(id: string): void {
+  const comment = document.getElementById(`comment-${id}`);
+  if (comment) {
+    comment.tabIndex = -1;
+    comment.focus({ preventScroll: true });
+    comment.scrollIntoView(); // At the top: the dock covers the bottom of the window.
+  }
 }
 
 // Django renders a reply button and an empty slot below every comment. The
@@ -226,7 +260,7 @@ export function CommentForms() {
     setReplyTo(null);
     opener.current?.focus();
   };
-  const posted = async (held: boolean, parent: number | null) => {
+  const posted = async (held: boolean, parent: number | null, commentId?: string) => {
     // A held comment is not on the page yet, and its form keeps the notice readable.
     if (held) {
       return;
@@ -234,19 +268,24 @@ export function CommentForms() {
     if (parent !== null) {
       setReplyTo(null);
     }
+    // Somebody who is already writing a reply stays there.
+    const writesReply = parent === null && document.activeElement?.closest('[id^="cr-reply-"]');
     const refreshed = await refreshElement(LIST_ID).catch(() => false);
     if (refreshed && parent === null && replyTo) {
       // A reply somebody is still writing moves into the new list with its text.
       document.getElementById(replyTo.slot.id)?.replaceWith(replyTo.slot);
     }
+    if (refreshed && commentId && !writesReply) {
+      showComment(commentId);
+    }
   };
 
   return (
     <>
-      <CommentForm parent={null} onPosted={(held) => void posted(held, null)} />
+      <CommentForm parent={null} onPosted={(held, id) => void posted(held, null, id)} />
       {replyTo &&
         createPortal(
-          <CommentForm parent={replyTo.id} onPosted={(held) => void posted(held, replyTo.id)} onCancel={close} />,
+          <CommentForm parent={replyTo.id} onPosted={(held, id) => void posted(held, replyTo.id, id)} onCancel={close} />,
           replyTo.slot,
           replyTo.id,
         )}

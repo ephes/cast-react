@@ -1139,6 +1139,28 @@ def test_order_of_videos_and_embeds():
 
 
 @pytest.mark.parametrize(
+    ("attributes", "expected"),
+    [
+        ('width="200" height="113" src="a"', 'style="aspect-ratio: 200 / 113" width="200" height="113" src="a"'),
+        ("height=315 width=560px", 'style="aspect-ratio: 560 / 315" height=315 width=560px'),
+        ('width="100%" height="152"', 'style="height: 152px" width="100%" height="152"'),
+        (
+            'style="border: 0" width="4" height="3"',
+            'style="aspect-ratio: 4 / 3; border: 0" width="4" height="3"',
+        ),
+        ('width="560" height="100%"', 'width="560" height="100%"'),
+        ('src="a?width=4&amp;height=3"', 'src="a?width=4&amp;height=3"'),
+        ('data-width="4" data-height="3"', 'data-width="4" data-height="3"'),
+    ],
+    ids=["embed", "without quotes", "full width", "own style", "no height", "address", "data"],
+)
+def test_embedded_pages_keep_their_shape(attributes, expected):
+    text = f'<iframe loading="lazy" {attributes}></iframe>'
+    result = order_pictures(text, first_is_visible=False)
+    assert " ".join(result.split()).replace(' loading="lazy"', "") == f"<iframe {expected}></iframe>"
+
+
+@pytest.mark.parametrize(
     "text",
     [
         """<iframe loading="lazy" srcdoc="<img src='x'>"></iframe>""",

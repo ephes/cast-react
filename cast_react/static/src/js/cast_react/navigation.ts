@@ -198,8 +198,8 @@ function swapRegions(next: Document): boolean {
     region.replaceWith(document.importNode(replacement as HTMLElement, true));
   }
   if (focused && !focused.isConnected) {
-    // The reader used one of the replaced choices: stay at its place in the sentence.
-    const place = focused.id || focused.closest("details")?.querySelector("summary")?.id;
+    // The reader used one of the replaced choices: stay at its place in the sentence. Its menu is closed now.
+    const place = focused.closest("details")?.querySelector("summary")?.id || focused.id;
     document.getElementById(place || MAIN_ID)?.focus({ preventScroll: true });
   }
   document.dispatchEvent(new CustomEvent("cr:regions", { detail: next }));
