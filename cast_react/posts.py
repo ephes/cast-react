@@ -4,6 +4,7 @@ django-cast's view context holds the posts; this module derives the rest from
 them, with one query for the episodes of a list page.
 """
 
+import logging
 import re
 from collections.abc import Callable, Iterable, Iterator
 from operator import attrgetter
@@ -14,9 +15,10 @@ from cast.player import build_player_payload
 from django.db.models import Count
 from django.db.models.functions import TruncMonth
 from wagtail.images import get_image_model
-from wagtail.images.models import SourceImageIOError
 
 from cast_react import discs
+
+logger = logging.getLogger(__name__)
 
 
 def link_blog(posts: Iterable[Any], blog: Any) -> None:
@@ -88,8 +90,9 @@ def cover_pictures(
     for image in get_image_model().objects.filter(pk__in=ids).prefetch_renditions(*specs):
         try:
             renditions = image.get_renditions(*specs)
-        except SourceImageIOError:
-            continue  # The file is gone; the disc shows the day instead.
+        except Exception:  # The file is gone or broken, or the storage does not answer.
+            logger.warning("Could not create the cover sizes of image %s", image.pk, exc_info=True)
+            continue  # The disc shows the day instead.
         squares = [renditions[spec] for spec in specs]
         srcset = ", ".join(f"{address(square)} {square.width}w" for square in squares)
         pictures[image.pk] = {"src": address(squares[0]), "srcset": srcset}

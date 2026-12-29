@@ -16,6 +16,8 @@
   chapters in the colours of the disc. Chapters, the colours of the disc and
   transcript times play at a click. The dock names the current chapter and
   keeps an episode playing while you move through the site.
+- A cover picture whose file is broken no longer takes down a list; its post
+  shows the day instead.
 - Pictures, videos and embedded pages inside a text load when they come near
   the screen, and pictures name the width they really have. Before, all of them
   competed with the picture in the disc for the connection. That picture has a

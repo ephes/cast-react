@@ -957,6 +957,25 @@ def test_cover_picture_sits_in_the_disc_of_a_written_post(client, podcast):
     assert cast_react_tags.cast_react_cover(post) is None
 
 
+@pytest.mark.parametrize("cut", [0, 60, -20], ids=["empty", "header only", "truncated"])
+def test_list_survives_a_broken_cover_picture(client, podcast, cut):
+    blog, _episode, _audio = podcast
+    photo = BytesIO()
+    PillowImage.effect_noise((400, 400), 60).convert("RGB").save(photo, "JPEG")
+    broken, sound = (devdata.create_post(blog=blog, num=number, body=json.dumps([])) for number in (2, 3))
+    for post in (broken, sound):
+        post.cover_image = devdata.create_image()
+        post.save()
+    file = broken.cover_image.file
+    with file.storage.open(file.name, "wb") as original:
+        original.write(photo.getvalue()[:cut])
+    response = client.get(blog.url)
+    assert response.status_code == 200
+    html = response.content.decode()
+    assert broken.title in html
+    assert html.count('class="cr-hub cr-cover"') == 1
+
+
 @needs_page_pictures
 def test_large_cover_picture_can_come_from_the_site(client, podcast):
     blog, _episode, _audio = podcast
