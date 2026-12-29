@@ -395,6 +395,16 @@ def in_sentence(items, last_word) -> SafeString:
     return format_html("{} {} {}", first, last_word, items[-1])
 
 
+# Up to this length a name fits in a line on the narrowest phone, so the style sheet keeps it in one piece.
+LONG_NAME = 18
+
+
+@register.filter
+def cast_react_long(name) -> SafeString:
+    """The class for a name in a sentence that may need more than one line."""
+    return mark_safe(' class="cr-long"') if len(str(name)) > LONG_NAME else SafeString("")
+
+
 @register.simple_tag
 def cast_react_links(links, last_word) -> SafeString:
     items = [
@@ -418,7 +428,14 @@ def cast_react_people(contributors):
             else mark_safe(discs.name_disc(name))
         )
         if assignment.href:
-            person = format_html('<a href="{}" data-cr-person="{}">{}{}</a>', assignment.href, name, picture, name)
+            person = format_html(
+                '<a href="{}"{} data-cr-person="{}">{}{}</a>',
+                assignment.href,
+                cast_react_long(name),
+                name,
+                picture,
+                name,
+            )
         else:
             person = format_html('<span data-cr-person="{}">{}{}</span>', name, picture, name)
         everybody.append(person)
@@ -461,8 +478,9 @@ def cast_react_topics(context, page) -> SafeString:
     topics += [("tag_facets", tag) for tag in page.tags.all()]
     links = [
         format_html(
-            '<a href="{}#cr-search">{}</a>',  # To the results, past the large name of the blog.
+            '<a href="{}#cr-search"{}>{}</a>',  # To the results, past the large name of the blog.
             keep_react_preview(f"{base}?{urlencode({key: topic.slug})}", context.get("request")),
+            cast_react_long(topic.name),
             topic.name,
         )
         for key, topic in topics

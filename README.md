@@ -333,7 +333,9 @@ just test           # pytest
 
 `tests/test_browser.py` opens the theme in WebKit (the engine of Safari),
 Firefox and Chromium at the width of a phone and of a desktop, which takes
-about a minute. Install the browsers once, or the test is skipped:
+about a minute. A second test there fills a podcast with very long words and
+fails if any text leaves the page or its box at 320, 390 or 768 px in WebKit or
+Chromium. Install the browsers once, or the tests are skipped:
 
 ```shell
 npx playwright-core install webkit firefox chromium

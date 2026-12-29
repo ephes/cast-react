@@ -340,6 +340,11 @@ def test_people_of_an_episode_are_a_sentence():
     assert '<a href="/mara/" data-cr-person="Mara &lt;M&gt;"><img src="/media/mara.jpg"' in html
     assert '<span data-cr-person="Ines"><svg' in html
     assert sentence(person("Ines", "guest"))[0] == "With Ines ."
+    # A name too long for a line on a phone may break.
+    assert (
+        '<a href="/a/" class="cr-long" data-cr-person='
+        in sentence(person("Anna-Magdalena Beispiel", "host", "/a/"))[1]
+    )
     assert sentence()[0] == ""
 
 

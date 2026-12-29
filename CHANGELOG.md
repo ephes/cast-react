@@ -20,6 +20,10 @@
   one pressed a choice. The keys of the player work there after a click, too.
 - The title in the dock leads back to the episode without ending the sound, also
   from a page beside the blog, such as an imprint.
+- A very long word no longer sticks out of the page or gets cut off: in the
+  name of a site, a guest, a speaker, a category or a topic, in a chapter and
+  below a picture. A long name of a site stops before the appearance button.
+  On phones, answers from the fifth level on move no further in.
 - The picture viewer starts at its close button, a download of an Opus file is
   called "Opus", and the header no longer links the blog it belongs to.
 - A cover picture whose file is broken no longer takes down a list; its post

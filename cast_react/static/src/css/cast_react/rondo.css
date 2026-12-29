@@ -292,6 +292,18 @@ body {
   font: 400 clamp(1.0625rem, 0.9rem + 0.3vw, 1.45rem) / 1.62 var(--read);
   overflow-wrap: break-word;
 }
+/* A very long word breaks here too. In a flex or grid row it would widen the row instead. */
+.cr-home,
+.cr-ways,
+.cr-tags,
+.cr-now,
+.cr-chapters,
+.cr-speaker,
+.cr-turn-of,
+.cr-message,
+.cr-viewer figcaption {
+  overflow-wrap: anywhere;
+}
 h1,
 h2,
 h3,
@@ -784,7 +796,8 @@ a:hover {
 
 /* 7 Sentences --------------------------------------------------------------- */
 
-.cr-say a {
+/* Short names stay in one piece. Long ones (LONG_NAME in cast_react_tags.py) may need two lines. */
+.cr-say a:not(.cr-long) {
   white-space: nowrap;
 }
 .cr-say {
@@ -881,6 +894,9 @@ a:hover {
   list-style: none;
   text-decoration: underline 3px var(--ink);
   text-underline-offset: 0.22em;
+}
+.cr-pick > summary:not(.cr-long),
+.cr-pick-link {
   white-space: nowrap;
 }
 .cr-pick > summary::-webkit-details-marker {
@@ -1325,6 +1341,8 @@ a:hover {
 .cr-now span:last-child {
   color: var(--soft);
   font-weight: 400;
+}
+.cr-now span + span {
   white-space: nowrap;
 }
 .cr-knobs {
@@ -1452,7 +1470,7 @@ a:hover {
 img.cr-face {
   background: #efebf0;
 }
-.cr-with a {
+.cr-with a:not(.cr-long) {
   white-space: nowrap;
 }
 .cr-jump {
@@ -1618,6 +1636,7 @@ img.cr-face {
   font-weight: 700;
 }
 .cr-who button {
+  flex: none;
   color: var(--soft);
   font-feature-settings: "tnum";
   font-weight: 400;
@@ -2087,6 +2106,14 @@ mark {
     .cr-prose :is(a, h1, h2, h3, h4, code, pre) {
       hyphens: manual;
     }
+    /* Safari only: a syllable that is wider than its column sticks out there and is cut off. In the
+       narrowest columns words break anywhere instead. */
+    @supports (font: -apple-system-body) {
+      .cr-prose .cast-gallery-caption,
+      .cr-note .cr-note .cr-note .cr-prose {
+        hyphens: manual;
+      }
+    }
   }
   .cr-page {
     --disc: min(50vw, 15rem);
@@ -2155,6 +2182,12 @@ mark {
 .cr-note .cr-note > .cr-disc {
   width: 2.25rem;
   height: 2.25rem;
+}
+/* From the fifth level on, answers on a phone move no further in. Nothing would be left of their column. */
+@media (width < 40rem) {
+  .cr-note .cr-note .cr-note .cr-note > .cr-talk {
+    grid-column: 1 / -1;
+  }
 }
 .cr-note .cr-form {
   margin-block: 1rem 2rem;
@@ -2233,6 +2266,10 @@ mark {
 }
 
 @media (width < 56rem) {
+  /* A long name stops before the button of the appearance menu. */
+  .cr-home {
+    padding-inline-end: 3.5rem;
+  }
   .cr-episode > .cr-head {
     padding-block-start: 0;
   }
@@ -2273,6 +2310,7 @@ mark {
   }
   .cr-top-inner .cr-home {
     flex: none;
+    max-width: 60%;
   }
   .cr-top-inner .cr-ways {
     flex: 1;
