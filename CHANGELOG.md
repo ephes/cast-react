@@ -18,6 +18,8 @@
   keeps an episode playing while you move through the site.
 - The menus for topics and months work in Safari, where they closed as soon as
   one pressed a choice. The keys of the player work there after a click, too.
+- Clearing the search field while its results are still loading keeps the whole
+  list. Before, a slow answer brought the cleared search back.
 - The title in the dock leads back to the episode without ending the sound, also
   from a page beside the blog, such as an imprint.
 - A very long word no longer sticks out of the page or gets cut off: in the

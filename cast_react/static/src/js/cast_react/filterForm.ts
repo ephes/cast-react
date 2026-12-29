@@ -3,7 +3,7 @@
 // come while somebody types, and only the results change, not the page. Every
 // state has its own address (`?search=…&tag_facets=…`) that can be bookmarked.
 
-import { visit } from "./navigation";
+import { abandonSearch, visit } from "./navigation";
 
 const SEARCH_DELAY_MS = 400;
 const FORM_SELECTOR = "form[data-cr-filters]";
@@ -30,7 +30,9 @@ function showResults(form: HTMLFormElement, replace = false): void {
   window.clearTimeout(searchTimer);
   const href = filterHref(form);
   if (new URL(href, window.location.href).href !== window.location.href) {
-    void visit(href, { results: true, replace });
+    // The form for a period has no search field.
+    const search = form.querySelector('input[type="search"]') !== null;
+    void visit(href, { results: true, search, replace });
   }
 }
 
@@ -96,6 +98,8 @@ export function startFilterForm(): void {
     const control = event.target as HTMLInputElement;
     if (form && control.type === "search") {
       window.clearTimeout(searchTimer);
+      // An answer that is still on its way belongs to words that are gone.
+      abandonSearch();
       // While somebody types, "back" should not step through every pause.
       const replace = new URLSearchParams(window.location.search).has("search");
       searchTimer = window.setTimeout(() => form.isConnected && showResults(form, replace), SEARCH_DELAY_MS);

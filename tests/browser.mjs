@@ -122,6 +122,28 @@ const checks = {
     await press('button[form="cr-period"]');
     await page.waitForURL(/date_after=2020-01-01/);
   },
+  "a slow answer does not bring back a cleared search": async (page) => {
+    await open(page, podcast);
+    let release;
+    const released = new Promise((resolve) => (release = resolve));
+    await page.route(/search=radio/, async (route) => {
+      await released;
+      await route.continue();
+    });
+    const asked = page.waitForRequest(/search=radio/);
+    await page.locator("#cr-search-field").pressSequentially("radio");
+    await asked;
+    await page.locator("#cr-search-field").fill("");
+    await page.waitForTimeout(500); // Longer than the pause that starts a search.
+    const answered = page.waitForResponse(/search=radio/);
+    release();
+    await (await answered).finished();
+    await page.waitForTimeout(300);
+    const rows = await page.locator(".cr-row [data-cr-play]").count();
+    if (page.url() !== podcast || rows === 0) {
+      throw new Error(`${rows} episodes at ${page.url()}`);
+    }
+  },
   "the play button of the list": async (page, press) => {
     await open(page, podcast);
     await press(".cr-row [data-cr-play]");

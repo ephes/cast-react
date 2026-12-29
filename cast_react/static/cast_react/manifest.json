@@ -1,6 +1,6 @@
 {
-  "_app-Ttye2IqY.js": {
-    "file": "app-Ttye2IqY.js",
+  "_app-D9v4z-Nu.js": {
+    "file": "app-D9v4z-Nu.js",
     "name": "app",
     "dynamicImports": [
       "js/cast_react/islands.tsx"
@@ -31,21 +31,21 @@
     "src": "fonts/imbue-black-latin.woff2"
   },
   "js/cast_react/islands.tsx": {
-    "file": "islands-C2K_KgFA.js",
+    "file": "islands-cdFBQrsQ.js",
     "name": "islands",
     "src": "js/cast_react/islands.tsx",
     "isDynamicEntry": true,
     "imports": [
-      "_app-Ttye2IqY.js"
+      "_app-D9v4z-Nu.js"
     ]
   },
   "js/cast_react/main.ts": {
-    "file": "main-Ygqy0rQp.js",
+    "file": "main-DXstH3sq.js",
     "name": "main",
     "src": "js/cast_react/main.ts",
     "isEntry": true,
     "imports": [
-      "_app-Ttye2IqY.js"
+      "_app-D9v4z-Nu.js"
     ],
     "css": [
       "main-D-vTWfhk.css"

@@ -36,6 +36,8 @@ let hooks: PageHooks = { leave: () => undefined, enter: () => undefined };
 let entryKey = "initial";
 let entryCounter = 0;
 let ticket = 0;
+// The ticket of the last visit that came from the search field.
+let searchTicket = 0;
 let shownHref = "";
 let hoverTimer: number | undefined;
 // Styles and scripts inside the page that the browser loaded, if that was a page beside the blog.
@@ -225,6 +227,8 @@ interface VisitOptions {
   replace?: boolean;
   // Keep the page and exchange only its results (filters, search).
   results?: boolean;
+  // This visit comes from the search field, and `abandonSearch` may take it back.
+  search?: boolean;
   fresh?: boolean;
   restored?: boolean;
   // This address comes from a redirect; another one is left to the browser.
@@ -235,6 +239,13 @@ interface VisitOptions {
 function abandonVisit(): void {
   ticket += 1;
   document.documentElement.classList.remove("cr-navigating");
+}
+
+// The words in the search field changed. Any other visit goes on.
+export function abandonSearch(): void {
+  if (searchTicket === ticket) {
+    abandonVisit();
+  }
 }
 
 function newEntryKey(): string {
@@ -256,6 +267,9 @@ async function show(
 ): Promise<"shown" | "superseded" | "failed" | Redirect> {
   ticket += 1;
   const mine = ticket;
+  if (options.search) {
+    searchTicket = mine;
+  }
   const href = pageHref(url);
   const busy = window.setTimeout(() => {
     if (mine === ticket) {

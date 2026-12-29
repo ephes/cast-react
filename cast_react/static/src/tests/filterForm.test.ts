@@ -1,6 +1,6 @@
 import { filterHref, startFilterForm } from "@/filterForm";
 import { forgetPages, startNavigation } from "@/navigation";
-import { pageHtml, plainClick, serve, showPage, tick } from "./page";
+import { htmlResponse, pageHtml, plainClick, serve, showPage, tick } from "./page";
 
 function listPage(search = "", tag = "", row = "all"): string {
   return pageHtml({
@@ -17,6 +17,26 @@ function listPage(search = "", tag = "", row = "all"): string {
 const form = () => document.querySelector<HTMLFormElement>("form")!;
 const search = () => form().querySelector<HTMLInputElement>('[type="search"]')!;
 const results = () => document.querySelector('[data-cr-region="results"]')?.firstChild?.textContent;
+
+function type(value: string): void {
+  search().focus();
+  search().value = value;
+  search().dispatchEvent(new Event("input", { bubbles: true }));
+}
+
+// The server answers only when `answer` is called.
+function serveSlowly(html: string): { fetchMock: ReturnType<typeof vi.fn>; answer: () => Promise<void> } {
+  let respond: (response: Response) => void = () => undefined;
+  const fetchMock = vi.fn(() => new Promise<Response>((resolve) => (respond = resolve)));
+  vi.stubGlobal("fetch", fetchMock);
+  return {
+    fetchMock,
+    answer: async () => {
+      respond(htmlResponse(html));
+      await tick();
+    },
+  };
+}
 
 beforeAll(() => {
   startNavigation({ leave: () => undefined, enter: () => undefined });
@@ -85,4 +105,49 @@ it("asks for nothing when the address stays the same", async () => {
   form().dispatchEvent(new Event("submit", { bubbles: true, cancelable: true }));
   await tick();
   expect(fetchMock).not.toHaveBeenCalled();
+});
+
+it.each([
+  ["after the pause", 450],
+  ["at once", 0],
+])("does not bring back a search that was cleared before its answer came (%s)", async (_when, pause) => {
+  const { fetchMock, answer } = serveSlowly(listPage("radio", "", "radio"));
+  const before = window.history.length;
+  type("radio");
+  await tick(450);
+  expect(fetchMock).toHaveBeenCalledTimes(1);
+  type("");
+  await tick(pause);
+  await answer();
+  await tick(450);
+  expect(search().value).toBe("");
+  expect(window.location.search).toBe("");
+  expect(results()).toBe("all");
+  expect(window.history.length).toBe(before);
+  expect(document.documentElement.classList.contains("cr-navigating")).toBe(false);
+});
+
+it.each([
+  ["topic", "?tag_facets=audio", () => plainClick(document.querySelector("a[data-cr-results-link]"))],
+  [
+    "period",
+    "?date_after=2026-01-01",
+    () => {
+      document.body.insertAdjacentHTML(
+        "beforeend",
+        '<form data-cr-filters action="/show/"><input type="date" name="date_after" value="2026-01-01"></form>',
+      );
+      document
+        .querySelector("body > form")!
+        .dispatchEvent(new Event("submit", { bubbles: true, cancelable: true }));
+    },
+  ],
+])("still follows a chosen %s when somebody clears the search", async (_choice, query, choose) => {
+  const { answer } = serveSlowly(listPage("", "", "one"));
+  choose();
+  type("");
+  await tick(450);
+  await answer();
+  expect(window.location.search).toBe(query);
+  expect(results()).toBe("one");
 });
