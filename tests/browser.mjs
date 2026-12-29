@@ -1,9 +1,9 @@
 // What only real browsers show: focus, taps and sound that outlives a page. Safari's engine differs most.
-// Run by test_browser.py: node tests/browser.mjs <address of the episode> <address of its podcast>
+// Run by test_browser.py: node tests/browser.mjs <address of the episode> <address of its podcast> <address of the sound server>
 import { existsSync } from "node:fs";
 import * as playwright from "playwright-core";
 
-const [, , episode, podcast] = process.argv;
+const [, , episode, podcast, sounds] = process.argv;
 const problems = [];
 const done = [];
 
@@ -39,6 +39,74 @@ const open = async (page, address) => {
 };
 const time = (page) => page.evaluate(() => window.crAudio?.currentTime ?? 0);
 const plays = (page) => page.waitForFunction(() => window.crAudio && !window.crAudio.paused && window.crAudio.currentTime > 0);
+
+// The episode with other audio files; SoundHandler in test_browser.py knows the names.
+const openWith = async (page, names, query) => {
+  await page.request.get(`${sounds}/start`);
+  const sources = names.map((name) => ({ type: "audio/wav", src: `${sounds}/${name}.wav` }));
+  await page.addInitScript((sources) => {
+    const parse = JSON.parse;
+    JSON.parse = (...args) => {
+      const value = parse(...args);
+      return value?.sources ? { ...value, sources } : value;
+    };
+  }, sources);
+  // The player waits long for data. Nobody wants to wait for that here.
+  await page.addInitScript(() => {
+    const wait = window.setTimeout;
+    window.setTimeout = (run, delay, ...rest) => wait.call(window, run, delay >= 20000 ? delay / 10 : delay, ...rest);
+  });
+  await open(page, episode + query);
+};
+const playsFrom = (page, start) =>
+  page.waitForFunction(
+    (start) =>
+      window.crAudio?.currentTime > start &&
+      document.querySelector(".cr-player [data-cr-play]").dataset.state === "playing" &&
+      !document.querySelector(".cr-trouble"),
+    start,
+  );
+const saysTrouble = async (page) => {
+  await page.locator(".cr-trouble").waitFor();
+  await page.waitForTimeout(500); // It has to stay.
+  const state = await page.locator(".cr-player [data-cr-play]").getAttribute("data-state");
+  if (state !== "error" || !(await page.locator(".cr-trouble").isVisible())) {
+    throw new Error(`the message is gone, the button says ${state}`);
+  }
+};
+
+const soundChecks = {};
+for (const fault of ["missing", "damaged"]) {
+  soundChecks[`the second file takes over from a ${fault} one`] = async (page, press) => {
+    await openWith(page, [fault, "good"], "?t=7");
+    await press(".cr-player [data-cr-play]");
+    await playsFrom(page, 7);
+  };
+}
+soundChecks["no file works, then another try"] = async (page, press) => {
+  await openWith(page, ["damaged", "missing"], "?t=7");
+  await press(".cr-player [data-cr-play]");
+  await saysTrouble(page);
+  await page.request.get(`${sounds}/mend`);
+  await press(".cr-player [data-cr-play]");
+  await playsFrom(page, 7);
+};
+for (const fault of ["gone", "lost"]) {
+  soundChecks[`a file is ${fault} in the middle, then another try`] = async (page, press) => {
+    await openWith(page, [fault, "good"], "?t=7");
+    await press(".cr-player [data-cr-play]");
+    await playsFrom(page, 7);
+    await page.request.get(`${sounds}/break`);
+    await saysTrouble(page);
+    const [stopped, source] = await page.evaluate(() => [Number(document.querySelector(".cr-seek input").value), window.crAudio.src]);
+    if (stopped < 7 || !source.includes(fault)) {
+      throw new Error(`stopped at ${stopped} in ${source}`);
+    }
+    await page.request.get(`${sounds}/mend`);
+    await press(".cr-player [data-cr-play]");
+    await playsFrom(page, stopped);
+  };
+}
 
 const checks = {
   "a month filters the list": async (page, press) => {
@@ -98,6 +166,9 @@ for (const name of ["webkit", "firefox", "chromium"]) {
     for (const [title, steps] of Object.entries(checks)) {
       await check(title, browser, width, steps);
     }
+  }
+  for (const [title, steps] of Object.entries(soundChecks)) {
+    await check(title, browser, 1280, steps);
   }
   await browser.close();
   done.push(name);

@@ -254,6 +254,11 @@ In the browser:
   the part (`player`, `transcript` or `comment-form`) that takes its place.
   The transcript loads when it is opened, the dock with the first playback and
   the picture viewer with the first click on a picture.
+- The player uses the formats that the browser says it can play, in the order of
+  the payload. If a file does not load, it goes on with the next one at the same
+  moment. If a file breaks off in the middle, or no data arrives for 20 seconds,
+  it shows a message; pressing play starts again with the first format, from
+  where the sound stopped.
 
 API endpoints used: the player transcript (`cast:api:audio_player_transcript`)
 and the comment post URL (`comments-post-comment-ajax`).
@@ -332,8 +337,8 @@ just test           # pytest
 ```
 
 `tests/test_browser.py` opens the theme in WebKit (the engine of Safari),
-Firefox and Chromium at the width of a phone and of a desktop, which takes
-about a minute. A second test there fills a podcast with very long words and
+Firefox and Chromium at the width of a phone and of a desktop, and plays audio
+files that are missing, damaged or break off, which takes about two minutes. A second test there fills a podcast with very long words and
 fails if any text leaves the page or its box at 320, 390 or 768 px in WebKit or
 Chromium. Install the browsers once, or the tests are skipped:
 

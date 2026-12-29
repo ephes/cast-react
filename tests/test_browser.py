@@ -1,9 +1,14 @@
 """The theme in real browsers. Needs `npx playwright-core install webkit firefox chromium` once."""
 
 import json
+import re
 import shutil
 import subprocess
+import threading
+import time
+import wave
 from datetime import timedelta
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from io import BytesIO
 from pathlib import Path
 
@@ -38,6 +43,72 @@ def imprint(request):
 urlpatterns = [path("files/<path:path>", serve_media), path("imprint/", imprint), *theme_urlpatterns]
 
 
+class SoundHandler(BaseHTTPRequestHandler):
+    """Serves `/<name>.wav`, a minute of silence at twice the speed of listening.
+
+    "missing" and "damaged" are what they say. "gone" and "lost" are in order until `/break`: then the connection
+    ends in the middle, and a new one finds no file or gets no answer. `/mend` puts everything in order.
+    """
+
+    protocol_version = "HTTP/1.1"
+
+    def log_message(self, *args):
+        pass
+
+    def answer(self, status, length=0, **headers):
+        self.send_response(status)
+        for name, value in ({"Content_Length": length} | headers).items():
+            self.send_header(name.replace("_", "-"), str(value))
+        self.end_headers()
+
+    def do_GET(self):
+        name = self.path.strip("/").removesuffix(".wav")
+        if name in ("start", "break", "mend"):
+            self.server.phase = name
+            return self.answer(200)
+        phase = self.server.phase
+        if phase == "break" and name == "lost":
+            self.close_connection = True
+            return None
+        if (phase == "break" and name == "gone") or (phase != "mend" and name == "missing"):
+            return self.answer(404)
+        body = b"damaged" * 1000 if phase != "mend" and name == "damaged" else self.server.sound
+        asked = re.match(r"bytes=(\d+)-(\d*)", self.headers.get("Range", "bytes=0-"))
+        start, end = int(asked[1]), min(int(asked[2] or len(body)), len(body) - 1)
+        part = body[start : end + 1]
+        content_range = f"bytes {start}-{end}/{len(body)}"
+        try:
+            self.answer(206, len(part), Content_Type="audio/wav", Content_Range=content_range, Accept_Ranges="bytes")
+            self.wfile.write(part[:64000])
+            for position in range(64000, len(part), 8000):
+                time.sleep(0.25)
+                if self.server.phase == "break":
+                    self.close_connection = True
+                    return None
+                self.wfile.write(part[position : position + 8000])
+        except OSError:
+            self.close_connection = True  # The browser has read enough.
+        return None
+
+
+@pytest.fixture
+def sound_server():
+    file = BytesIO()
+    with wave.open(file, "wb") as sound:
+        sound.setnchannels(1)
+        sound.setsampwidth(2)
+        sound.setframerate(8000)
+        sound.writeframes(bytes(16000 * 60))
+    server = ThreadingHTTPServer(("127.0.0.1", 0), SoundHandler)
+    server.daemon_threads = True
+    server.sound = file.getvalue()
+    server.phase = "start"
+    threading.Thread(target=server.serve_forever, daemon=True).start()
+    yield f"http://127.0.0.1:{server.server_port}"
+    server.shutdown()
+    server.server_close()
+
+
 needs_browsers = pytest.mark.skipif(
     not (shutil.which("node") and (ROOT / "node_modules/playwright-core").exists()), reason="needs playwright-core"
 )
@@ -45,7 +116,7 @@ needs_browsers = pytest.mark.skipif(
 
 def assert_no_problems(script, *addresses):
     result = subprocess.run(
-        ["node", f"tests/{script}", *addresses], cwd=ROOT, capture_output=True, text=True, timeout=240
+        ["node", f"tests/{script}", *addresses], cwd=ROOT, capture_output=True, text=True, timeout=480
     )
     assert result.returncode == 0, result.stderr
     report = json.loads(result.stdout.splitlines()[-1])
@@ -57,13 +128,13 @@ def assert_no_problems(script, *addresses):
 @needs_browsers
 @pytest.mark.urls(__name__)
 @pytest.mark.django_db(transaction=True, serialized_rollback=True)
-def test_theme_in_real_browsers(podcast, live_server, settings):  # noqa: F811
+def test_theme_in_real_browsers(podcast, live_server, sound_server, settings):  # noqa: F811
     settings.MEDIA_URL = "/files/"
     blog, episode, audio = podcast
     audio.mp3 = SimpleUploadedFile("silence.mp3", SILENCE * 2300, content_type="audio/mpeg")
     audio.save(duration=False, cache_file_sizes=False)
     Audio.objects.filter(pk=audio.pk).update(duration=timedelta(minutes=1))
-    assert_no_problems("browser.mjs", live_server.url + episode.url, live_server.url + blog.url)
+    assert_no_problems("browser.mjs", live_server.url + episode.url, live_server.url + blog.url, sound_server)
 
 
 @needs_browsers

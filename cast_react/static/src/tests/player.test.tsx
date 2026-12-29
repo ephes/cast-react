@@ -5,7 +5,7 @@ import { startNeedles } from "@/needle";
 import { MiniPlayer } from "@/player/MiniPlayer";
 import { Player } from "@/player/Player";
 import { Transcript } from "@/player/Transcript";
-import { getPlayerState, pause, play, resetPlayerForTests, seek, unloadTrack } from "@/player/store";
+import { getPlayerState, pause, play, resetPlayerForTests, seek, toggle, unloadTrack } from "@/player/store";
 import { forgetTracks } from "@/tracks";
 import { FakeAudio, FakeIntersectionObserver, TRACK, cleanup, click, jsonResponse, render, settle } from "./helpers";
 import { pageHtml, showPage } from "./page";
@@ -155,6 +155,206 @@ describe("Player", () => {
       FakeAudio.instances[0].ready(600);
     });
     expect(FakeAudio.instances[0].currentTime).toBe(200);
+  });
+});
+
+describe("files that do not load", () => {
+  const BOTH = {
+    ...TRACK,
+    sources: [
+      { type: "audio/ogg", src: "/media/episode.oga" },
+      { type: "audio/mpeg", src: "/media/episode.mp3" },
+      { type: "audio/mpeg", src: "/media/episode-2.mp3" },
+    ],
+  };
+  const FIRST = "/media/episode.mp3";
+  const SECOND = "/media/episode-2.mp3";
+
+  // Like a browser: a new file clears the error, the position and the play() that waits for sound.
+  class LoadingAudio extends FakeAudio {
+    loaded: string[] = [];
+    private refuse?: (reason: DOMException) => void;
+    override get src(): string {
+      return this.file;
+    }
+    override set src(value: string) {
+      this.file = value;
+      if (value) {
+        this.loaded.push(value);
+      }
+      this.error = null;
+      this.currentTime = 0;
+      this.readyState = 0;
+      this.paused = true;
+    }
+    override play(): Promise<void> {
+      this.paused = false;
+      this.dispatchEvent(new Event("play"));
+      return new Promise((_, reject) => {
+        this.refuse = reject;
+      });
+    }
+    async fail(code = 4): Promise<void> {
+      await act(async () => {
+        this.error = { code };
+        this.paused = true; // Chromium does so without a "pause" event.
+        this.refuse?.(new DOMException("", "NotSupportedError"));
+        await Promise.resolve(); // Safari rejects before the event.
+        await Promise.resolve();
+        this.dispatchEvent(new Event("error"));
+      });
+    }
+    start(): void {
+      this.ready(600);
+      this.dispatchEvent(new Event("playing"));
+    }
+  }
+
+  beforeEach(() => vi.stubGlobal("Audio", LoadingAudio));
+
+  async function start(options: { startAt?: number } = {}) {
+    const view = await render(<Player track={BOTH} />);
+    await act(async () => void play(BOTH, options));
+    return { view, audio: FakeAudio.instances[0] as LoadingAudio };
+  }
+
+  it("goes on with the next one at the same moment", async () => {
+    const { view, audio } = await start({ startAt: 90 });
+    await audio.fail();
+    expect(audio.loaded).toEqual([FIRST, SECOND]);
+    expect(audio.paused).toBe(false);
+    expect(getPlayerState().status).toBe("loading");
+    expect(view.querySelector('[role="alert"]')).toBeNull();
+    await act(async () => audio.start());
+    expect(audio.currentTime).toBe(90);
+    expect(getPlayerState()).toMatchObject({ status: "playing", currentTime: 90 });
+  });
+
+  it("does not start the next one when the listener has paused", async () => {
+    const { audio } = await start();
+    await act(async () => pause());
+    await audio.fail();
+    expect(audio.loaded).toEqual([FIRST, SECOND]);
+    expect(audio.paused).toBe(true);
+    expect(getPlayerState().status).toBe("paused");
+  });
+
+  it("says so when none is left, and the next press tries all of them again", async () => {
+    const { view, audio } = await start({ startAt: 90 });
+    await audio.fail();
+    await audio.fail();
+    expect(getPlayerState().status).toBe("error");
+    expect(view.querySelector('[role="alert"]')?.textContent).toContain("press play again");
+    await act(async () => toggle(BOTH));
+    expect(audio.loaded).toEqual([FIRST, SECOND, FIRST]);
+    expect(view.querySelector('[role="alert"]')).toBeNull();
+    await act(async () => audio.start());
+    expect(audio.currentTime).toBe(90);
+  });
+
+  it("says so when one breaks off in the middle, and the next press goes on from there", async () => {
+    const { view, audio } = await start();
+    await act(async () => audio.start());
+    audio.currentTime = 42;
+    await act(async () => audio.dispatchEvent(new Event("timeupdate")));
+    await audio.fail(2);
+    await act(async () => audio.dispatchEvent(new Event("pause"))); // Chromium, after the error.
+    expect(audio.loaded).toEqual([FIRST]);
+    expect(view.querySelector('[role="alert"]')).not.toBeNull();
+    await act(async () => toggle(BOTH));
+    await act(async () => audio.start());
+    expect(audio.loaded).toEqual([FIRST, FIRST]);
+    expect(audio.currentTime).toBe(42);
+    expect(getPlayerState().status).toBe("playing");
+  });
+
+  it("is not stopped by the late pause of the one before", async () => {
+    const { audio } = await start();
+    await audio.fail();
+    await act(async () => audio.dispatchEvent(new Event("pause")));
+    expect(getPlayerState().status).toBe("loading");
+  });
+
+  // Safari takes a lost connection for the end and shortens the duration to what has arrived.
+  it("takes an end long before the end of the episode for a failure", async () => {
+    const { view, audio } = await start();
+    await act(async () => audio.start());
+    audio.currentTime = audio.duration = 42;
+    await act(async () => {
+      audio.dispatchEvent(new Event("timeupdate"));
+      audio.pause();
+      audio.dispatchEvent(new Event("ended"));
+    });
+    expect(view.querySelector('[role="alert"]')).not.toBeNull();
+    expect(window.localStorage.getItem("cast-react-position-7")).toBe("42");
+    // A jump goes beyond what had arrived.
+    await act(async () => {
+      seek(130);
+      audio.dispatchEvent(new Event("timeupdate"));
+    });
+    expect(getPlayerState()).toMatchObject({ currentTime: 130, duration: 600 });
+    await act(async () => toggle(BOTH));
+    await act(async () => audio.start());
+    expect(audio.currentTime).toBe(130);
+  });
+
+  it("ends without a message at the end", async () => {
+    const { audio } = await start();
+    await act(async () => audio.start());
+    audio.currentTime = 599;
+    await act(async () => {
+      audio.pause();
+      audio.dispatchEvent(new Event("ended"));
+    });
+    expect(getPlayerState().status).toBe("paused");
+  });
+
+  describe("after a long wait", () => {
+    beforeEach(() => void vi.useFakeTimers());
+    afterEach(() => void vi.useRealTimers());
+
+    it("says so when no data comes any more, until the sound goes on", () => {
+      void play(BOTH);
+      const audio = FakeAudio.instances[0];
+      vi.advanceTimersByTime(15000);
+      audio.dispatchEvent(new Event("progress"));
+      vi.advanceTimersByTime(15000);
+      expect(getPlayerState().status).toBe("loading");
+      vi.advanceTimersByTime(5000);
+      expect(getPlayerState().status).toBe("error");
+      audio.dispatchEvent(new Event("playing"));
+      expect(getPlayerState().status).toBe("playing");
+    });
+
+    it("takes the message back after a jump in Safari, which reports no new playing", () => {
+      void play(BOTH);
+      const audio = FakeAudio.instances[0];
+      vi.advanceTimersByTime(20000);
+      Object.assign(audio, { readyState: 4 });
+      audio.dispatchEvent(new Event("timeupdate"));
+      expect(getPlayerState().status).toBe("playing");
+    });
+
+    it("goes on with the next file, which gets its own time", async () => {
+      void play(BOTH);
+      const audio = FakeAudio.instances[0] as LoadingAudio;
+      vi.advanceTimersByTime(25000);
+      expect(getPlayerState().status).toBe("error");
+      await audio.fail();
+      expect(audio.loaded).toEqual([FIRST, SECOND]);
+      expect(audio.paused).toBe(false);
+      vi.advanceTimersByTime(15000);
+      expect(getPlayerState().status).toBe("loading");
+    });
+
+    it("gives the next file its full time when the first one fails late", async () => {
+      void play(BOTH);
+      const audio = FakeAudio.instances[0] as LoadingAudio;
+      vi.advanceTimersByTime(15000);
+      await audio.fail();
+      vi.advanceTimersByTime(15000);
+      expect(getPlayerState().status).toBe("loading");
+    });
   });
 });
 

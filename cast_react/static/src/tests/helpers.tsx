@@ -70,7 +70,7 @@ export function jsonResponse(data: unknown, status = 200): Response {
 // A stand-in for HTMLAudioElement: jsdom does not implement playback.
 export class FakeAudio extends EventTarget {
   static instances: FakeAudio[] = [];
-  src = "";
+  protected file = "";
   preload = "";
   currentTime = 0;
   duration = Number.NaN;
@@ -84,6 +84,14 @@ export class FakeAudio extends EventTarget {
   constructor() {
     super();
     FakeAudio.instances.push(this);
+  }
+
+  get src(): string {
+    return this.file;
+  }
+
+  set src(value: string) {
+    this.file = value;
   }
 
   canPlayType(type: string): string {

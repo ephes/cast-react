@@ -43,6 +43,13 @@
   blog, such as an imprint, and back.
 - After a jump in a running episode, Safari shows the pause sign again as soon
   as the sound goes on.
+- When an audio file is missing, damaged or cannot be reached, the player goes
+  on with the next format of the episode at the same moment. Only when none
+  works it says so, and the play button tries them all again. Before, it gave
+  up after the first file.
+- When a file breaks off in the middle, the player says so and the play button
+  goes on from there. Before, Chrome showed a pause and Safari kept loading or
+  took it for the end of the episode and forgot the moment.
 - The cover picture of a post appears in its disc. An episode names the people
   who speak, and links its topics and files.
 - The entry script holds no code that another script imports. With Django's

@@ -24,6 +24,11 @@ const POSITION_KEY_PREFIX = "cast-react-position-";
 const POSITION_SAVE_INTERVAL_SECONDS = 5;
 // Do not resume right before the end: that would look like a broken player.
 const RESUME_END_MARGIN_SECONDS = 15;
+// MediaError.MEDIA_ERR_SRC_NOT_SUPPORTED: the file is missing, unreachable or unreadable.
+const FILE_UNUSABLE = 4;
+// Safari reports no error when a file breaks off in the middle. After so long without new data
+// the player says so; it takes that back if the sound goes on after all.
+const PATIENCE_MILLISECONDS = 20000;
 
 function readNumber(key: string): number | null {
   try {
@@ -65,14 +70,29 @@ let state: PlayerState = {
 };
 let rateLoaded = false;
 let audio: HTMLAudioElement | null = null;
+// The files of the current track that the browser may be able to play, and the one in use.
+let files: string[] = [];
+let fileIndex = 0;
 let pendingStart: number | null = null;
 let lastSavedAt = 0;
+let patience: number | undefined;
 const listeners = new Set<() => void>();
 
 function setState(patch: Partial<PlayerState>): void {
+  const before = state.status;
   state = { ...state, ...patch };
+  if (state.status !== before) {
+    waitForData();
+  }
   for (const listener of listeners) {
     listener();
+  }
+}
+
+function waitForData(): void {
+  window.clearTimeout(patience);
+  if (state.status === "loading") {
+    patience = window.setTimeout(() => setState({ status: "error" }), PATIENCE_MILLISECONDS);
   }
 }
 
@@ -90,10 +110,10 @@ export function getPlayerState(): PlayerState {
 }
 
 function knownDuration(): number {
-  if (audio && Number.isFinite(audio.duration) && audio.duration > 0) {
-    return audio.duration;
-  }
-  return state.track?.duration ?? 0;
+  const expected = state.track?.duration ?? 0;
+  const measured = audio && Number.isFinite(audio.duration) ? audio.duration : 0;
+  // Safari shortens the duration to what has arrived when the connection is lost.
+  return measured > expected - RESUME_END_MARGIN_SECONDS && measured > 0 ? measured : expected;
 }
 
 function savePosition(force = false): void {
@@ -146,9 +166,11 @@ function ensureAudio(): HTMLAudioElement {
     setState({ duration: knownDuration(), currentTime: element.currentTime });
   });
   element.addEventListener("durationchange", () => setState({ duration: knownDuration() }));
-  // Safari reports no new "playing" after a jump in a running audio, so sound that runs ends "loading" too.
+  // Safari reports no new "playing" after a jump in a running audio, so sound that runs ends "loading" too,
+  // and the message after a long wait.
   const runs = () => {
-    if (state.status === "loading" && !element.paused && !element.seeking && element.readyState >= 3) {
+    const waits = state.status === "loading" || (state.status === "error" && !element.error);
+    if (waits && !element.paused && !element.seeking && element.readyState >= 3) {
       setState({ status: "playing" });
     }
   };
@@ -170,19 +192,43 @@ function ensureAudio(): HTMLAudioElement {
       setState({ status: "loading" });
     }
   });
-  // After unloadTrack() the element still reports a last pause; ignore it.
-  const stopped = () => {
-    if (state.track) {
-      savePosition(true);
+  element.addEventListener("progress", waitForData);
+  element.addEventListener("pause", () => {
+    // After unloadTrack() the element still reports a last pause; ignore it.
+    if (!state.track) {
+      return;
+    }
+    savePosition(true);
+    // Chromium reports a pause after an error, too. By then the next file may be starting.
+    if (element.paused && state.status !== "error") {
       setState({ status: "paused" });
     }
-  };
-  element.addEventListener("pause", stopped);
-  element.addEventListener("ended", stopped);
-  element.addEventListener("error", () => {
-    if (state.track) {
-      setState({ status: "error" });
+  });
+  element.addEventListener("ended", () => {
+    if (!state.track) {
+      return;
     }
+    savePosition(true);
+    // An end long before the end of the episode: Safari has lost the connection.
+    const early = element.currentTime < knownDuration() - RESUME_END_MARGIN_SECONDS;
+    setState({ status: early ? "error" : "paused" });
+  });
+  element.addEventListener("error", () => {
+    if (!state.track) {
+      return;
+    }
+    if (element.error?.code === FILE_UNUSABLE && fileIndex + 1 < files.length) {
+      // Not a failure yet, even if the message after a long wait is there already.
+      const wanted = state.status !== "paused";
+      useFile(element, fileIndex + 1);
+      if (wanted) {
+        setState({ status: "loading" });
+        waitForData();
+        void play();
+      }
+      return;
+    }
+    setState({ status: "error" });
   });
   element.addEventListener("ratechange", () => setState({ rate: element.playbackRate }));
   element.addEventListener("volumechange", () => setState({ muted: element.muted }));
@@ -206,9 +252,16 @@ function ensureAudio(): HTMLAudioElement {
   return element;
 }
 
-function pickSource(element: HTMLAudioElement, track: PlayerPayload): string {
-  const playable = track.sources.find((source) => element.canPlayType(source.type) !== "");
-  return (playable ?? track.sources[0])?.src ?? "";
+function playableFiles(element: HTMLAudioElement, track: PlayerPayload): string[] {
+  const playable = track.sources.filter((source) => element.canPlayType(source.type) !== "");
+  return (playable.length > 0 ? playable : track.sources).map((source) => source.src);
+}
+
+// Load a file of the current track, to go on where the clock stands.
+function useFile(element: HTMLAudioElement, index: number): void {
+  fileIndex = index;
+  pendingStart = state.currentTime > 0 ? state.currentTime : null;
+  element.src = files[index] ?? "";
 }
 
 // Make `track` the current one. `startAt` wins over the remembered position.
@@ -222,20 +275,19 @@ export function loadTrack(track: PlayerPayload, options: { startAt?: number | nu
   }
   savePosition(true);
   const element = ensureAudio();
-  const source = pickSource(element, track);
   const startAt = typeof options.startAt === "number" ? options.startAt : savedPosition(track.audioId);
-  pendingStart = startAt > 0 ? startAt : null;
   lastSavedAt = startAt;
-  element.src = source;
-  element.playbackRate = current.rate;
-  // Setting `src` resets the rate to the default one in some browsers.
-  element.defaultPlaybackRate = current.rate;
+  files = playableFiles(element, track);
   setState({
     track,
-    status: source ? "paused" : "error",
+    status: files.length > 0 ? "paused" : "error",
     currentTime: startAt,
     duration: track.duration ?? 0,
   });
+  useFile(element, 0);
+  element.playbackRate = current.rate;
+  // Setting `src` resets the rate to the default one in some browsers.
+  element.defaultPlaybackRate = current.rate;
   updateMediaSession();
 }
 
@@ -247,16 +299,17 @@ export async function play(track?: PlayerPayload, options: { startAt?: number | 
     return;
   }
   if (state.status === "error") {
-    // Pressing play after a failure tries the file again from where it stopped.
-    pendingStart = state.currentTime > 0 ? state.currentTime : null;
-    audio.load();
+    // Pressing play after a failure tries all files again from where it stopped.
+    useFile(audio, 0);
   }
   setState({ status: "loading" });
   try {
     await audio.play();
   } catch (error) {
-    // A newer play/pause call interrupted this one; the newer call sets the status.
-    if (error instanceof DOMException && error.name === "AbortError") {
+    // AbortError: a newer play/pause call interrupted this one; the newer call sets the status.
+    // NotSupportedError: the "error" event says the same, and its listener knows whether another
+    // file is left. Safari rejects before the event.
+    if (error instanceof DOMException && ["AbortError", "NotSupportedError"].includes(error.name)) {
       return;
     }
     setState({ status: audio.error ? "error" : "paused" });
@@ -282,7 +335,8 @@ export function seek(seconds: number): void {
   }
   const duration = knownDuration();
   const target = Math.max(0, duration > 0 ? Math.min(seconds, duration) : seconds);
-  if (audio.readyState >= 1) {
+  // After a failure the next file starts there; the element cannot jump any more.
+  if (audio.readyState >= 1 && !(state.status === "error" && audio.paused)) {
     pendingStart = null;
     audio.currentTime = target;
   } else {
@@ -345,8 +399,11 @@ export function viewFor(current: PlayerState, track: PlayerPayload) {
 // Test hook: drop the audio element and all state.
 export function resetPlayerForTests(): void {
   audio = null;
+  files = [];
+  fileIndex = 0;
   pendingStart = null;
   lastSavedAt = 0;
+  window.clearTimeout(patience);
   rateLoaded = false;
   state = { track: null, status: "idle", currentTime: 0, duration: 0, rate: 1, muted: false };
   listeners.clear();
